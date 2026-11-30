@@ -11,6 +11,10 @@ environment serves the unchanged baseline:
                                                  add Q(x0) + Q(x1); fp8_asym: each rank adds its own exact partial sum
                                                  and Q(the other's). The all-reduce itself still runs on NCCL.
 
+  VLLM_SM86_XCHG=<path to libxchg_sm86.so>       The real thing for 2 tensor-parallel ranks without P2P: the all-reduce
+                                                 sends FP8 codes through shared host memory (kernels/xchg_sm86.cu),
+                                                 the fp8_asym arithmetic above, about half of NCCL's time. Lossy.
+
 When a part is on, the plugin also sets VLLM_DISABLE_COMPILE_CACHE=1 in that process. vLLM stores each rank's compiled
 graph under ~/.cache/vllm/torch_compile_cache and its key does not know about this plugin, so a cached graph from an
 unpatched run would be loaded and would still call vLLM's own op (run m6a-sm86-c1804d4: the plugin logged that it was
@@ -63,6 +67,49 @@ def wrap_all_reduce_sim(orig, mode, torch):
     return all_reduce
 
 
+XCHG_MAX_ROWS, XCHG_MAX_COLS = 4096, 8192    # the shared buffer: tokens in one engine step x hidden size
+
+
+def wrap_all_reduce_xchg(orig, xchg, torch, shm_path):
+    """CudaCommunicator.all_reduce with the partial sums of a 2-rank group sent through the exchange op. Anything the
+    op cannot take (other dtypes or ranks, more than 2 ranks, larger than the shared buffer, columns not a multiple of
+    8) stays on NCCL; the test depends only on the tensor's shape and type, so both ranks decide alike."""
+    state = {"ready": False}
+
+    def all_reduce(self, input_):
+        if (self.world_size != 2 or input_.dim() != 2 or input_.dtype is not torch.bfloat16
+                or not input_.is_contiguous() or input_.shape[0] == 0 or input_.shape[0] > XCHG_MAX_ROWS
+                or input_.shape[1] % 8 or input_.shape[1] < 32 or input_.shape[1] > XCHG_MAX_COLS):
+            return orig(self, input_)
+        if not state["ready"]:                 # first use on this rank; the other rank reaches the same call
+            xchg.init(shm_path, self.rank, XCHG_MAX_ROWS, XCHG_MAX_COLS)
+            state["ready"] = True
+        out = torch.empty_like(input_)
+        xchg.all_reduce(input_, out)
+        return out
+    all_reduce.sm86_xchg = True
+    return all_reduce
+
+
+def stale_shm_files(names, alive):
+    """Of /dev/shm entries, the exchange files (sm86-xchg-<pid of the engine process>) whose process is gone."""
+    out = []
+    for n in names:
+        if n.startswith("sm86-xchg-") and n[len("sm86-xchg-"):].isdigit() and not alive(int(n[len("sm86-xchg-"):])):
+            out.append(n)
+    return out
+
+
+def _alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
 def switch_on(ops, sm86_op, torch, environ):
     """Patch vLLM's function and keep vLLM from loading a compiled graph that was traced without the patch."""
     ops.cutlass_scaled_mm = wrap_scaled_mm(ops.cutlass_scaled_mm, sm86_op, torch)
@@ -77,6 +124,21 @@ def register():
         if not getattr(CudaCommunicator.all_reduce, "sm86_sim", None):
             CudaCommunicator.all_reduce = wrap_all_reduce_sim(CudaCommunicator.all_reduce, sim, torch)
             logger.warning("sm86 plugin: all-reduce quality emulation %s (no speed-up)", sim)
+    xlib = os.environ.get("VLLM_SM86_XCHG")
+    if xlib:
+        import torch
+        from vllm.distributed.device_communicators.cuda_communicator import CudaCommunicator
+        if not getattr(CudaCommunicator.all_reduce, "sm86_xchg", False):
+            for n in stale_shm_files(os.listdir("/dev/shm"), _alive):      # left by servers that were killed
+                try:
+                    os.unlink(os.path.join("/dev/shm", n))
+                except OSError:
+                    pass
+            torch.ops.load_library(xlib)
+            # the tensor-parallel workers are children of one engine process: its pid names their shared file
+            CudaCommunicator.all_reduce = wrap_all_reduce_xchg(CudaCommunicator.all_reduce, torch.ops.xchg, torch,
+                                                               f"/dev/shm/sm86-xchg-{os.getppid()}")
+            logger.warning("sm86 plugin: 2-rank all-reduce sends FP8 through host memory (%s)", xlib)
     lib = os.environ.get("VLLM_SM86_OPS")
     if not lib:
         return

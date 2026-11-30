@@ -169,3 +169,50 @@ print("ok")
 '''
     r = subprocess.run([ENV_PY, "-c", code], capture_output=True, text=True, env={**os.environ, "CUDA_VISIBLE_DEVICES": ""})
     assert r.returncode == 0 and r.stdout.strip().endswith("ok"), r.stdout[-400:] + r.stderr[-800:]
+
+
+def test_exchange_all_reduce_takes_only_what_the_kernel_supports():
+    """2-D contiguous BF16 of a 2-rank group goes to the exchange op (initialised once, with this rank and the shared
+    file); everything else stays on NCCL."""
+    torch, calls = _fake_torch(), []
+    torch.empty_like = lambda t: _T(t.shape, t.dtype)
+    xchg = types.SimpleNamespace(init=lambda *a: calls.append(("init",) + a),
+                                 all_reduce=lambda inp, out: calls.append(("ar", inp.shape, out.shape)))
+    f = plugin.wrap_all_reduce_xchg(lambda self, t: "nccl", xchg, torch, "/dev/shm/sm86-xchg-1")
+
+    def t(shape, dtype=torch.bfloat16, contiguous=True):
+        x = _T(shape, dtype); x.dim = lambda: len(shape); x.is_contiguous = lambda: contiguous
+        return x
+    comm = types.SimpleNamespace(world_size=2, rank=1)
+    out = f(comm, t((61, 4096)))
+    assert out.shape == (61, 4096) and out.dtype == torch.bfloat16
+    f(comm, t((2048, 4096)))
+    assert calls == [("init", "/dev/shm/sm86-xchg-1", 1, plugin.XCHG_MAX_ROWS, plugin.XCHG_MAX_COLS),
+                     ("ar", (61, 4096), (61, 4096)), ("ar", (2048, 4096), (2048, 4096))]            # one init only
+    n = len(calls)
+    assert f(comm, t((61, 4096), torch.float16)) == "nccl"                    # another dtype
+    assert f(comm, t((61, 4096), contiguous=False)) == "nccl"
+    assert f(comm, t((4096,))) == "nccl" and f(comm, t((2, 3, 4096))) == "nccl"   # not 2-D
+    assert f(comm, t((0, 4096))) == "nccl" and f(comm, t((plugin.XCHG_MAX_ROWS + 1, 4096))) == "nccl"
+    assert f(comm, t((61, 4100))) == "nccl" and f(comm, t((61, 16))) == "nccl"    # columns: multiple of 8, at least 32
+    assert f(comm, t((61, plugin.XCHG_MAX_COLS + 8))) == "nccl"
+    assert f(types.SimpleNamespace(world_size=4, rank=1), t((61, 4096))) == "nccl"   # more than 2 ranks
+    assert len(calls) == n and f.sm86_xchg is True
+
+
+def test_stale_exchange_files_are_those_of_dead_engine_processes():
+    names = ["sm86-xchg-100", "sm86-xchg-200", "sm86-xchg-check-300", "nccl-abc", "sm86-xchg-", "sm86-xchg-12x"]
+    assert plugin.stale_shm_files(names, alive=lambda pid: pid == 100) == ["sm86-xchg-200"]
+
+
+def test_build_script_builds_the_exchange_library_by_name(tmp_path):
+    bulk = tmp_path / "bulk"
+    for d in ("src/vllm-0.34.0/csrc", "src/cutlass-4.7.1/include", "envs/serve-vllm/bin", "cuda/bin"):
+        (bulk / d).mkdir(parents=True)
+    py = bulk / "envs/serve-vllm/bin/python"
+    py.write_text(f"#!/bin/sh\necho {bulk}/site/torch\n"); py.chmod(0o755)
+    r = subprocess.run(["bash", str(ROOT / "scripts/16_build_sm86_ops.sh"), "--print-cmd"], capture_output=True, text=True,
+                       env={**os.environ, "BULK": str(bulk), "CUDA": str(bulk / "cuda"), "NAME": "xchg"})
+    cmd = r.stdout.split()
+    assert r.returncode == 0 and cmd[cmd.index("-o") + 1] == f"{bulk}/build/libxchg_sm86.so"
+    assert any(w.endswith("kernels/xchg_sm86.cu") for w in cmd) and not any("scaled_mm" in w for w in cmd)
