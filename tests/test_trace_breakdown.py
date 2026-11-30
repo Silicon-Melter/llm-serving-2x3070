@@ -108,3 +108,18 @@ def test_top_kernels_per_kind_of_step_add_up_template_variants():
     assert sorted(r[0] for r in rest) == ["flashinfer_decode", "ncclDevKernel_All"]
     assert top["prefill"][0][0] == "ncclDevKernel_All" and top["prefill"][0][1] == pytest.approx(2.1)
     assert top["prefill"][0][2] == pytest.approx(2)                    # the all-reduce and the all-gather
+
+
+def test_cli_reads_a_folder_again_after_writing_its_own_output_there(tmp_path):
+    """10_profile_tp.sh writes breakdown.json next to the traces; a second run on the folder must not try to read it
+    as a trace (it did: KeyError 'traceEvents')."""
+    import subprocess
+    import sys
+    with gzip.open(tmp_path / "rank0.pt.trace.json.gz", "wt") as f:
+        json.dump({"traceEvents": _steps_trace()}, f)
+    for _ in range(2):
+        r = subprocess.run([sys.executable, str(ROOT / "scripts/11_trace_breakdown.py"), str(tmp_path), "--by-step",
+                            "--top", "3", "--json", str(tmp_path / "breakdown.json")], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+    b = json.loads((tmp_path / "breakdown.json").read_text())
+    assert list(b) == ["rank0.pt.trace.json.gz"] and len(b["rank0.pt.trace.json.gz"]["top_kernels"]["decode"]) == 3
