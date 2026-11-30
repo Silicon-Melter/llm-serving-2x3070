@@ -1,0 +1,5 @@
+Metadata-Version: 2.4
+Name: vllm-sm86
+Version: 0.1.0
+Summary: vLLM plugin: kernels tuned for Ampere consumer GPUs (sm_86), off unless switched on by environment
+Requires-Python: >=3.10

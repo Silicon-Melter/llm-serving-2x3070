@@ -81,6 +81,9 @@ CONFIGS=(
   "8b-awq_1gpu_eager|1|Qwen/Qwen3-8B-AWQ|--compilation-config {\"backend\":\"eager\"}"
   "8b-awq_tp2_eager|0,1|Qwen/Qwen3-8B-AWQ|--tensor-parallel-size 2 --compilation-config {\"backend\":\"eager\"}"
 )
+# SERVER_ENV: extra environment for every server of this run, e.g. SERVER_ENV="VLLM_SM86_OPS=/path/lib.so" switches
+# on the sm_86 kernels of plugins/vllm_sm86 (H6). Recorded in run.txt; compare runs, not configs.
+SERVER_ENV="${SERVER_ENV:-}"
 # vLLM server and the bench client run on CPUSET (taskset) so other CPU work on the PC cannot skew the numbers
 CPUSET="${CPUSET:-0-19}"
 
@@ -108,7 +111,7 @@ SMOKE_C=64   # per config: seqs_of; a KV size is accepted only if the server als
 try_start() {  # try_start <label> <kv args>: start the server; 0 = up and survived the smoke test (left running)
   local A="$1" KVA="$2" i up=""
   LOG="$OUT/$NAME.try-$A.log"
-  CUDA_VISIBLE_DEVICES=$GPUS setsid taskset -c "$CPUSET" env $(kv_env "$EXTRA") "$VENV/bin/vllm" serve "$MODEL" $COMMON $SEQ_ARG $KVA $EXTRA > "$LOG" 2>&1 &
+  CUDA_VISIBLE_DEVICES=$GPUS setsid taskset -c "$CPUSET" env $(kv_env "$EXTRA") $SERVER_ENV "$VENV/bin/vllm" serve "$MODEL" $COMMON $SEQ_ARG $KVA $EXTRA > "$LOG" 2>&1 &
   SPID=$!
   local tries=180; [ -n "$(kv_env "$EXTRA")" ] && tries=480   # first FP8-KV start compiles FlashInfer kernels
   for i in $(seq 1 $tries); do
@@ -127,7 +130,7 @@ try_start() {  # try_start <label> <kv args>: start the server; 0 = up and survi
   stop_server "$SPID" || exit 1; return 1
 }
 
-{ echo "run_id $RUN_ID"; echo "cpuset $CPUSET"; echo "idle_mib gpu0 ${IDLE[0]} gpu1 ${IDLE[1]}"; cat results/versions.txt 2>/dev/null; echo "common $COMMON (+ --max-num-seqs 64 unless the config sets it)"; echo "in $IN out $OUTLEN seed $SEED"; } > "$OUT/run.txt"
+{ echo "run_id $RUN_ID"; echo "cpuset $CPUSET"; echo "idle_mib gpu0 ${IDLE[0]} gpu1 ${IDLE[1]}"; cat results/versions.txt 2>/dev/null; echo "common $COMMON (+ --max-num-seqs 64 unless the config sets it)"; echo "in $IN out $OUTLEN seed $SEED"; echo "server_env $SERVER_ENV"; } > "$OUT/run.txt"
 for c in "${CONFIGS[@]}"; do
   IFS='|' read -r NAME GPUS MODEL EXTRA <<<"$c"
   [ -n "${ONLY:-}" ] && [[ " $ONLY " != *" $NAME "* ]] && continue
@@ -156,7 +159,7 @@ for c in "${CONFIGS[@]}"; do
   if [ -z "$STARTED" ]; then echo "  $NAME: does not fit (no KV size started and survived load), see $OUT/$NAME.try-*.log"; continue; fi
   cp "$OUT/$NAME.try-$STARTED.log" "$OUT/$NAME.log"
   { echo "kv_sizing $STARTED ${KVARG:-auto}"; echo "extra $EXTRA"
-    grep -hE "GPU KV cache size|Maximum concurrency|Available KV cache memory|MarlinLinearKernel|Graph capturing finished|quantization|custom.?all.?reduce|CUDA graph|Model loading took" "$OUT/$NAME.log" | sed 's/^.*\] //' | sort -u
+    grep -hE "GPU KV cache size|Maximum concurrency|Available KV cache memory|MarlinLinearKernel|Graph capturing finished|quantization|custom.?all.?reduce|CUDA graph|Model loading took|sm86 plugin" "$OUT/$NAME.log" | sed 's/^.*\] //' | sort -u
   } > "$OUT/$NAME.server.txt"
   for C in $CONC; do
     N=$(( 8 * C > 32 ? 8 * C : 32 ))

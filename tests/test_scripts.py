@@ -597,3 +597,20 @@ def test_profile_defaults_are_the_h3_run_and_a_failed_bench_fails_the_job(tmp_pa
                         env={**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "BULK": str(tmp_path / "bulk"),
                              "PORT": "59992", "RUN_ID": "t2", "CPUSET": "0", "TRACE_WAIT": "0", "CS": "64"}, timeout=120)
     assert r2.returncode == 1 and "bench FAILED" in r2.stdout
+
+
+def test_sweep_passes_server_env_to_the_server_only_when_given(tmp_path):
+    """H6: SERVER_ENV reaches the server process (it switches plugin kernels on) and is recorded in run.txt; without it
+    the server's environment is unchanged."""
+    venv = tmp_path / "bulk/envs/serve-vllm/bin"
+    _, words = _fake_sweep(tmp_path, ONLY="8b-awq_tp2", SERVER_ENV="VLLM_SM86_OPS=/x/lib.so")
+    assert "server_env VLLM_SM86_OPS=/x/lib.so" in (tmp_path / "results/vllm/t/run.txt").read_text()
+    vllm = venv / "vllm"                       # the fake prints its arguments; make it print the variable too
+    vllm.write_text(vllm.read_text().replace('echo "ARGS $*"', 'echo "ARGS $*"; echo "SM86=${VLLM_SM86_OPS:-unset}"'))
+    env = {**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "BULK": str(tmp_path / "bulk"),
+           "PORT": "59996", "ONLY": "8b-awq_tp2", "CPUSET": "0", "KV_STEPS": "0.95"}
+    for run, extra, expect in (("with", {"SERVER_ENV": "VLLM_SM86_OPS=/x/lib.so"}, "SM86=/x/lib.so"), ("without", {}, "SM86=unset")):
+        subprocess.run(["bash", str(ROOT / "scripts/03_sweep_vllm.sh")], cwd=tmp_path, capture_output=True, text=True,
+                       env={**env, "RUN_ID": run, **extra}, timeout=180)
+        assert expect in (tmp_path / f"results/vllm/{run}/8b-awq_tp2.try-auto.log").read_text()
+        assert "SM86=unset" in (tmp_path / f"results/vllm/{run}/8b-awq_tp2.try-auto.smoke.log").read_text()   # never the client
