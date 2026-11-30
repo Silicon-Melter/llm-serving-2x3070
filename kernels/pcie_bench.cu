@@ -9,6 +9,10 @@
 //   pipelined the same exchange in one kernel per GPU, upload and download overlapping: some thread blocks copy
 //            chunks to host memory and set a flag per chunk, the others wait for the other GPU's flags and write
 //            out = mine + other. Every timing is followed by rounds on random data whose sums are checked.
+//   copy-engine exchange (--ce): the exchange with cudaMemcpyAsync on two streams per GPU, in chunks. Stream 1
+//            uploads chunk i and a 1-thread kernel sets its flag; stream 2 waits for the other GPU's flag of chunk i
+//            and downloads it; then one kernel adds. The copy engine moves bytes in both directions at once
+//            (duplex test: 1.14-1.19 hop-times), which two kernels do not.
 // Output: one CSV line per measurement: test,variant,bytes,us,GB_per_s   (us = median of the repeats)
 // Build + run: scripts/15_pcie_bench.sh
 #include <cuda_runtime.h>
@@ -108,6 +112,21 @@ __global__ void xchg_k(const u64* __restrict__ x, u64* __restrict__ out, u64* __
   }
 }
 __global__ void bump_k(u64* ctr) { ++(*ctr); }
+// copy-engine exchange: one thread sets / waits for a chunk flag; the epoch is ctr + 1 until bump_k runs
+__global__ void chunk_publish_k(volatile u64* f, const u64* ctr) { *f = *ctr + 1; }
+__global__ void chunk_wait_k(const volatile u64* f, const u64* ctr, u64* timeouts) {
+  const u64 e = *ctr + 1;
+  u64 spins = 0;
+  while (*f != e)
+    if (++spins > SPIN_LIMIT) {
+      atomicAdd(timeouts, 1ull);
+      return;
+    }
+}
+__global__ void sum_k(const u64* __restrict__ x, const u64* __restrict__ t, u64* __restrict__ out, size_t n) {
+  size_t stride = (size_t)gridDim.x * blockDim.x;
+  for (size_t i = (size_t)blockIdx.x * blockDim.x + threadIdx.x; i < n; i += stride) out[i] = lane_add(x[i], t[i]);
+}
 // one thread: publish my epoch, wait until the other GPU has published the same one
 __global__ void publish_wait_k(volatile u64* mine, const volatile u64* peer, u64* ctr, u64* timeouts) {
   u64 e = ++(*ctr);
@@ -136,6 +155,8 @@ struct Gpu {
   u64* pfl[2];   // host: the other GPU's
   u64* pctr;     // device: epoch counter of the pipelined exchange
   u64* mism;     // device: wrong words found by check_k
+  u64* tmp;      // device: what the copy-engine exchange downloaded
+  cudaEvent_t ev_fork, ev_join;
 };
 
 static double median(std::vector<double> v) {
@@ -176,7 +197,7 @@ static double both(Gpu* g, F f) {
 
 int main(int argc, char** argv) {
   int K = 20, REP = 15, blocks = 8, threads = 512;
-  bool sweep = false, pipe_sweep = false, duplex = false;
+  bool sweep = false, pipe_sweep = false, duplex = false, ce = false;
   int pnb = 8, pth = 512;
   size_t pchunk = 32768;  // bytes
   std::vector<size_t> sizes = {65536, 131072, 262144, 524288, 1048576, 2097152, 4194304, 8388608, 16777216, 33554432};
@@ -187,6 +208,7 @@ int main(int argc, char** argv) {
     else if (!strcmp(argv[i], "--rounds")) K = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--pipe-sweep")) pipe_sweep = true;
     else if (!strcmp(argv[i], "--duplex")) duplex = true;
+    else if (!strcmp(argv[i], "--ce")) ce = true;
     else if (!strcmp(argv[i], "--pipe")) { pnb = atoi(argv[++i]); pth = atoi(argv[++i]); pchunk = atol(argv[++i]); }
   }
   const size_t MAXB = sizes.back();
@@ -211,6 +233,9 @@ int main(int argc, char** argv) {
     CK(cudaMalloc(&g[r].x, MAXB));
     CK(cudaMemset(g[r].x, 1, MAXB));
     CK(cudaMalloc(&g[r].out, MAXB));
+    CK(cudaMalloc(&g[r].tmp, MAXB));
+    CK(cudaEventCreateWithFlags(&g[r].ev_fork, cudaEventDisableTiming));
+    CK(cudaEventCreateWithFlags(&g[r].ev_join, cudaEventDisableTiming));
     CK(cudaMalloc(&g[r].ctr, 32));
     CK(cudaMemset(g[r].ctr, 0, 32));
     g[r].timeouts = g[r].ctr + 1;
@@ -273,6 +298,43 @@ int main(int argc, char** argv) {
       }
     });
   };
+  if (ce) {
+    // one round of the copy-engine exchange of nbytes in C chunks (round parity picks the host buffer)
+    auto ce_round = [&](Gpu& a, int k, size_t nbytes, int C) {
+      int par = k & 1;
+      size_t cb = nbytes / C;
+      CK(cudaEventRecord(a.ev_fork, a.s));          // stream 2 starts after the previous round's epoch bump
+      CK(cudaStreamWaitEvent(a.s2, a.ev_fork));
+      for (int i = 0; i < C; i++) {
+        CK(cudaMemcpyAsync((char*)host[2 * a.id + par] + i * cb, (char*)a.x + i * cb, cb, cudaMemcpyDeviceToHost, a.s));
+        chunk_publish_k<<<1, 1, 0, a.s>>>(a.fl[par] + i, a.pctr);
+        chunk_wait_k<<<1, 1, 0, a.s2>>>(a.pfl[par] + i, a.pctr, a.timeouts);
+        CK(cudaMemcpyAsync((char*)a.tmp + i * cb, (char*)host[2 * (1 - a.id) + par] + i * cb, cb, cudaMemcpyHostToDevice, a.s2));
+      }
+      CK(cudaEventRecord(a.ev_join, a.s2));
+      CK(cudaStreamWaitEvent(a.s, a.ev_join));
+      sum_k<<<8, 512, 0, a.s>>>(a.x, a.tmp, a.out, nbytes / 8);
+      bump_k<<<1, 1, 0, a.s>>>(a.pctr);
+    };
+    for (size_t B : sizes)
+      for (int frac : {1, 2})                        // 2: half the bytes (an 8-bit payload for BF16 data)
+        for (int C : {1, 2, 4, 8, 16, 32}) {
+          size_t nbytes = B / frac;
+          if (nbytes / C < 16384 && C > 1) continue;
+          char nm[64];
+          snprintf(nm, 64, "%s_c%d", frac == 2 ? "copy_engine_half_bytes" : "copy_engine", C);
+          line("exchange", nm, B, time_both([&](Gpu& a, int k) { ce_round(a, k, nbytes, C); }));
+          both(g, [&](Gpu& a) {
+            for (int v = 0; v < 40; v++) {
+              u64 sa = 5000 + 2 * v + a.id, sb = 5000 + 2 * v + (1 - a.id);
+              fill_k<<<64, 256, 0, a.s>>>(a.x, nbytes / 8, sa);
+              ce_round(a, v, nbytes, C);
+              check_k<<<64, 256, 0, a.s>>>(a.out, nbytes / 8, sa, sb, a.mism);
+            }
+          });
+        }
+    sizes.clear();
+  }
   if (duplex) {
     // Can one GPU upload and download at the same time (two streams)? And both GPUs at once (4 transfers)?
     // "up" and "down" alone are the references; a full-duplex path makes updown take as long as one of them.
