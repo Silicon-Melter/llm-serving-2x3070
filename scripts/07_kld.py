@@ -1,8 +1,8 @@
 """Stage A quality screen: how far a quantised model's next-token predictions move away from a reference.
 
 Feeds one fixed token corpus (same token ids for every Qwen3 checkpoint: they share a tokenizer) through a running
-vLLM server and keeps the top-K log-probabilities at every position (no text is generated, so this is prefill-only
-and fast). `compare` then reports, against a reference run:
+vLLM or SGLang server (`collect --engine`) and keeps the top-K log-probabilities at every position (no text is
+generated, so this is prefill-only and fast). `compare` then reports, against a reference run:
   - KL(P_ref || P_test) per position, mean and p99 (top-K approximation with one shared "rest of vocabulary" bucket),
   - top-1 agreement: share of positions where both models rank the same token first,
   - perplexity of the real next token, and its change,
@@ -54,9 +54,32 @@ def query(base_url, model, ids):
     return rows
 
 
-def collect(corpus, base_url, model, concurrency):
+def sglang_rows(meta, ids):
+    """SGLang /generate `meta_info` -> the rows `query` returns. Its entries are (logprob, token id, text) triples,
+    one per prompt position; the first position has no prediction."""
+    tok, top = meta["input_token_logprobs"], meta["input_top_logprobs"]
+    if [t[1] for t in tok] != list(ids) or len(top) != len(ids):
+        raise SystemExit("SGLang returned log-probabilities for other tokens than the prompt")
+    return [{"real_lp": tok[pos][0],
+             "top": sorted(((int(t), lp) for lp, t, _ in top[pos]), key=lambda x: -x[1])[:TOPK]}
+            for pos in range(1, len(ids))]
+
+
+def query_sglang(base_url, model, ids):
+    # native endpoint: it returns token ids (the OpenAI one returns token text). Temperature 1 = unscaled logits.
+    body = json.dumps({"input_ids": ids, "sampling_params": {"max_new_tokens": 1, "temperature": 1.0},
+                       "return_logprob": True, "logprob_start_len": 0, "top_logprobs_num": TOPK}).encode()
+    req = urllib.request.Request(f"{base_url}/generate", body, {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=600) as r:
+        return sglang_rows(json.load(r)["meta_info"], ids)
+
+
+QUERY = {"vllm": query, "sglang": query_sglang}
+
+
+def collect(corpus, base_url, model, concurrency, engine="vllm"):
     with cf.ThreadPoolExecutor(concurrency) as ex:
-        return list(ex.map(lambda ids: query(base_url, model, ids), corpus["passages"]))
+        return list(ex.map(lambda ids: QUERY[engine](base_url, model, ids), corpus["passages"]))
 
 
 def kl_topk(ref_top, test_top):
@@ -133,13 +156,14 @@ if __name__ == "__main__":
     g = sub.add_parser("collect"); g.add_argument("--corpus", required=True); g.add_argument("--model", required=True)
     g.add_argument("--out", required=True); g.add_argument("--base-url", default="http://127.0.0.1:8000")
     g.add_argument("--concurrency", type=int, default=8)
+    g.add_argument("--engine", choices=sorted(QUERY), default="vllm")
     m = sub.add_parser("compare"); m.add_argument("--ref", required=True); m.add_argument("--test", required=True)
     m.add_argument("--out")
     a = ap.parse_args()
     if a.cmd == "corpus":
         json.dump(build_corpus(a.model, a.passages, a.length, a.seed), open(a.out, "w"))
     elif a.cmd == "collect":
-        save_rows(a.out, collect(json.load(open(a.corpus)), a.base_url, a.model, a.concurrency))
+        save_rows(a.out, collect(json.load(open(a.corpus)), a.base_url, a.model, a.concurrency, a.engine))
     else:
         res = compare(load_rows(a.ref), load_rows(a.test))
         res.update(ref=a.ref, test=a.test)

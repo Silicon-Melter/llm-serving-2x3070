@@ -61,3 +61,29 @@ def test_token_missing_from_the_test_top_k_gets_the_test_floor():
     test = lp([(1, 0.6), (3, 0.35)])
     expected = 0.5 * math.log(0.5 / 0.6) + 0.3 * math.log(0.3 / 0.35) + 0.2 * math.log(0.2 / (1 - 0.6 - 0.35))
     assert kld.kl_topk(ref, test) == pytest.approx(expected, rel=1e-6)
+
+
+def test_sglang_rows_match_the_vllm_row_format():
+    """SGLang's /generate gives (logprob, token id, text) triples per prompt position, the first one empty."""
+    ids = [7, 8, 9]
+    meta = {"input_token_logprobs": [[None, 7, None], [-0.5, 8, "b"], [-3.0, 9, "c"]],
+            "input_top_logprobs": [None, [[-2.0, 4, "x"], [-0.5, 8, "b"]], [[-0.1, 5, "y"], [-2.5, 6, "z"]]]}
+    rows = kld.sglang_rows(meta, ids)
+    assert rows == [{"real_lp": -0.5, "top": [(8, -0.5), (4, -2.0)]},      # sorted by log-probability
+                    {"real_lp": -3.0, "top": [(5, -0.1), (6, -2.5)]}]      # the real token need not be in the top-K
+    assert len(rows) == len(ids) - 1                                         # as the vLLM path: no row for position 0
+
+
+def test_sglang_rows_refuse_a_reply_for_other_tokens():
+    meta = {"input_token_logprobs": [[None, 7, None], [-0.5, 8, "b"]], "input_top_logprobs": [None, [[-0.5, 8, "b"]]]}
+    with pytest.raises(SystemExit):
+        kld.sglang_rows(meta, [7, 9])            # a different token id
+    with pytest.raises(SystemExit):
+        kld.sglang_rows(meta, [7, 8, 9])         # a shorter reply than the prompt
+
+
+def test_sglang_rows_keep_only_the_top_k():
+    top = [[-float(i), 100 + i, "t"] for i in range(kld.TOPK + 5)]
+    meta = {"input_token_logprobs": [[None, 1, None], [-1.0, 101, "t"]], "input_top_logprobs": [None, top]}
+    rows = kld.sglang_rows(meta, [1, 101])
+    assert [t for t, _ in rows[0]["top"]] == list(range(100, 100 + kld.TOPK))

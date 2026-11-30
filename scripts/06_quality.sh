@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# M4 quality: for each config, start `vllm serve`, then
+# M4 quality: for each config, start `vllm serve` (or SGLang, for a config named sgl-*), then
 #   Stage A  07_kld.py collect   -> results/quality/<run>/<name>/logprobs.jsonl.gz   (top-20 logprobs on a fixed corpus)
 #   Stage B  lm-eval gsm8k (all 1,319, 5-shot, greedy) + mmlu (20 per subject, 5-shot) -> .../<name>/lm_eval/
 # and stop it. Comparisons against a reference are done afterwards with 07_kld.py compare / 08_quality_compare.py.
@@ -29,7 +29,8 @@ stage_done() { local d="$1"
     *) return 1 ;;
   esac; }
 [ "${1:-}" = "--stage-done" ] && { stage_done "$2" "$3"; exit $?; }   # used by tests/test_scripts.py
-BULK="${BULK:-/media/earth/SSD2/llm-serving}"; VENV="$BULK/envs/serve-vllm"
+BULK="${BULK:-/media/earth/SSD2/llm-serving}"; VENV="$BULK/envs/serve-vllm"; SGL="$BULK/envs/serve-sglang"
+HERE="$(dirname "$0")"
 kv_env() {  # kv_env <extra args>: FlashInfer JIT environment for FP8 KV configs (see 03_sweep_vllm.sh)
   case " $1 " in *" --kv-cache-dtype fp8"*|*" --attention-backend FLASHINFER"*)
     local c="$BULK/cuda-jit-13.0/nvidia/cu13"   # built by scripts/01b_jit_toolkit.sh
@@ -43,6 +44,8 @@ CONCURRENCY="${CONCURRENCY:-32}"   # requests in flight from the evaluator; a se
 RUN_ID="${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"; OUT="results/quality/$RUN_ID"; mkdir -p "$OUT"
 CORPUS="results/quality/corpus.json"
 COMMON="--max-model-len 4096 --max-num-seqs 32 --port $PORT --host $HOST --seed $SEED"
+# SGLang (configs named sgl-*): the flags of 04_sweep_sglang.sh with 32 requests at once, as COMMON above
+SGL_COMMON="--context-length 4096 --max-running-requests 32 --cuda-graph-max-bs-decode 32 --disable-radix-cache --random-seed $SEED --host $HOST --port $PORT"
 CONFIGS=(   # name|GPUs|model|extra   (quality does not depend on the GPU layout, so one layout per checkpoint)
 # ref8b: BF16 8B does not fit in 2 x 8 GiB, so 24 of 36 layers per GPU stay in host RAM and are copied in each step
 # (prefetch offload, ~0.39 s per step whatever the batch): 83 tok/s with 32 requests at once (probe 2026-11-23).
@@ -66,6 +69,9 @@ CONFIGS=(   # name|GPUs|model|extra   (quality does not depend on the GPU layout
   "4b-awq_1gpu|1|Qwen/Qwen3-4B-AWQ|"
   "4b-awq_1gpu_fp8kv|1|Qwen/Qwen3-4B-AWQ|--kv-cache-dtype fp8"
   "4b-fp8_1gpu|1|Qwen/Qwen3-4B-FP8|"
+# sgl-*: SGLang, the engine flags of 04_sweep_sglang.sh's 8b-w8a8_tp2_fp8kv_nopg. Memory as for the 8-bit vLLM rows:
+# a fixed share (0.75, below the 0.82 the speed run found) and 256-token prefill steps, for the logits of Stage A.
+  "sgl-8b-w8a8_tp2_fp8kv_nopg|0,1|nm-testing/Qwen3-8B-W8A8-INT8|--tp-size 2 --kv-cache-dtype fp8_e4m3 --disable-prefill-cuda-graph --mem-fraction-static 0.75 --chunked-prefill-size 256"
 )
 
 gpu_used() { nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i "$1" | tr -d ' '; }
@@ -90,17 +96,29 @@ for c in "${CONFIGS[@]}"; do
   [ -z "$TODO" ] && { echo "=== $NAME: all stages already done, skipped"; continue; }
   echo "=== $NAME ($MODEL, GPUs $GPUS), stages:$TODO"
   wait_idle || { echo "  GPUs busy before start, stopping"; exit 1; }
-  CUDA_VISIBLE_DEVICES=$GPUS setsid taskset -c "$CPUSET" env $(kv_env "$EXTRA") "$VENV/bin/vllm" serve "$MODEL" $COMMON $EXTRA > "$D/server.log" 2>&1 &
+  ENGINE=vllm; [[ "$NAME" == sgl-* ]] && ENGINE=sglang
+  if [ $ENGINE = sglang ]; then   # FlashInfer JIT environment and failure reason: 04_sweep_sglang.sh's own
+    CUDA_VISIBLE_DEVICES=$GPUS setsid taskset -c "$CPUSET" env $(bash "$HERE/04_sweep_sglang.sh" --jit-env) "$SGL/bin/python" -m sglang.launch_server \
+      --model-path "$MODEL" $SGL_COMMON $EXTRA > "$D/server.log" 2>&1 &
+  else
+    CUDA_VISIBLE_DEVICES=$GPUS setsid taskset -c "$CPUSET" env $(kv_env "$EXTRA") "$VENV/bin/vllm" serve "$MODEL" $COMMON $EXTRA > "$D/server.log" 2>&1 &
+  fi
   SPID=$!; up=""
   for _ in $(seq 1 480); do curl -sf "http://$HOST:$PORT/health" >/dev/null && { up=1; break; }
     kill -0 "$SPID" 2>/dev/null || break; sleep 5; done
-  if [ -z "$up" ]; then echo "  did not start: $(grep -m1 -E 'out of memory|Error' "$D/server.log" | sed 's/^.*\] //' | cut -c1-160)"
+  if [ -z "$up" ]; then
+    if [ $ENGINE = sglang ]; then echo "  did not start: $(bash "$HERE/04_sweep_sglang.sh" --fail-reason "$D/server.log")"
+    else echo "  did not start: $(grep -m1 -E 'out of memory|Error' "$D/server.log" | sed 's/^.*\] //' | cut -c1-160)"; fi
     stop_server "$SPID"; note_incomplete "$D" "$NAME"; continue; fi
-  grep -hE "GPU KV cache size|Model loading took|kv_cache_dtype|MarlinLinearKernel|quantization" "$D/server.log" | sed 's/^.*\] //' | sort -u > "$D/server.txt"
+  if [ $ENGINE = sglang ]; then
+    grep -hoE "max_total_num_tokens=[0-9]+|chunked_prefill_size=[0-9]+|attention_backend='?[a-z_0-9]+|quantization='?[a-z_0-9-]+|kv_cache_dtype='?[a-z_0-9]+" "$D/server.log" | sort -u > "$D/server.txt"
+  else
+    grep -hE "GPU KV cache size|Model loading took|kv_cache_dtype|MarlinLinearKernel|quantization" "$D/server.log" | sed 's/^.*\] //' | sort -u > "$D/server.txt"
+  fi
   T0=$(date +%s)
   if [[ " $TODO " == *" kld "* ]]; then
     taskset -c "$CPUSET" "$VENV/bin/python" scripts/07_kld.py collect --corpus "$CORPUS" --model "$MODEL" \
-      --out "$D/logprobs.jsonl.gz" --concurrency "$CONCURRENCY" && echo "  kld: collected ($(( $(date +%s) - T0 )) s)" || echo "  kld: FAILED"
+      --out "$D/logprobs.jsonl.gz" --concurrency "$CONCURRENCY" --engine $ENGINE --base-url "http://$HOST:$PORT" && echo "  kld: collected ($(( $(date +%s) - T0 )) s)" || echo "  kld: FAILED"
   fi
   LM="$VENV/bin/lm_eval --model local-completions --model_args model=$MODEL,base_url=http://$HOST:$PORT/v1/completions,num_concurrent=$CONCURRENCY,max_retries=3,timeout=3600,tokenized_requests=False,tokenizer=$MODEL,max_length=4096 --batch_size 1 --log_samples --seed $SEED --output_path $D/lm_eval"
   if [[ " $TODO " == *" gsm8k "* ]]; then T0=$(date +%s)

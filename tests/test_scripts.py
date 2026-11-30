@@ -401,3 +401,107 @@ def test_sglang_fail_reason_skips_the_peer_access_warning(tmp_path):
     assert reason() == "AcceleratorError: CUDA error: out of memory"
     log.write_text("Setup Custom allreduce failed with CUDART error: peer access\nValueError: Loaded weights leave no GPU memory\n")
     assert reason() == "ValueError: Loaded weights leave no GPU memory"
+
+
+def _sgl_quality_flags():
+    """Every SGLang server flag 06_quality.sh passes: its SGL_COMMON line plus the extra args of the sgl-* rows."""
+    script = ROOT / "scripts/06_quality.sh"
+    common = re.search(r'^SGL_COMMON="(.*)"$', script.read_text(), re.M).group(1)
+    rows = [r for r in _configs(script) if r[0].startswith("sgl-")]
+    assert rows
+    return sorted({w for w in (common + " " + " ".join(r[3] for r in rows)).split() if w.startswith("--")})
+
+
+def test_quality_sglang_flags_exist_in_the_installed_sglang():
+    """As for 04: argparse refuses an ambiguous prefix, so each flag must be an exact option of the installed SGLang."""
+    py = pathlib.Path(os.environ.get("BULK", "/media/earth/SSD2/llm-serving")) / "envs/serve-sglang/bin/python"
+    if not py.exists():
+        pytest.skip(f"SGLang env not set up at {py} (scripts/01_setup.sh)")
+    helptext = subprocess.run([str(py), "-m", "sglang.launch_server", "--help"], capture_output=True, text=True,
+                              env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}, timeout=600).stdout
+    options = set(re.findall(r"--[a-z0-9][a-z0-9-]*", helptext))
+    assert len(options) > 100, helptext[-500:]
+    flags = _sgl_quality_flags()
+    assert "--chunked-prefill-size" in flags and "--disable-prefill-cuda-graph" in flags
+    assert [f for f in flags if f not in options] == []
+
+
+def test_quality_sglang_row_is_the_speed_config_plus_memory_flags():
+    """The sgl-* quality row certifies 04's config of the same name: same GPUs, model and engine flags; it may add
+    only the memory share and the prefill step size."""
+    speed = {r[0]: r for r in _configs(ROOT / "scripts/04_sweep_sglang.sh")}
+    rows = [r for r in _configs(ROOT / "scripts/06_quality.sh") if r[0].startswith("sgl-")]
+    for name, gpus, model, extra in rows:
+        _, sgpus, smodel, sextra = speed[name[len("sgl-"):]]
+        assert (gpus, model) == (sgpus, smodel), name
+        words, swords = extra.split(), sextra.split()
+        assert words[: len(swords)] == swords, name
+        added = words[len(swords):]
+        assert added[0::2] == ["--mem-fraction-static", "--chunked-prefill-size"] and len(added) == 4, name
+
+
+def test_quality_starts_sglang_for_sgl_configs_and_collects_from_it(tmp_path):
+    """The real 06 loop on the sgl-* row: a fake SGLang server (answers /health, logs its arguments and environment)
+    and a fake Stage A client that logs its arguments and fails. vllm must not be started."""
+    fake = tmp_path / "bin"; fake.mkdir()
+    (fake / "nvidia-smi").write_text("#!/bin/sh\necho 0\n"); (fake / "nvidia-smi").chmod(0o755)
+    www = tmp_path / "www"; www.mkdir(); (www / "health").write_text("ok")
+    (tmp_path / "server.py").write_text(
+        "import functools, http.server, signal\n"
+        "signal.signal(signal.SIGINT, signal.default_int_handler)\n"
+        f"h = functools.partial(http.server.SimpleHTTPRequestHandler, directory={str(www)!r})\n"
+        "http.server.ThreadingHTTPServer(('127.0.0.1', 59994), h).serve_forever()\n")
+    sgl = tmp_path / "bulk/envs/serve-sglang/bin"; sgl.mkdir(parents=True)
+    (sgl / "python").write_text(f"""#!/bin/sh
+echo "ARGS $*"; echo "CUDA_HOME $CUDA_HOME"; echo "max_total_num_tokens=4321, kv_cache_dtype='fp8_e4m3', x"
+exec python3 -I {tmp_path / "server.py"} 2>/dev/null
+""")
+    vll = tmp_path / "bulk/envs/serve-vllm/bin"; vll.mkdir(parents=True)
+    (vll / "vllm").write_text(f'#!/bin/sh\necho "$*" > {tmp_path}/vllm-was-called\nexit 1\n')
+    (vll / "python").write_text(f'#!/bin/sh\necho "$*" > {tmp_path}/collect-args\nexit 1\n')
+    for f in (sgl / "python", vll / "vllm", vll / "python"):
+        f.chmod(0o755)
+    (tmp_path / "results/quality").mkdir(parents=True); (tmp_path / "results/quality/corpus.json").write_text("{}")
+    env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}", "BULK": str(tmp_path / "bulk"), "PORT": "59994",
+           "RUN_ID": "t", "ONLY": "sgl-8b-w8a8_tp2_fp8kv_nopg", "STAGES": "kld", "CPUSET": "0"}
+    r = subprocess.run(["bash", str(ROOT / "scripts/06_quality.sh")], cwd=tmp_path, capture_output=True, text=True,
+                       env=env, timeout=180)
+    assert "kld: FAILED" in r.stdout and "incomplete: sgl-8b-w8a8_tp2_fp8kv_nopg:kld" in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 1 and not (tmp_path / "vllm-was-called").exists()
+    d = tmp_path / "results/quality/t/sgl-8b-w8a8_tp2_fp8kv_nopg"
+    server = (d / "server.log").read_text().split()
+    assert server[1:3] == ["-m", "sglang.launch_server"] and _after(server, "--model-path") == ["nm-testing/Qwen3-8B-W8A8-INT8"]
+    assert _after(server, "--max-running-requests") == ["32"] and _after(server, "--port") == ["59994"]
+    assert _after(server, "--kv-cache-dtype") == ["fp8_e4m3"] and "--disable-prefill-cuda-graph" in server
+    assert _after(server, "--mem-fraction-static") == ["0.75"] and "--max-model-len" not in server
+    assert _after(server, "CUDA_HOME") == [str(tmp_path / "bulk/cuda-jit-13.0/nvidia/cu13")]      # 04's JIT toolkit
+    assert (d / "server.txt").read_text().split() == ["kv_cache_dtype='fp8_e4m3", "max_total_num_tokens=4321"]
+    collect = (tmp_path / "collect-args").read_text().split()
+    assert _after(collect, "--engine") == ["sglang"] and _after(collect, "--base-url") == ["http://127.0.0.1:59994"]
+
+
+def test_quality_collects_from_vllm_on_the_port_it_started(tmp_path):
+    """A vllm row: Stage A is told the engine and the port of the server 06 started (it used to assume port 8000)."""
+    fake = tmp_path / "bin"; fake.mkdir()
+    (fake / "nvidia-smi").write_text("#!/bin/sh\necho 0\n"); (fake / "nvidia-smi").chmod(0o755)
+    www = tmp_path / "www"; www.mkdir(); (www / "health").write_text("ok")
+    (tmp_path / "server.py").write_text(
+        "import functools, http.server, signal\n"
+        "signal.signal(signal.SIGINT, signal.default_int_handler)\n"
+        f"h = functools.partial(http.server.SimpleHTTPRequestHandler, directory={str(www)!r})\n"
+        "http.server.ThreadingHTTPServer(('127.0.0.1', 59993), h).serve_forever()\n")
+    vll = tmp_path / "bulk/envs/serve-vllm/bin"; vll.mkdir(parents=True)
+    (vll / "vllm").write_text(f'#!/bin/sh\necho "ARGS $*"\nexec python3 -I {tmp_path / "server.py"} 2>/dev/null\n')
+    (vll / "python").write_text(f'#!/bin/sh\necho "$*" > {tmp_path}/collect-args\nexit 1\n')
+    for f in (vll / "vllm", vll / "python"):
+        f.chmod(0o755)
+    (tmp_path / "results/quality").mkdir(parents=True); (tmp_path / "results/quality/corpus.json").write_text("{}")
+    env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}", "BULK": str(tmp_path / "bulk"), "PORT": "59993",
+           "RUN_ID": "t", "ONLY": "4b-fp8_1gpu", "STAGES": "kld", "CPUSET": "0"}
+    r = subprocess.run(["bash", str(ROOT / "scripts/06_quality.sh")], cwd=tmp_path, capture_output=True, text=True,
+                       env=env, timeout=180)
+    assert "kld: FAILED" in r.stdout and r.returncode == 1, r.stdout + r.stderr
+    server = (tmp_path / "results/quality/t/4b-fp8_1gpu/server.log").read_text().split()
+    assert server[1:3] == ["serve", "Qwen/Qwen3-4B-FP8"] and _after(server, "--max-num-seqs") == ["32"]
+    collect = (tmp_path / "collect-args").read_text().split()
+    assert _after(collect, "--engine") == ["vllm"] and _after(collect, "--base-url") == ["http://127.0.0.1:59993"]
