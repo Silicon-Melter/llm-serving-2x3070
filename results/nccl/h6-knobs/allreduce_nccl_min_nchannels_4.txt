@@ -1,0 +1,27 @@
+# nccl-tests version 2.21.1 (afd59ab) nccl-headers=23007 nccl-library=23007
+# Collective test starting: all_reduce_perf
+# nThread 1 nGpus 2 minBytes 131072 maxBytes 33554432 step: 2(factor) warmup iters: 20 iters: 200 agg iters: 1 validation: 1 graph: 0 unalign: 0
+#
+# Using devices
+#  Rank  0 Group  0 Pid 2047084 on earth-67011209 device  0 [0000:0a:00] NVIDIA GeForce RTX 3070
+#  Rank  1 Group  0 Pid 2047084 on earth-67011209 device  1 [0000:0b:00] NVIDIA GeForce RTX 3070
+NCCL version 2.30.7+cuda13.3
+#
+#                                                              out-of-place                       in-place
+#       size         count      type   redop    root     time   algbw   busbw  #wrong     time   algbw   busbw  #wrong
+#        (B)    (elements)                               (us)  (GB/s)  (GB/s)             (us)  (GB/s)  (GB/s)        
+      131072         65536      half     sum      -1    39.73    3.30    3.30       0    39.24    3.34    3.34       0
+      262144        131072      half     sum      -1    60.65    4.32    4.32       0    60.62    4.32    4.32       0
+      524288        262144      half     sum      -1    90.35    5.80    5.80       0    90.38    5.80    5.80       0
+     1048576        524288      half     sum      -1   155.80    6.73    6.73       0   155.03    6.76    6.76       0
+     2097152       1048576      half     sum      -1   284.00    7.38    7.38       0   281.83    7.44    7.44       0
+     4194304       2097152      half     sum      -1   546.52    7.67    7.67       0   547.33    7.66    7.66       0
+     8388608       4194304      half     sum      -1  1081.04    7.76    7.76       0  1071.05    7.83    7.83       0
+    16777216       8388608      half     sum      -1  2155.14    7.78    7.78       0  2152.22    7.80    7.80       0
+    33554432      16777216      half     sum      -1  4260.76    7.88    7.88       0  4258.94    7.88    7.88       0
+# Out of bounds values : 0 OK
+# Avg bus bandwidth    : 6.52628 
+#
+# Collective test concluded: all_reduce_perf
+#
+

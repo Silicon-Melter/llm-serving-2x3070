@@ -1,0 +1,31 @@
+# nccl-tests version 2.21.1 (afd59ab) nccl-headers=23007 nccl-library=23007
+# Collective test starting: all_reduce_perf
+# nThread 1 nGpus 2 minBytes 8192 maxBytes 33554432 step: 2(factor) warmup iters: 20 iters: 100 agg iters: 1 validation: 1 graph: 0 unalign: 0
+#
+# Using devices
+#  Rank  0 Group  0 Pid 2044764 on earth-67011209 device  0 [0000:0a:00] NVIDIA GeForce RTX 3070
+#  Rank  1 Group  0 Pid 2044764 on earth-67011209 device  1 [0000:0b:00] NVIDIA GeForce RTX 3070
+NCCL version 2.30.7+cuda13.3
+#
+#                                                              out-of-place                       in-place
+#       size         count      type   redop    root     time   algbw   busbw  #wrong     time   algbw   busbw  #wrong
+#        (B)    (elements)                               (us)  (GB/s)  (GB/s)             (us)  (GB/s)  (GB/s)        
+        8192          4096      half     sum      -1    10.57    0.78    0.78       0    10.33    0.79    0.79       0
+       16384          8192      half     sum      -1    12.31    1.33    1.33       0    12.22    1.34    1.34       0
+       32768         16384      half     sum      -1    16.02    2.05    2.05       0    16.01    2.05    2.05       0
+       65536         32768      half     sum      -1    23.81    2.75    2.75       0    23.74    2.76    2.76       0
+      131072         65536      half     sum      -1    40.03    3.27    3.27       0    39.85    3.29    3.29       0
+      262144        131072      half     sum      -1    73.76    3.55    3.55       0    73.77    3.55    3.55       0
+      524288        262144      half     sum      -1   140.79    3.72    3.72       0   142.28    3.68    3.68       0
+     1048576        524288      half     sum      -1   279.25    3.75    3.75       0   275.75    3.80    3.80       0
+     2097152       1048576      half     sum      -1   546.97    3.83    3.83       0   546.58    3.84    3.84       0
+     4194304       2097152      half     sum      -1  1089.97    3.85    3.85       0  1086.91    3.86    3.86       0
+     8388608       4194304      half     sum      -1  2172.18    3.86    3.86       0  2167.99    3.87    3.87       0
+    16777216       8388608      half     sum      -1  4325.35    3.88    3.88       0  4325.86    3.88    3.88       0
+    33554432      16777216      half     sum      -1  8641.51    3.88    3.88       0  8645.19    3.88    3.88       0
+# Out of bounds values : 0 OK
+# Avg bus bandwidth    : 3.11978 
+#
+# Collective test concluded: all_reduce_perf
+#
+
