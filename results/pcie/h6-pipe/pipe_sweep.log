@@ -1,0 +1,3 @@
+gpu NVIDIA GeForce RTX 3070, sm_86, max shared memory per block (opt-in) 101376 B, unified addressing 1
+gpu0: 0 direct + 47600 pipelined exchange rounds, 0 flag timeouts, 0 wrong words in the checked rounds
+gpu1: 0 direct + 47600 pipelined exchange rounds, 0 flag timeouts, 0 wrong words in the checked rounds
