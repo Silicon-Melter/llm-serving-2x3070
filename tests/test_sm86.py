@@ -121,3 +121,12 @@ def test_sm86_kernels_do_not_share_symbols_with_vllm():
     src = (ROOT / "kernels/scaled_mm_sm86.cu").read_text()
     code = "\n".join(line.split("//")[0] for line in src.splitlines())
     assert "cutlass_2x_gemm<cutlass::arch::Sm80, sm86_only," in code and "enable_sm80_to_sm89" not in code
+
+
+def test_switching_the_plugin_on_also_turns_the_compile_cache_off():
+    """Run m6a-sm86-c1804d4: the plugin patched the function, vLLM then loaded its cached compiled graph (traced
+    without the patch) and served with the old kernels. A patched process must compile afresh."""
+    torch, env = _fake_torch(), {}
+    ops = types.SimpleNamespace(cutlass_scaled_mm=lambda *a, **k: "orig")
+    plugin.switch_on(ops, lambda *a: None, torch, env)
+    assert ops.cutlass_scaled_mm.sm86 is True and env == {"VLLM_DISABLE_COMPILE_CACHE": "1"}

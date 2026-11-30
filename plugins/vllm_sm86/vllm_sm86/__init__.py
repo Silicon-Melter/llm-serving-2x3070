@@ -4,6 +4,11 @@ environment serves the unchanged baseline:
 
   VLLM_SM86_OPS=<path to libscaled_mm_sm86.so>   INT8 GEMM (W8A8 checkpoints) with tiles that fit sm_86's shared
                                                  memory (kernels/scaled_mm_sm86.cu). Bit-identical results.
+
+When a part is on, the plugin also sets VLLM_DISABLE_COMPILE_CACHE=1 in that process. vLLM stores each rank's compiled
+graph under ~/.cache/vllm/torch_compile_cache and its key does not know about this plugin, so a cached graph from an
+unpatched run would be loaded and would still call vLLM's own op (run m6a-sm86-c1804d4: the plugin logged that it was
+on and the server ran the old kernels, "Directly load AOT compilation from path ...").
 """
 import logging
 import os
@@ -27,6 +32,12 @@ def wrap_scaled_mm(orig, sm86_op, torch):
     return cutlass_scaled_mm
 
 
+def switch_on(ops, sm86_op, torch, environ):
+    """Patch vLLM's function and keep vLLM from loading a compiled graph that was traced without the patch."""
+    ops.cutlass_scaled_mm = wrap_scaled_mm(ops.cutlass_scaled_mm, sm86_op, torch)
+    environ["VLLM_DISABLE_COMPILE_CACHE"] = "1"
+
+
 def register():
     lib = os.environ.get("VLLM_SM86_OPS")
     if not lib:
@@ -39,5 +50,5 @@ def register():
         logger.warning("VLLM_SM86_OPS is set but GPU 0 is not sm_86: keeping vLLM's INT8 GEMM")
         return
     torch.ops.load_library(lib)
-    ops.cutlass_scaled_mm = wrap_scaled_mm(ops.cutlass_scaled_mm, torch.ops.sm86.cutlass_scaled_mm, torch)
-    logger.warning("sm86 plugin: INT8 scaled GEMM uses %s", lib)   # warning level: visible in the server log
+    switch_on(ops, torch.ops.sm86.cutlass_scaled_mm, torch, os.environ)
+    logger.warning("sm86 plugin: INT8 scaled GEMM uses %s; compile cache off for this process", lib)   # warning: visible in the server log
