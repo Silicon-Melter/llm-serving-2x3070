@@ -453,7 +453,9 @@ def test_quality_starts_sglang_for_sgl_configs_and_collects_from_it(tmp_path):
         "http.server.ThreadingHTTPServer(('127.0.0.1', 59994), h).serve_forever()\n")
     sgl = tmp_path / "bulk/envs/serve-sglang/bin"; sgl.mkdir(parents=True)
     (sgl / "python").write_text(f"""#!/bin/sh
-echo "ARGS $*"; echo "CUDA_HOME $CUDA_HOME"; echo "max_total_num_tokens=4321, kv_cache_dtype='fp8_e4m3', x"
+echo "ARGS $*"; echo "CUDA_HOME $CUDA_HOME"
+echo "server_args={{'quantization': None, 'kv_cache_dtype': 'fp8_e4m3', 'attention_backend': 'flashinfer', 'x': 1}}"
+echo "max_total_num_tokens=4321, chunked_prefill_size=256, x"
 exec python3 -I {tmp_path / "server.py"} 2>/dev/null
 """)
     vll = tmp_path / "bulk/envs/serve-vllm/bin"; vll.mkdir(parents=True)
@@ -475,7 +477,9 @@ exec python3 -I {tmp_path / "server.py"} 2>/dev/null
     assert _after(server, "--kv-cache-dtype") == ["fp8_e4m3"] and "--disable-prefill-cuda-graph" in server
     assert _after(server, "--mem-fraction-static") == ["0.75"] and "--max-model-len" not in server
     assert _after(server, "CUDA_HOME") == [str(tmp_path / "bulk/cuda-jit-13.0/nvidia/cu13")]      # 04's JIT toolkit
-    assert (d / "server.txt").read_text().split() == ["kv_cache_dtype='fp8_e4m3", "max_total_num_tokens=4321"]
+    assert sorted((d / "server.txt").read_text().splitlines()) == [                               # SGLang's real log format
+        "'attention_backend': 'flashinfer'", "'kv_cache_dtype': 'fp8_e4m3'", "chunked_prefill_size=256",
+        "max_total_num_tokens=4321"]
     collect = (tmp_path / "collect-args").read_text().split()
     assert _after(collect, "--engine") == ["sglang"] and _after(collect, "--base-url") == ["http://127.0.0.1:59994"]
 

@@ -111,7 +111,8 @@ for c in "${CONFIGS[@]}"; do
     else echo "  did not start: $(grep -m1 -E 'out of memory|Error' "$D/server.log" | sed 's/^.*\] //' | cut -c1-160)"; fi
     stop_server "$SPID"; note_incomplete "$D" "$NAME"; continue; fi
   if [ $ENGINE = sglang ]; then
-    grep -hoE "max_total_num_tokens=[0-9]+|chunked_prefill_size=[0-9]+|attention_backend='?[a-z_0-9]+|quantization='?[a-z_0-9-]+|kv_cache_dtype='?[a-z_0-9]+" "$D/server.log" | sort -u > "$D/server.txt"
+    # SGLang 0.5.23 prints its arguments as a dict ('kv_cache_dtype': 'fp8_e4m3') and the pool size as key=value
+    grep -hoE "max_total_num_tokens=[0-9]+|chunked_prefill_size=[0-9]+|'(kv_cache_dtype|attention_backend)': '[a-z_0-9]+'" "$D/server.log" | sort -u > "$D/server.txt"
   else
     grep -hE "GPU KV cache size|Model loading took|kv_cache_dtype|MarlinLinearKernel|quantization" "$D/server.log" | sed 's/^.*\] //' | sort -u > "$D/server.txt"
   fi

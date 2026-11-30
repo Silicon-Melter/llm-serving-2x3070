@@ -87,3 +87,45 @@ def test_sglang_rows_keep_only_the_top_k():
     meta = {"input_token_logprobs": [[None, 1, None], [-1.0, 101, "t"]], "input_top_logprobs": [None, top]}
     rows = kld.sglang_rows(meta, [1, 101])
     assert [t for t, _ in rows[0]["top"]] == list(range(100, 100 + kld.TOPK))
+
+
+def test_collect_asks_each_engine_its_own_endpoint_and_gets_the_same_rows():
+    """A local server answers in vLLM's and in SGLang's format for the same model output: both give the same rows."""
+    import http.server
+    import json
+    import threading
+    ids = [5, 6, 7]
+    vllm_reply = {"choices": [{"prompt_logprobs": [
+        None, {"6": {"logprob": -0.5, "rank": 1}, "9": {"logprob": -2.0, "rank": 2}},
+        {"8": {"logprob": -0.1, "rank": 1}, "7": {"logprob": -3.0, "rank": 30}}]}]}    # real token outside the top-K
+    sgl_reply = {"meta_info": {"input_token_logprobs": [[None, 5, None], [-0.5, 6, "a"], [-3.0, 7, "b"]],
+                               "input_top_logprobs": [None, [[-0.5, 6, "a"], [-2.0, 9, "c"]], [[-0.1, 8, "d"]]]}}
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            seen.append((self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
+            out = json.dumps(vllm_reply if self.path == "/v1/completions" else sgl_reply).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+
+        def log_message(self, *args):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url, corpus = f"http://127.0.0.1:{srv.server_port}", {"passages": [ids]}
+    try:
+        default, vllm, sgl = (kld.collect(corpus, url, "m", 1), kld.collect(corpus, url, "m", 1, "vllm"),
+                              kld.collect(corpus, url, "m", 1, "sglang"))
+    finally:
+        srv.shutdown()
+    assert default == vllm == sgl == [[{"real_lp": -0.5, "top": [(6, -0.5), (9, -2.0)]},
+                                       {"real_lp": -3.0, "top": [(8, -0.1)]}]]
+    assert [path for path, _ in seen] == ["/v1/completions", "/v1/completions", "/generate"]
+    assert seen[0][1]["prompt"] == ids and seen[0][1]["prompt_logprobs"] == kld.TOPK
+    body = seen[2][1]
+    assert body["input_ids"] == ids and body["return_logprob"] and body["logprob_start_len"] == 0
+    assert body["top_logprobs_num"] == kld.TOPK and body["sampling_params"]["temperature"] == 1.0
