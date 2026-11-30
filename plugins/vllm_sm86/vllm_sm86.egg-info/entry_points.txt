@@ -1,2 +1,0 @@
-[vllm.general_plugins]
-sm86_ops = vllm_sm86:register
