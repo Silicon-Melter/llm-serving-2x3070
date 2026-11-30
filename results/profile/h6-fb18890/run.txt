@@ -1,0 +1,9 @@
+run_id h6-fb18890
+model nm-testing/Qwen3-8B-W8A8-INT8
+extra --kv-cache-dtype fp8
+kv --kv-cache-memory-bytes 1237508351 --gpu-memory-utilization 0.85
+in 512 out 64 users 64
+profiler {"profiler":"torch","torch_profiler_dir":"/media/earth/SSD2/llm-serving/profile-tmp/h6-fb18890","torch_profiler_with_stack":false,"delay_iterations":30,"max_iterations":120}
+cpuset 0-2,4-18
+idle_mib 716 18 
+started 2026-11-30T19:48:13+07:00 commit fb18890
