@@ -37,3 +37,46 @@ def test_ours_come_from_the_roofline_table(tmp_path):
     df = fs.ours(p)
     assert list(df.regime) == ["single stream", "batched", "batched"]
     assert df.share.tolist() == [0.80, 0.82, 0.52]
+
+
+def _raw(tmp_path):
+    """A scratch results folder: one llama-bench file and two batched configs, 2 repeats each."""
+    import json
+    lc = tmp_path / "llamacpp/r1"; lc.mkdir(parents=True)
+    (lc / "b.json").write_text(json.dumps([{"n_prompt": 512, "n_gen": 0, "avg_ts": 2300.0},
+                                           {"n_prompt": 0, "n_gen": 128, "avg_ts": 76.0}]))
+    for engine, run, cfg, users, vals in (("vllm", "r2", "8b-w8a8_tp2_fp8kv", 64, (1000.0, 1100.0)),
+                                          ("vllm", "r2", "8b-w8a8_tp2", 64, (800.0, 800.0)),
+                                          ("sglang", "r3", "4b-awq_1gpu", 32, (1900.0, 2000.0))):
+        d = tmp_path / engine / run; d.mkdir(parents=True, exist_ok=True)
+        for i, v in enumerate(vals, 1):
+            (d / f"{cfg}_c{users}_r{i}.json").write_text(json.dumps({"output_throughput": v}))
+        (d / f"{cfg}_c{users * 2}_r1.json").write_text(json.dumps({"output_throughput": 1.0}))   # another load: unused
+    return tmp_path
+
+
+def test_our_tuned_points_are_read_from_the_raw_results(tmp_path):
+    single = [dict(run="r1", bench="b", cards=2, engine="llama.cpp, tensor split x2", model="m", read=8e9)]
+    batched = [dict(engine="vllm", run="r2", config="8b-w8a8_tp2_fp8kv", users=64),
+               dict(engine="vllm", run="r2", config="8b-w8a8_tp2", users=64),
+               dict(engine="sglang", run="r3", config="4b-awq_1gpu", users=32, prompt=120)]
+    df = fs.ours_tuned(_raw(tmp_path), single, batched)
+    assert (df.side == "ours").all() and (df.hardware == "RTX 3070 8GB").all()
+    s, fp8, bf16, short = (r for r in df.itertuples())
+    assert s.measured == 76.0 and s.ceiling == pytest.approx(2 * 448e9 / 8e9)          # the generation row, 2 cards
+    assert fp8.measured == pytest.approx(1050.0) and bf16.measured == 800.0            # mean of the repeats at c=64
+    assert fp8.ceiling == pytest.approx(fs.roof.ceiling("8b", "w8a8", "tp2", 64, kv_bytes=1)[0]) and fp8.ceiling > bf16.ceiling
+    assert short.measured == 1950.0 and "SGLang" in short.source and "120 in" in short.model
+    assert short.ceiling == pytest.approx(fs.roof.ceiling("4b", "awq", "1gpu", 32, 120, 256)[0])
+    assert short.ceiling != pytest.approx(fs.roof.ceiling("4b", "awq", "1gpu", 32)[0])
+    assert df.share.tolist() == pytest.approx((df.measured / df.ceiling).tolist())
+
+
+def test_a_listed_result_that_is_missing_is_an_error(tmp_path):
+    with pytest.raises(SystemExit):
+        fs.ours_tuned(_raw(tmp_path), [], [dict(engine="vllm", run="r2", config="8b-awq_tp2", users=64)])
+
+
+def test_every_listed_point_exists_in_the_committed_results():
+    df = fs.ours_tuned(ROOT / "results")
+    assert len(df) == len(fs.OURS_SINGLE) + len(fs.OURS_BATCHED) and (df.share > 0).all() and (df.share < 1).all()

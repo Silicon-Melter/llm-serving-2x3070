@@ -54,3 +54,24 @@ def test_more_vram_lifts_the_kv_cap():
     big = dict(roof.HW, vram=16 * 2 ** 30)
     assert roof.ceiling("8b", "awq", "1gpu", 64)[1] == 21
     assert roof.ceiling("8b", "awq", "1gpu", 64, hw=big)[1] == 64
+
+
+def test_fp8_kv_halves_the_kv_bytes():
+    """1 byte per KV value: twice the requests fit, and a KV-bound step reads fewer bytes, so the ceiling rises."""
+    assert roof.model_numbers("8b", "awq", kv_bytes=1)["kv_tok"] * 2 == roof.model_numbers("8b", "awq")["kv_tok"]
+    bf16, b_bf16 = roof.ceiling("8b", "awq", "1gpu", 64)
+    fp8, b_fp8 = roof.ceiling("8b", "awq", "1gpu", 64, kv_bytes=1)
+    assert b_bf16 < 64 and b_fp8 in (2 * b_bf16, 2 * b_bf16 + 1) and fp8 > bf16       # one card: KV caps the batch
+    w_bf16, wb = roof.ceiling("8b", "w8a8", "tp2", 64)
+    w_fp8, wb8 = roof.ceiling("8b", "w8a8", "tp2", 64, kv_bytes=1)
+    assert wb == wb8 == 64 and w_fp8 > 1.1 * w_bf16                                    # same batch, fewer bytes per step
+
+
+def test_table_gives_fp8_kv_configs_their_own_ceiling():
+    import pandas as pd
+    assert roof.kv_bytes_of("8b-w8a8_tp2_fp8kv_nopg") == 1 and roof.kv_bytes_of("8b-w8a8_tp2") == 2
+    df = roof.table(pd.DataFrame({"config": ["8b-w8a8_tp2", "8b-w8a8_tp2_fp8kv"], "concurrency": [64, 64],
+                                  "out_tok_s": [800.0, 800.0], "tpot_p50": [40.0, 40.0]}))
+    plain, fp8 = df.ceiling.tolist()
+    assert plain == pytest.approx(roof.ceiling("8b", "w8a8", "tp2", 64)[0])
+    assert fp8 == pytest.approx(roof.ceiling("8b", "w8a8", "tp2", 64, kv_bytes=1)[0]) and fp8 > plain

@@ -87,3 +87,11 @@ ours,batched,this study (vLLM 0.34),RTX 3070 8GB,8b-w8a8_tp2,"8b-w8a8, 512 in / 
 ours,batched,this study (vLLM 0.34),RTX 3070 8GB,8b-w8a8_tp2,"8b-w8a8, 512 in / 256 out",4,239.00158038508363,403.7201088665361,0.591998206520087
 ours,batched,this study (vLLM 0.34),RTX 3070 8GB,8b-w8a8_tp2,"8b-w8a8, 512 in / 256 out",16,659.1919128814429,1310.603977179318,0.502968039437936
 ours,batched,this study (vLLM 0.34),RTX 3070 8GB,8b-w8a8_tp2,"8b-w8a8, 512 in / 256 out",64,829.3414116452475,2989.377095288287,0.2774295062849099
+ours,single stream,this study (llama.cpp),RTX 3070 8GB,"llama.cpp, 1 card @ t1-c907781",Llama-3-8B Q4_K_M,1,80.526641,97.0243787334981,0.829962964475008
+ours,single stream,this study (llama.cpp),RTX 3070 8GB,"llama.cpp, layer split x2 @ t1-c907781",Qwen3-14B Q4_K_M,1,44.931065,52.34734467346325,0.8583255804143428
+ours,single stream,this study (llama.cpp),RTX 3070 8GB,"llama.cpp, tensor split x2 @ t1-c907781",Qwen3-14B Q4_K_M,1,75.965239,104.6946893469265,0.7255882745711599
+ours,batched,this study (vLLM 0.34),RTX 3070 8GB,4b-awq_1gpu @ m5g-in120-270faf3,"4b-awq, 120 in / 256 out",32,1941.3512405227223,2841.0297042615152,0.6833266254170858
+ours,batched,this study (vLLM 0.34),RTX 3070 8GB,8b-awq_tp2_fp8kv @ m5d-009667d,"8b-awq, 512 in / 256 out",64,1025.236700977118,1878.705317746367,0.5457144828902482
+ours,batched,this study (vLLM 0.34),RTX 3070 8GB,8b-w8a8_tp2_fp8kv @ m5b-d4821ef,"8b-w8a8, 512 in / 256 out",64,1085.991006914011,3547.9236623965853,0.30609198794892767
+ours,batched,this study (vLLM 0.34),RTX 3070 8GB,8b-w8a8_tp2_fp8kv @ m5j-headless-becda35,"8b-w8a8, 512 in / 256 out",64,1327.2515810021548,3547.9236623965853,0.37409248543572393
+ours,batched,this study (SGLang 0.5.23),RTX 3070 8GB,8b-w8a8_tp2_fp8kv_nopg @ m5j-headless-becda35,"8b-w8a8, 512 in / 256 out",64,1407.9371592587738,3547.9236623965853,0.396834118552519

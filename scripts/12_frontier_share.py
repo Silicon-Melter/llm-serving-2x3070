@@ -9,10 +9,16 @@ Single stream (decode only, short context):  ceiling = cards in the tensor split
     Layer split runs the cards one after the other, so its ceiling is one card's.
 Batched: scripts/09_roofline.ceiling() with the source's card, prompt and answer lengths and concurrency.
 
-  python scripts/12_frontier_share.py [--roofline results/roofline.csv] [--out results/frontier_share.csv]
+Ours: the M3 sweep from 09_roofline's table, plus the points measured after it (OURS_SINGLE, OURS_BATCHED: llama.cpp
+on our cards, the 4060 Ti's workload, the tuned TP=2 configs), each read from its committed raw result files.
+
+  python scripts/12_frontier_share.py [--roofline results/roofline.csv] [--results results]
+                                      [--out results/frontier_share.csv]
 """
 import argparse
+import glob
 import importlib.util
+import json
 import pathlib
 
 import pandas as pd
@@ -73,6 +79,54 @@ BATCHED = [
 ]
 
 
+# Our points measured after the M3 sweep. Nothing is typed in: `measured` is read from the raw result files.
+# Single stream = llama-bench's generation row in results/llamacpp/<run>/<bench>.json, same GGUF files as above.
+OURS_SINGLE = [
+    dict(run="t1-c907781", bench="t2-llama3-8b_1gpu_fa1", cards=1, engine="llama.cpp, 1 card",
+         model="Llama-3-8B Q4_K_M", read=LLAMA3_8B_Q4KM),
+    dict(run="t1-c907781", bench="t1-qwen3-14b_layer", cards=1, engine="llama.cpp, layer split x2",
+         model="Qwen3-14B Q4_K_M", read=QWEN3_14B_Q4KM),
+    dict(run="t1-c907781", bench="t1-qwen3-14b_tensor", cards=2, engine="llama.cpp, tensor split x2",
+         model="Qwen3-14B Q4_K_M", read=QWEN3_14B_Q4KM),
+]
+# Batched = mean output tok/s over results/<engine>/<run>/<config>_c<users>_r*.json. The config name gives model,
+# format, layout and KV dtype (09_roofline.parse / kv_bytes_of); prompt -> answer is 512 -> 256 unless given.
+OURS_BATCHED = [
+    dict(engine="vllm", run="m5g-in120-270faf3", config="4b-awq_1gpu", users=32, prompt=120),   # the 4060 Ti's workload
+    dict(engine="vllm", run="m5d-009667d", config="8b-awq_tp2_fp8kv", users=64),
+    dict(engine="vllm", run="m5b-d4821ef", config="8b-w8a8_tp2_fp8kv", users=64),
+    dict(engine="vllm", run="m5j-headless-becda35", config="8b-w8a8_tp2_fp8kv", users=64),      # GPUs dedicated
+    dict(engine="sglang", run="m5j-headless-becda35", config="8b-w8a8_tp2_fp8kv_nopg", users=64),
+]
+ENGINE = {"vllm": "vLLM 0.34", "sglang": "SGLang 0.5.23"}
+
+
+def ours_tuned(results, single=OURS_SINGLE, batched=OURS_BATCHED):
+    """The OURS_* points against the RTX 3070's ceiling. A listed result that is missing is an error."""
+    hw, rows = GPUS["RTX 3070 8GB"], []
+    for r in single:
+        bench = json.load(open(pathlib.Path(results) / "llamacpp" / r["run"] / f'{r["bench"]}.json'))
+        (gen,) = [b for b in bench if b["n_prompt"] == 0]   # the other row is prompt processing
+        ceil = r["cards"] * hw["bw"] / r["read"]
+        rows.append(dict(side="ours", regime="single stream", source="this study (llama.cpp)",
+                         hardware="RTX 3070 8GB", setup=f'{r["engine"]} @ {r["run"]}', model=r["model"], users=1,
+                         measured=gen["avg_ts"], ceiling=ceil, share=gen["avg_ts"] / ceil))
+    for r in batched:
+        run_dir = pathlib.Path(results) / r["engine"] / r["run"]
+        files = sorted(glob.glob(str(run_dir / f'{r["config"]}_c{r["users"]}_r*.json')))
+        if not files:
+            raise SystemExit(f'no result files for {r["config"]} c={r["users"]} in {r["engine"]}/{r["run"]}')
+        measured = sum(json.load(open(f))["output_throughput"] for f in files) / len(files)
+        size, fmt, layout = roof.parse(r["config"])
+        prompt, answer = r.get("prompt", 512), r.get("answer", 256)
+        ceil, _ = roof.ceiling(size, fmt, layout, r["users"], prompt, answer, hw, roof.kv_bytes_of(r["config"]))
+        rows.append(dict(side="ours", regime="batched", source=f'this study ({ENGINE[r["engine"]]})',
+                         hardware="RTX 3070 8GB", setup=f'{r["config"]} @ {r["run"]}',
+                         model=f'{size}-{fmt}, {prompt} in / {answer} out', users=r["users"], measured=measured,
+                         ceiling=ceil, share=measured / ceil))
+    return pd.DataFrame(rows)
+
+
 def community():
     rows = []
     for r in SINGLE:
@@ -108,9 +162,10 @@ def ours(roofline_csv):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--roofline", default=str(ROOT / "results/roofline.csv"))
+    ap.add_argument("--results", default=str(ROOT / "results"))
     ap.add_argument("--out")
     a = ap.parse_args()
-    df = pd.concat([community(), ours(a.roofline)], ignore_index=True)
+    df = pd.concat([community(), ours(a.roofline), ours_tuned(a.results)], ignore_index=True)
     with pd.option_context("display.width", 250, "display.max_columns", 20, "display.max_colwidth", 45):
         print(df.to_string(index=False, float_format=lambda v: f"{v:.3g}"))
     if a.out:

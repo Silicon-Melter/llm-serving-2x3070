@@ -8,6 +8,8 @@ much of the card the software stack delivers. Per request, the ceiling time is
              bytes = weights read per step + B x average context x KV bytes per token
 with the batch B = min(users per engine, requests whose KV fits in 8 GiB minus weights). TP and PP split the bytes
 and FLOPs over 2 cards (PP with a single user cannot overlap its stages); 2 copies (dp2) are two 1-card engines.
+A config named *_fp8kv* stores the KV cache in 1 byte per value instead of 2: more requests fit and each step reads
+half the KV bytes, so its ceiling is higher.
 
   python scripts/09_roofline.py results/summary.csv [--out results/roofline.csv]
 """
@@ -30,7 +32,8 @@ FMT = {"bf16": (2.0, "fp16"), "fp16": (2.0, "fp16"), "fp8": (1.0, "fp16"), "awq"
        "nvfp4": (0.5625, "fp4")}  # bytes per weight, maths used (NVFP4: 4 bits + one FP8 scale per 16 weights)
 
 
-def model_numbers(size, fmt, hw=HW):
+def model_numbers(size, fmt, hw=HW, kv_bytes=2):
+    """kv_bytes: bytes per stored KV value (BF16 2, FP8 1)."""
     m = MODELS[size]
     plin = m["L"] * (2 * m["h"] * m["hq"] * m["hd"] + 2 * m["h"] * m["kvh"] * m["hd"] + 3 * m["h"] * m["inter"])
     pemb = m["vocab"] * m["h"]
@@ -38,12 +41,12 @@ def model_numbers(size, fmt, hw=HW):
     return dict(m, plin=plin, pemb=pemb,
                 w_mem=plin * b + pemb * 2 * (1 if m["tied"] else 2),  # bytes held (embedding and output layer BF16)
                 w_read=plin * b + pemb * 2,                             # bytes read per decode step
-                p_flop=plin + pemb, peak=hw[maths], kv_tok=2 * m["L"] * m["kvh"] * m["hd"] * 2)
+                p_flop=plin + pemb, peak=hw[maths], kv_tok=2 * m["L"] * m["kvh"] * m["hd"] * kv_bytes)
 
 
-def ceiling(size, fmt, layout, users, prompt=512, answer=256, hw=HW):
+def ceiling(size, fmt, layout, users, prompt=512, answer=256, hw=HW, kv_bytes=2):
     """Ceiling output tokens/s for `users` concurrent requests of prompt -> answer tokens, and the batch it assumes."""
-    x = model_numbers(size, fmt, hw)
+    x = model_numbers(size, fmt, hw, kv_bytes)
     split = 2 if layout in ("tp2", "pp2") else 1
     engines = 2 if layout == "dp2" else 1
     per_engine = [math.ceil(users / 2), users // 2] if engines == 2 else [users]
@@ -79,6 +82,10 @@ def parse(config):
     return m.groups() if m else None
 
 
+def kv_bytes_of(config):
+    return 1 if "_fp8kv" in config else 2
+
+
 def table(summary):
     rows = []
     for r in summary.itertuples():
@@ -86,7 +93,7 @@ def table(summary):
         if not p:
             continue
         size, fmt, layout = p
-        ceil, B = ceiling(size, fmt, layout, int(r.concurrency))
+        ceil, B = ceiling(size, fmt, layout, int(r.concurrency), kv_bytes=kv_bytes_of(r.config))
         row = dict(config=r.config, users=int(r.concurrency), measured=r.out_tok_s, ceiling=ceil, batch_ceiling=B,
                    share=r.out_tok_s / ceil)
         if r.concurrency == 1:
