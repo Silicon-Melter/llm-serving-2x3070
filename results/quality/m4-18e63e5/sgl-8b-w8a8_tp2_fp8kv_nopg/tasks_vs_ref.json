@@ -1,0 +1,35 @@
+{
+ "gsm8k": {
+  "n": 1319,
+  "acc_ref": 87.94541319181198,
+  "acc_test": 86.6565579984837,
+  "diff_points": -1.288855193328279,
+  "diff_ci95": [
+   -2.7293404094010616,
+   0.1516300227445034
+  ],
+  "right_to_wrong": 55,
+  "wrong_to_right": 38,
+  "flip_rate": 7.050796057619409,
+  "mcnemar_p": 0.09656519729770464,
+  "passes": false
+ },
+ "mmlu": {
+  "n": 1140,
+  "acc_ref": 77.45614035087719,
+  "acc_test": 78.24561403508773,
+  "diff_points": 0.7894736842105263,
+  "diff_ci95": [
+   -0.2631578947368421,
+   1.8421052631578947
+  ],
+  "right_to_wrong": 15,
+  "wrong_to_right": 24,
+  "flip_rate": 3.4210526315789473,
+  "mcnemar_p": 0.19959086691960692,
+  "passes": true
+ },
+ "passes": false,
+ "ref": "results/quality/m4-18e63e5/ref8b-bf16_tp2/lm_eval",
+ "test": "results/quality/m4-18e63e5/sgl-8b-w8a8_tp2_fp8kv_nopg/lm_eval"
+}

@@ -1,0 +1,4 @@
+'attention_backend': 'flashinfer'
+chunked_prefill_size=256
+'kv_cache_dtype': 'fp8_e4m3'
+max_total_num_tokens=16431
