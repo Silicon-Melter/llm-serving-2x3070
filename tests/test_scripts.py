@@ -509,3 +509,91 @@ def test_quality_collects_from_vllm_on_the_port_it_started(tmp_path):
     assert server[1:3] == ["serve", "Qwen/Qwen3-4B-FP8"] and _after(server, "--max-num-seqs") == ["32"]
     collect = (tmp_path / "collect-args").read_text().split()
     assert _after(collect, "--engine") == ["vllm"] and _after(collect, "--base-url") == ["http://127.0.0.1:59993"]
+
+
+def _fake_profile(tmp_path, **extra_env):
+    """The real 10_profile_tp.sh against a fake vllm: `serve` answers /health and the two profile endpoints and writes
+    a small trace per rank on stop_profile; `bench` logs its arguments and reports success. The real
+    11_trace_breakdown.py reads the traces. Returns (result, output dir)."""
+    fake = tmp_path / "bin"; fake.mkdir()
+    (fake / "nvidia-smi").write_text("#!/bin/sh\necho 7\n"); (fake / "nvidia-smi").chmod(0o755)
+    (tmp_path / "server.py").write_text(r'''
+import gzip, http.server, json, os, signal, sys
+signal.signal(signal.SIGINT, signal.default_int_handler)
+d = json.loads(sys.argv[sys.argv.index("--profiler-config") + 1])["torch_profiler_dir"]
+k = lambda name, ts, dur: {"ph": "X", "cat": "kernel", "name": name, "ts": ts, "dur": dur}
+ev, t = [k("ncclDevKernel_AllGather", 0, 10)], 10
+for i in range(3):
+    ev += [k("cutlass_int8_gemm", t, 600), k("ncclDevKernel_AllReduce", t + 600, 100), k("ncclDevKernel_AllGather", t + 700, 100)]
+    t += 800
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
+    def do_POST(self):
+        if self.path == "/stop_profile":
+            for r in (0, 1):
+                with gzip.open(os.path.join(d, f"rank{r}.pt.trace.json.gz"), "wt") as f: json.dump({"traceEvents": ev}, f)
+        self.send_response(200); self.end_headers()
+http.server.ThreadingHTTPServer(("127.0.0.1", 59992), H).serve_forever()
+''')
+    venv = tmp_path / "bulk/envs/serve-vllm/bin"; venv.mkdir(parents=True)
+    (venv / "vllm").write_text(f"""#!/bin/sh
+echo "ARGS $*"; echo "CUDA_HOME=${{CUDA_HOME:-unset}}"
+[ "$1" = serve ] && exec python3 -I {tmp_path / "server.py"} "$@"
+printf '{BENCH_OK}Output token throughput (tok/s):         99.0\\n'
+""")
+    (venv / "vllm").chmod(0o755)
+    (venv / "python").write_text('#!/bin/sh\nexec python3 "$@"\n'); (venv / "python").chmod(0o755)
+    env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}", "BULK": str(tmp_path / "bulk"), "PORT": "59992",
+           "RUN_ID": "t", "CPUSET": "0", "TRACE_WAIT": "0", **extra_env}
+    r = subprocess.run(["bash", str(ROOT / "scripts/10_profile_tp.sh")], cwd=tmp_path, capture_output=True, text=True,
+                       env=env, timeout=120)
+    return r, tmp_path / "results/profile/t"
+
+
+def test_profile_runs_a_given_config_and_breaks_its_trace_down(tmp_path):
+    """H6: the profile script takes any TP=2 config (model, extra flags, KV size) and the workload; FP8 KV gets the
+    FlashInfer build environment; a batched run is broken down per kind of step with the top kernels."""
+    import json
+    r, out = _fake_profile(tmp_path, MODEL="org/model-w8a8", EXTRA="--kv-cache-dtype fp8", CS="64", OUTLEN="48",
+                           IN="300", KV="--kv-cache-memory-bytes 123 --gpu-memory-utilization 0.85")
+    assert r.returncode == 0, r.stdout + r.stderr
+    srv = (out / "server.log").read_text(); words = srv.split()
+    assert words[1:3] == ["serve", "org/model-w8a8"] and _after(words, "--tensor-parallel-size") == ["2"]
+    assert _after(words, "--kv-cache-dtype") == ["fp8"] and _after(words, "--kv-cache-memory-bytes") == ["123"]
+    assert _after(words, "--max-num-seqs") == ["64"] and "--disable-prefix-caching" in words
+    prof = json.loads(_after(words, "--profiler-config")[0])
+    assert prof["profiler"] == "torch" and prof["torch_profiler_with_stack"] is False and prof["max_iterations"] == 120
+    assert "CUDA_HOME=unset" not in srv and "cuda-jit-13.0" in srv
+    bench = (out / "c64.bench.log").read_text().split()
+    assert _after(bench, "--model") == ["org/model-w8a8"] and _after(bench, "--max-concurrency") == ["64"]
+    assert _after(bench, "--num-prompts") == ["128"] and _after(bench, "--random-output-len") == ["48"]
+    assert _after(bench, "--random-input-len") == ["300"]
+    b = json.loads((out / "c64/breakdown.json").read_text())
+    assert sorted(b) == ["rank0.pt.trace.json.gz", "rank1.pt.trace.json.gz"]
+    row = b["rank0.pt.trace.json.gz"]
+    assert row["by_step"]["decode"]["steps"] == 3 and row["by_step"]["decode"]["mean_step_ms"] == pytest.approx(0.8)
+    assert row["top_kernels"]["decode"][0][0] == "cutlass_int8_gemm"
+    run = (out / "run.txt").read_text()
+    assert "model org/model-w8a8" in run and "extra --kv-cache-dtype fp8" in run and "in 300 out 48 users 64" in run
+
+
+def test_profile_defaults_are_the_h3_run_and_a_failed_bench_fails_the_job(tmp_path):
+    """Without settings the script profiles 8B-AWQ at 1 and 64 users as in H3 (no FlashInfer environment, the
+    single-user run is not split by step). A benchmark with no successful request makes the script exit non-zero."""
+    import json
+    r, out = _fake_profile(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    srv = (out / "server.log").read_text(); words = srv.split()
+    assert words[2] == "Qwen/Qwen3-8B-AWQ" and "CUDA_HOME=unset" in srv
+    assert _after(words, "--kv-cache-memory-bytes") == ["3429174476"]
+    c1 = (out / "c1.bench.log").read_text().split()
+    assert _after(c1, "--num-prompts") == ["4"] and _after(c1, "--random-output-len") == ["64"]
+    assert "by_step" not in json.loads((out / "c1/breakdown.json").read_text())["rank0.pt.trace.json.gz"]
+    assert "by_step" in json.loads((out / "c64/breakdown.json").read_text())["rank0.pt.trace.json.gz"]
+    vllm = tmp_path / "bulk/envs/serve-vllm/bin/vllm"
+    vllm.write_text(vllm.read_text().replace("128       ", "0         ", 1))      # bench now reports 0 successful
+    r2 = subprocess.run(["bash", str(ROOT / "scripts/10_profile_tp.sh")], cwd=tmp_path, capture_output=True, text=True,
+                        env={**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "BULK": str(tmp_path / "bulk"),
+                             "PORT": "59992", "RUN_ID": "t2", "CPUSET": "0", "TRACE_WAIT": "0", "CS": "64"}, timeout=120)
+    assert r2.returncode == 1 and "bench FAILED" in r2.stdout

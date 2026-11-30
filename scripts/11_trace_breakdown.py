@@ -93,11 +93,10 @@ def breakdown(events, exclude=()):
     return out
 
 
-def step_breakdown(events, prefill_ar_us=500):
-    """Shares per kind of step, for batched runs where prefill and decode steps alternate. Each step ends with the
-    one logits all-gather; a step is "prefill" if its median all-reduce takes >= prefill_ar_us. Message size per
-    all-reduce = tokens in the step x hidden x 2 B: 8B-AWQ TP=2 measured ~11 us at 1 token, ~96 us at 64 decode
-    tokens, ~2.2 ms in 2,048-token prefill chunks."""
+def split_steps(events, prefill_ar_us=500):
+    """{kind: [(start, end, kernels)]}. Each step ends with the one logits all-gather; a step is "prefill" if its
+    median all-reduce takes >= prefill_ar_us. Message size per all-reduce = tokens in the step x hidden x 2 B:
+    8B-AWQ TP=2 measured ~11 us at 1 token, ~96 us at 64 decode tokens, ~2.2 ms in 2,048-token prefill chunks."""
     ev = sorted(events, key=lambda e: e["ts"])
     ts = [e["ts"] for e in ev]
     ends = [e["ts"] + e["dur"] for e in ev if "AllGather" in e.get("name", "")]
@@ -107,14 +106,39 @@ def step_breakdown(events, prefill_ar_us=500):
         ars = sorted(e["dur"] for e in ks if "AllReduce" in e.get("name", ""))
         kind = "prefill" if ars and ars[len(ars) // 2] >= prefill_ar_us else "decode"
         kinds.setdefault(kind, []).append((s0, s1, ks))
+    return kinds
+
+
+def step_breakdown(events, prefill_ar_us=500):
+    """Shares per kind of step, for batched runs where prefill and decode steps alternate (see split_steps).
+    idle_share = part of the steps in which no kernel runs on this GPU (CPU work between kernels and steps)."""
     out = {}
-    for kind, steps in kinds.items():
+    for kind, steps in split_steps(events, prefill_ar_us).items():
         window = sum(s1 - s0 for s0, s1, _ in steps)
         row = {"steps": len(steps), "window_ms": window / 1e3, "mean_step_ms": window / len(steps) / 1e3}
         for c in [k for k, _ in CLASSES] + ["other"]:
             row[f"{c}_share"] = sum(union_length([(e["ts"], e["ts"] + e["dur"]) for e in ks if classify(e["name"]) == c])
                                     for _, _, ks in steps) / window
+        row["idle_share"] = 1 - sum(union_length([(e["ts"], min(e["ts"] + e["dur"], s1)) for e in ks])
+                                    for _, s1, ks in steps) / window
         out[kind] = row
+    return out
+
+
+def top_kernels(events, n=10, prefill_ar_us=500, width=70):
+    """Per kind of step, the n kernel names with the most GPU time: [name, ms per step, calls per step, share of the
+    step]. Names are cut to `width` characters, so template variants of one kernel add up."""
+    out = {}
+    for kind, steps in split_steps(events, prefill_ar_us).items():
+        window = sum(s1 - s0 for s0, s1, _ in steps)
+        dur, calls = {}, {}
+        for _, _, ks in steps:
+            for e in ks:
+                k = e["name"][:width]
+                dur[k] = dur.get(k, 0) + e["dur"]
+                calls[k] = calls.get(k, 0) + 1
+        out[kind] = [[k, dur[k] / len(steps) / 1e3, calls[k] / len(steps), dur[k] / window]
+                     for k in sorted(dur, key=dur.get, reverse=True)[:n]]
     return out
 
 
@@ -123,10 +147,11 @@ if __name__ == "__main__":
     ap.add_argument("paths", nargs="+"); ap.add_argument("--json")
     ap.add_argument("--decode-only", action="store_true", help="leave out prefill windows (single-user runs)")
     ap.add_argument("--by-step", action="store_true", help="also split steps into decode and prefill (batched runs)")
+    ap.add_argument("--top", type=int, default=0, help="with --by-step: also list the N kernels with the most GPU time")
     a = ap.parse_args()
     files = []
     for p in a.paths:
-        files += sorted(glob.glob(os.path.join(p, "**", "*.json*"), recursive=True)) if os.path.isdir(p) else [p]
+        files += sorted(glob.glob(os.path.join(p, "**", "*trace.json*"), recursive=True)) if os.path.isdir(p) else [p]  # not breakdown.json
     res, loaded, windows = {}, {}, ()
     for f in files:
         loaded[f] = load_events(f)
@@ -145,6 +170,12 @@ if __name__ == "__main__":
                 b["by_step"] = step_breakdown(ev)
                 for kind, r in sorted(b["by_step"].items()):
                     print(f"  {kind:8s} steps {r['steps']:4d}  mean {r['mean_step_ms']:7.1f} ms  all-reduce {r['allreduce_share']:6.1%}"
-                          f"  gemm {r['gemm_share']:6.1%}  attention {r['attention_share']:6.1%}  other {r['other_share']:6.1%}")
+                          f"  gemm {r['gemm_share']:6.1%}  attention {r['attention_share']:6.1%}  other {r['other_share']:6.1%}"
+                          f"  idle {r['idle_share']:6.1%}")
+                if a.top:
+                    b["top_kernels"] = top_kernels(ev, a.top)
+                    for kind, rows in sorted(b["top_kernels"].items()):
+                        for name, ms, calls, share in rows:
+                            print(f"    {kind:8s} {ms:8.3f} ms/step {share:6.1%} {calls:7.1f} calls  {name}")
     if a.json:
         json.dump(res, open(a.json, "w"), indent=1)

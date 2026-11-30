@@ -78,3 +78,33 @@ def test_steps_split_into_decode_and_prefill_by_all_reduce_size():
     assert r["decode"]["allreduce_share"] == pytest.approx(0.2)                    # all-reduce + all-gather
     assert r["decode"]["gemm_share"] == pytest.approx(0.6) and r["decode"]["attention_share"] == pytest.approx(0.2)
     assert r["prefill"]["allreduce_share"] == pytest.approx(2_100 / 2_900)
+
+
+def _steps_trace():
+    k = lambda name, ts, dur: {"ph": "X", "cat": "kernel", "name": name, "ts": ts, "dur": dur}  # noqa: E731
+    ev, t = [k("ncclDevKernel_AllGather", 0, 10)], 10
+    for i in range(4):                       # 3 decode steps, then 1 prefill step; each starts with 50 us of nothing
+        ar = 2_000 if i == 3 else 100
+        ev += [k("cutlass_int8_gemm<variant A>", t + 50, 300), k("cutlass_int8_gemm<variant B>", t + 350, 250),
+               k("ncclDevKernel_AllReduce", t + 600, ar), k("flashinfer_decode", t + 600 + ar, 200),
+               k("ncclDevKernel_AllGather", t + 800 + ar, 100)]
+        t += 900 + ar
+    return ev
+
+
+def test_steps_report_the_time_no_kernel_runs():
+    r = tb.step_breakdown(_steps_trace())
+    assert r["decode"]["idle_share"] == pytest.approx(50 / 1000)       # 50 us idle in each 1,000 us decode step
+    assert r["prefill"]["idle_share"] == pytest.approx(50 / 2900)
+
+
+def test_top_kernels_per_kind_of_step_add_up_template_variants():
+    top = tb.top_kernels(_steps_trace(), n=2, width=17)                # 17 characters: both GEMM variants share a name
+    name, ms, calls, share = top["decode"][0]
+    assert name == "cutlass_int8_gemm" and ms == pytest.approx(0.55) and calls == pytest.approx(2)
+    assert share == pytest.approx(0.55)
+    assert len(top["decode"]) == 2 and top["decode"][1][1] == pytest.approx(0.2)            # n=2, largest first
+    rest = tb.top_kernels(_steps_trace(), n=9, width=17)["decode"][1:]                      # the two 200 us classes
+    assert sorted(r[0] for r in rest) == ["flashinfer_decode", "ncclDevKernel_All"]
+    assert top["prefill"][0][0] == "ncclDevKernel_All" and top["prefill"][0][1] == pytest.approx(2.1)
+    assert top["prefill"][0][2] == pytest.approx(2)                    # the all-reduce and the all-gather
