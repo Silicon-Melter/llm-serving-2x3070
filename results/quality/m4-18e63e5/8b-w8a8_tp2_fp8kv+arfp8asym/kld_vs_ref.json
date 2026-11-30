@@ -1,0 +1,24 @@
+{
+ "positions": 65408,
+ "passages": 128,
+ "kl_mean": 0.04012145912140698,
+ "kl_mean_ci95": [
+  0.03881033618189622,
+  0.04145876457907558
+ ],
+ "kl_p99": 0.3645739837919424,
+ "top1_agree": 0.9069991438356164,
+ "top1_agree_ci95": [
+  0.9044000733855186,
+  0.9096135029354208
+ ],
+ "ppl_ref": 12.65883578054291,
+ "ppl_test": 12.537011943909068,
+ "ppl_rel_change": -0.009623620903676633,
+ "ppl_rel_change_ci95": [
+  -0.013824057388051703,
+  -0.005392431734970282
+ ],
+ "ref": "results/quality/m4-18e63e5/ref8b-bf16_tp2/logprobs.jsonl.gz",
+ "test": "results/quality/m4-18e63e5/8b-w8a8_tp2_fp8kv+arfp8asym/logprobs.jsonl.gz"
+}
