@@ -43,6 +43,9 @@ STAGES="${STAGES:-kld gsm8k mmlu}"; MMLU_LIMIT="${MMLU_LIMIT:-20}"; GSM8K_LIMIT=
 CONCURRENCY="${CONCURRENCY:-32}"   # requests in flight from the evaluator; a second run with another value = noise floor
 RUN_ID="${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"; OUT="results/quality/$RUN_ID"; mkdir -p "$OUT"
 CORPUS="results/quality/corpus.json"
+# A variant of a config (H6): SERVER_ENV = extra environment for its server (e.g. a plugin switch), VARIANT = a label;
+# results then go to <name>+<variant>/ so they sit next to the unchanged config's.
+SERVER_ENV="${SERVER_ENV:-}"; VARIANT="${VARIANT:-}"
 COMMON="--max-model-len 4096 --max-num-seqs 32 --port $PORT --host $HOST --seed $SEED"
 # SGLang (configs named sgl-*): the flags of 04_sweep_sglang.sh with 32 requests at once, as COMMON above
 SGL_COMMON="--context-length 4096 --max-running-requests 32 --cuda-graph-max-bs-decode 32 --disable-radix-cache --random-seed $SEED --host $HOST --port $PORT"
@@ -91,7 +94,7 @@ stop_server() { kill -INT -- -"$1" 2>/dev/null; for _ in $(seq 1 30); do kill -0
 for c in "${CONFIGS[@]}"; do
   IFS='|' read -r NAME GPUS MODEL EXTRA <<<"$c"
   [ -n "${ONLY:-}" ] && [[ " $ONLY " != *" $NAME "* ]] && continue
-  D="$OUT/$NAME"; mkdir -p "$D"; TODO=""
+  D="$OUT/$NAME${VARIANT:++$VARIANT}"; mkdir -p "$D"; TODO=""
   for s in $STAGES; do { [ -z "${FORCE:-}" ] && stage_done "$D" "$s"; } || TODO="$TODO $s"; done
   [ -z "$TODO" ] && { echo "=== $NAME: all stages already done, skipped"; continue; }
   echo "=== $NAME ($MODEL, GPUs $GPUS), stages:$TODO"
@@ -101,7 +104,7 @@ for c in "${CONFIGS[@]}"; do
     CUDA_VISIBLE_DEVICES=$GPUS setsid taskset -c "$CPUSET" env $(bash "$HERE/04_sweep_sglang.sh" --jit-env) "$SGL/bin/python" -m sglang.launch_server \
       --model-path "$MODEL" $SGL_COMMON $EXTRA > "$D/server.log" 2>&1 &
   else
-    CUDA_VISIBLE_DEVICES=$GPUS setsid taskset -c "$CPUSET" env $(kv_env "$EXTRA") "$VENV/bin/vllm" serve "$MODEL" $COMMON $EXTRA > "$D/server.log" 2>&1 &
+    CUDA_VISIBLE_DEVICES=$GPUS setsid taskset -c "$CPUSET" env $(kv_env "$EXTRA") $SERVER_ENV "$VENV/bin/vllm" serve "$MODEL" $COMMON $EXTRA > "$D/server.log" 2>&1 &
   fi
   SPID=$!; up=""
   for _ in $(seq 1 480); do curl -sf "http://$HOST:$PORT/health" >/dev/null && { up=1; break; }
@@ -114,7 +117,8 @@ for c in "${CONFIGS[@]}"; do
     # SGLang 0.5.23 prints its arguments as a dict ('kv_cache_dtype': 'fp8_e4m3') and the pool size as key=value
     grep -hoE "max_total_num_tokens=[0-9]+|chunked_prefill_size=[0-9]+|'(kv_cache_dtype|attention_backend)': '[a-z_0-9]+'" "$D/server.log" | sort -u > "$D/server.txt"
   else
-    grep -hE "GPU KV cache size|Model loading took|kv_cache_dtype|MarlinLinearKernel|quantization" "$D/server.log" | sed 's/^.*\] //' | sort -u > "$D/server.txt"
+    grep -hE "GPU KV cache size|Model loading took|kv_cache_dtype|MarlinLinearKernel|quantization|sm86 plugin" "$D/server.log" | sed 's/^.*\] //' | sort -u > "$D/server.txt"
+    [ -z "$SERVER_ENV" ] || echo "server_env $SERVER_ENV" >> "$D/server.txt"
   fi
   T0=$(date +%s)
   if [[ " $TODO " == *" kld "* ]]; then

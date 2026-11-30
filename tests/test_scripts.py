@@ -614,3 +614,33 @@ def test_sweep_passes_server_env_to_the_server_only_when_given(tmp_path):
                        env={**env, "RUN_ID": run, **extra}, timeout=180)
         assert expect in (tmp_path / f"results/vllm/{run}/8b-awq_tp2.try-auto.log").read_text()
         assert "SM86=unset" in (tmp_path / f"results/vllm/{run}/8b-awq_tp2.try-auto.smoke.log").read_text()   # never the client
+
+
+def test_quality_variant_gets_its_environment_and_its_own_folder(tmp_path):
+    """H6: SERVER_ENV reaches the server of a quality run and VARIANT keeps its results apart from the plain config's."""
+    fake = tmp_path / "bin"; fake.mkdir()
+    (fake / "nvidia-smi").write_text("#!/bin/sh\necho 0\n"); (fake / "nvidia-smi").chmod(0o755)
+    www = tmp_path / "www"; www.mkdir(); (www / "health").write_text("ok")
+    (tmp_path / "server.py").write_text(
+        "import functools, http.server, signal\n"
+        "signal.signal(signal.SIGINT, signal.default_int_handler)\n"
+        f"h = functools.partial(http.server.SimpleHTTPRequestHandler, directory={str(www)!r})\n"
+        "http.server.ThreadingHTTPServer(('127.0.0.1', 59991), h).serve_forever()\n")
+    vll = tmp_path / "bulk/envs/serve-vllm/bin"; vll.mkdir(parents=True)
+    (vll / "vllm").write_text(f'#!/bin/sh\necho "ARGS $*"; echo "SIM=${{VLLM_SM86_AR_SIM:-unset}}"\nexec python3 -I {tmp_path / "server.py"} 2>/dev/null\n')
+    (vll / "python").write_text(f'#!/bin/sh\necho "SIM=${{VLLM_SM86_AR_SIM:-unset}} $*" > {tmp_path}/collect-args\nexit 1\n')
+    for f in (vll / "vllm", vll / "python"):
+        f.chmod(0o755)
+    (tmp_path / "results/quality").mkdir(parents=True); (tmp_path / "results/quality/corpus.json").write_text("{}")
+    env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}", "BULK": str(tmp_path / "bulk"), "PORT": "59991",
+           "RUN_ID": "t", "ONLY": "4b-fp8_1gpu", "STAGES": "kld", "CPUSET": "0"}
+    subprocess.run(["bash", str(ROOT / "scripts/06_quality.sh")], cwd=tmp_path, capture_output=True, text=True, timeout=180,
+                   env={**env, "SERVER_ENV": "VLLM_SM86_AR_SIM=fp8_sym", "VARIANT": "arfp8sym"})
+    d = tmp_path / "results/quality/t/4b-fp8_1gpu+arfp8sym"
+    assert "SIM=fp8_sym" in (d / "server.log").read_text()
+    assert "server_env VLLM_SM86_AR_SIM=fp8_sym" in (d / "server.txt").read_text()
+    args = (tmp_path / "collect-args").read_text()
+    assert args.startswith("SIM=unset ") and f"--out {d.relative_to(tmp_path)}/logprobs.jsonl.gz" in args   # the client is not given it
+    subprocess.run(["bash", str(ROOT / "scripts/06_quality.sh")], cwd=tmp_path, capture_output=True, text=True, timeout=180, env=env)
+    plain = tmp_path / "results/quality/t/4b-fp8_1gpu"
+    assert "SIM=unset" in (plain / "server.log").read_text() and "server_env" not in (plain / "server.txt").read_text()

@@ -130,3 +130,42 @@ def test_switching_the_plugin_on_also_turns_the_compile_cache_off():
     ops = types.SimpleNamespace(cutlass_scaled_mm=lambda *a, **k: "orig")
     plugin.switch_on(ops, lambda *a: None, torch, env)
     assert ops.cutlass_scaled_mm.sm86 is True and env == {"VLLM_DISABLE_COMPILE_CACHE": "1"}
+
+
+ENV_PY = "/media/earth/SSD2/llm-serving/envs/serve-vllm/bin/python"
+
+
+def test_fp8_all_reduce_emulation_values():
+    """The emulation's arithmetic on the CPU with the env's real torch (hand-computed E4M3 values: 3 mantissa bits,
+    so 300 -> 288, 17.3 -> 18, 1.19 -> 1.25, -3.3 -> -3.25; 0.0009 is under half the smallest step and becomes 0).
+    A fake NCCL all-reduce returns twice its input, i.e. two ranks with equal partial sums."""
+    if not os.path.exists(ENV_PY):
+        pytest.skip(f"serving env not found at {ENV_PY}")
+    code = f'''
+import importlib.util, torch
+spec = importlib.util.spec_from_file_location("p", {str(ROOT / "plugins/vllm_sm86/vllm_sm86/__init__.py")!r})
+p = importlib.util.module_from_spec(spec); spec.loader.exec_module(p)
+x = torch.tensor([[448., 300., 17.3, 1.19, -3.3, 0.0009], [224., 150., 8.65, 0.595, -1.65, 0.00045]]).to(torch.bfloat16)
+q = p.fp8_roundtrip(x, torch)
+want = torch.tensor([[448., 288., 18., 1.25, -3.25, 0.]])
+assert torch.equal(q[0:1], want), q
+assert torch.equal(q[1:2], want / 2), q                       # one scale per row: half the row, half the values
+orig = lambda self, t: t * 2
+sym = p.wrap_all_reduce_sim(orig, "fp8_sym", torch)(None, x)
+asym = p.wrap_all_reduce_sim(orig, "fp8_asym", torch)(None, x)
+assert sym.dtype == torch.bfloat16 and torch.equal(sym[0:1].float(), 2 * want)                    # Q + Q
+assert torch.allclose(asym[0:1].float(), want + x[0:1].float(), rtol=2**-7)                         # Q + exact
+assert not torch.equal(sym, asym)
+ids = torch.tensor([[1, 2]])                                  # integer tensors and other ranks go to NCCL untouched
+assert torch.equal(p.wrap_all_reduce_sim(orig, "fp8_sym", torch)(None, ids), ids * 2)
+v = torch.ones(3, dtype=torch.bfloat16)
+assert torch.equal(p.wrap_all_reduce_sim(orig, "fp8_sym", torch)(None, v), v * 2)
+try:
+    p.wrap_all_reduce_sim(orig, "int8", torch)
+    raise SystemExit("an unknown mode was accepted")
+except ValueError:
+    pass
+print("ok")
+'''
+    r = subprocess.run([ENV_PY, "-c", code], capture_output=True, text=True, env={**os.environ, "CUDA_VISIBLE_DEVICES": ""})
+    assert r.returncode == 0 and r.stdout.strip().endswith("ok"), r.stdout[-400:] + r.stderr[-800:]

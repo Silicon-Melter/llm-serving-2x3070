@@ -5,6 +5,12 @@ environment serves the unchanged baseline:
   VLLM_SM86_OPS=<path to libscaled_mm_sm86.so>   INT8 GEMM (W8A8 checkpoints) with tiles that fit sm_86's shared
                                                  memory (kernels/scaled_mm_sm86.cu). Bit-identical results.
 
+  VLLM_SM86_AR_SIM=fp8_sym | fp8_asym            Quality emulation only, no speed-up: what the model would compute if
+                                                 the tensor-parallel all-reduce carried FP8 E4M3 values with one scale
+                                                 per row instead of BF16 (half the PCIe bytes). fp8_sym: both ranks
+                                                 add Q(x0) + Q(x1); fp8_asym: each rank adds its own exact partial sum
+                                                 and Q(the other's). The all-reduce itself still runs on NCCL.
+
 When a part is on, the plugin also sets VLLM_DISABLE_COMPILE_CACHE=1 in that process. vLLM stores each rank's compiled
 graph under ~/.cache/vllm/torch_compile_cache and its key does not know about this plugin, so a cached graph from an
 unpatched run would be loaded and would still call vLLM's own op (run m6a-sm86-c1804d4: the plugin logged that it was
@@ -32,6 +38,31 @@ def wrap_scaled_mm(orig, sm86_op, torch):
     return cutlass_scaled_mm
 
 
+def fp8_roundtrip(x, torch):
+    """What an FP8 E4M3 payload with one scale per row delivers for x (the row's largest magnitude maps to 448, the
+    largest E4M3 value). Returned in float32."""
+    xf = x.float()
+    scale = xf.abs().amax(dim=-1, keepdim=True).clamp_min(1e-30) / 448.0
+    return (xf / scale).to(torch.float8_e4m3fn).float() * scale
+
+
+def wrap_all_reduce_sim(orig, mode, torch):
+    """CudaCommunicator.all_reduce with the partial sums passed through fp8_roundtrip (2-D floating tensors only)."""
+    if mode not in ("fp8_sym", "fp8_asym"):
+        raise ValueError(f"VLLM_SM86_AR_SIM must be fp8_sym or fp8_asym, not {mode!r}")
+
+    def all_reduce(self, input_):
+        if input_.dim() != 2 or input_.dtype not in (torch.bfloat16, torch.float16):
+            return orig(self, input_)
+        q = fp8_roundtrip(input_, torch)
+        out = orig(self, q.to(input_.dtype))               # Q(x0) + Q(x1)
+        if mode == "fp8_asym":                             # - Q(mine) + mine
+            out = (out.float() - q + input_.float()).to(input_.dtype)
+        return out
+    all_reduce.sm86_sim = mode
+    return all_reduce
+
+
 def switch_on(ops, sm86_op, torch, environ):
     """Patch vLLM's function and keep vLLM from loading a compiled graph that was traced without the patch."""
     ops.cutlass_scaled_mm = wrap_scaled_mm(ops.cutlass_scaled_mm, sm86_op, torch)
@@ -39,6 +70,13 @@ def switch_on(ops, sm86_op, torch, environ):
 
 
 def register():
+    sim = os.environ.get("VLLM_SM86_AR_SIM")
+    if sim:
+        import torch
+        from vllm.distributed.device_communicators.cuda_communicator import CudaCommunicator
+        if not getattr(CudaCommunicator.all_reduce, "sm86_sim", None):
+            CudaCommunicator.all_reduce = wrap_all_reduce_sim(CudaCommunicator.all_reduce, sim, torch)
+            logger.warning("sm86 plugin: all-reduce quality emulation %s (no speed-up)", sim)
     lib = os.environ.get("VLLM_SM86_OPS")
     if not lib:
         return
