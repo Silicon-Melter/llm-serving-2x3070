@@ -18,7 +18,8 @@ import os
 import re
 
 CLASSES = [  # first match wins. Attention before GEMM: FlashAttention kernel names carry cutlass:: template arguments.
-    ("allreduce", re.compile(r"nccl|allreduce|all_reduce|cross_device_reduce", re.I)),
+    # NCCL collectives, vLLM's custom all-reduce, and the FP8 exchange of kernels/xchg_sm86.cu (xchg_* kernels)
+    ("allreduce", re.compile(r"nccl|allreduce|all_reduce|cross_device_reduce|^xchg_", re.I)),
     ("attention", re.compile(r"flash|attn|attention|paged|unified_attention|reshape_and_cache", re.I)),
     ("gemm", re.compile(r"^triton_tem_|marlin|gemm|cutlass|sm\d+_xmma|ampere_.*(h|s)\d+gemm|cublas|matmul|scaled_mm", re.I)),
 ]
@@ -103,7 +104,9 @@ def split_steps(events, prefill_ar_us=500):
     kinds = {}
     for s0, s1 in zip(ends, ends[1:]):
         ks = ev[bisect.bisect_left(ts, s0):bisect.bisect_left(ts, s1)]
-        ars = sorted(e["dur"] for e in ks if "AllReduce" in e.get("name", ""))
+        # all-reduce kernels of the step: NCCL's AllReduce, or the exchange's encode / wait / decode kernels (the
+        # logits all-gather, also NCCL, is left out); for NCCL-only traces this is exactly the AllReduce kernels
+        ars = sorted(e["dur"] for e in ks if classify(e.get("name", "")) == "allreduce" and "AllGather" not in e.get("name", ""))
         kind = "prefill" if ars and ars[len(ars) // 2] >= prefill_ar_us else "decode"
         kinds.setdefault(kind, []).append((s0, s1, ks))
     return kinds

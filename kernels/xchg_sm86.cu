@@ -9,9 +9,9 @@
 // exactly this arithmetic in vLLM (plugins/vllm_sm86, VLLM_SM86_AR_SIM=fp8_asym) against the BF16 reference.
 //
 // Per all-reduce, on the caller's stream (so it also lives in a captured CUDA graph), three kernels:
-//   enc_k           one block per row: row maximum -> scale; encode; write scale and codes to shared host memory
-//   publish_wait_k  one thread: epoch += 1, publish it in my flag, wait until the other rank's flag has reached it
-//   dec_add_k       one block per row: read the other rank's scale and codes, decode, add my row, write out
+//   xchg_enc_k      one block per row: row maximum -> scale; encode; write scale and codes to shared host memory
+//   xchg_wait_k     one thread: epoch += 1, publish it in my flag, wait until the other rank's flag has reached it
+//   xchg_dec_add_k  one block per row: read the other rank's scale and codes, decode, add my row, write out
 // Shared memory: one file in /dev/shm mapped by both worker processes and registered with CUDA as mapped pinned
 // memory, so kernels read and write it directly. Two buffers per rank, picked by epoch parity: a rank starts writing
 // epoch e + 2 only after the other rank has finished reading epoch e (its flag must first reach e + 1).
@@ -92,11 +92,11 @@ static __device__ __forceinline__ float row_scale(const __nv_bfloat16* xr, int c
   return fmaxf(red[0], 1e-30f) * (1.0f / 448.0f);
 }
 
-__global__ void enc_k(const __nv_bfloat16* __restrict__ x, int cols, unsigned char* c0, unsigned char* c1, float* s0,
+__global__ void xchg_enc_k(const __nv_bfloat16* __restrict__ x, int cols, unsigned char* c0, unsigned char* c1, float* s0,
                       float* s1, const u64* ctr) {
   __shared__ float red[32];
   const int row = blockIdx.x, t = threadIdx.x, T = blockDim.x;
-  const int par = (int)((ctr[0] + 1) & 1);  // the epoch publish_wait_k is about to open
+  const int par = (int)((ctr[0] + 1) & 1);  // the epoch xchg_wait_k is about to open
   const __nv_bfloat16* xr = x + (size_t)row * cols;
   unsigned char* codes = (par ? c1 : c0) + (size_t)row * cols;
   const float scale = row_scale(xr, cols, red);
@@ -109,7 +109,7 @@ __global__ void enc_k(const __nv_bfloat16* __restrict__ x, int cols, unsigned ch
   __threadfence_system();  // my writes are visible to the other GPU before anything this thread does next
 }
 
-__global__ void publish_wait_k(volatile u64* mine, const volatile u64* peer, u64* ctr) {
+__global__ void xchg_wait_k(volatile u64* mine, const volatile u64* peer, u64* ctr) {
   const u64 e = ++ctr[0];
   *mine = e;
   u64 spins = 0;
@@ -120,12 +120,12 @@ __global__ void publish_wait_k(volatile u64* mine, const volatile u64* peer, u64
     }
 }
 
-__global__ void dec_add_k(const __nv_bfloat16* __restrict__ x, __nv_bfloat16* __restrict__ out, int cols,
+__global__ void xchg_dec_add_k(const __nv_bfloat16* __restrict__ x, __nv_bfloat16* __restrict__ out, int cols,
                           const unsigned char* c0, const unsigned char* c1, const float* s0, const float* s1,
                           const u64* ctr) {
   __shared__ float sc;
   const int row = blockIdx.x, t = threadIdx.x, T = blockDim.x;
-  const int par = (int)(ctr[0] & 1);  // the epoch publish_wait_k opened
+  const int par = (int)(ctr[0] & 1);  // the epoch xchg_wait_k opened
   const __nv_bfloat16* xr = x + (size_t)row * cols;
   __nv_bfloat16* outr = out + (size_t)row * cols;
   const unsigned char* codes = (par ? c1 : c0) + (size_t)row * cols;
@@ -141,7 +141,7 @@ __global__ void dec_add_k(const __nv_bfloat16* __restrict__ x, __nv_bfloat16* __
 }
 
 // out = decode(encode(x)): what the other rank receives (device memory only; for tests)
-__global__ void enc_dec_k(const __nv_bfloat16* __restrict__ x, __nv_bfloat16* __restrict__ out, int cols) {
+__global__ void xchg_enc_dec_k(const __nv_bfloat16* __restrict__ x, __nv_bfloat16* __restrict__ out, int cols) {
   __shared__ float red[32];
   const int row = blockIdx.x, t = threadIdx.x, T = blockDim.x;
   const __nv_bfloat16* xr = x + (size_t)row * cols;
@@ -222,10 +222,10 @@ void xchg_all_reduce(torch::stable::Tensor const& inp, torch::stable::Tensor& ou
   const auto* x = reinterpret_cast<const __nv_bfloat16*>(inp.const_data_ptr());
   auto* o = reinterpret_cast<__nv_bfloat16*>(out.mutable_data_ptr());
   const int me = S.rank, peer = 1 - S.rank;
-  enc_k<<<(unsigned)rows, THREADS, 0, stream>>>(x, (int)cols, S.codes[me][0], S.codes[me][1], S.scales[me][0],
+  xchg_enc_k<<<(unsigned)rows, THREADS, 0, stream>>>(x, (int)cols, S.codes[me][0], S.codes[me][1], S.scales[me][0],
                                                 S.scales[me][1], S.ctr);
-  publish_wait_k<<<1, 1, 0, stream>>>(S.flag_mine, S.flag_peer, S.ctr);
-  dec_add_k<<<(unsigned)rows, THREADS, 0, stream>>>(x, o, (int)cols, S.codes[peer][0], S.codes[peer][1],
+  xchg_wait_k<<<1, 1, 0, stream>>>(S.flag_mine, S.flag_peer, S.ctr);
+  xchg_dec_add_k<<<(unsigned)rows, THREADS, 0, stream>>>(x, o, (int)cols, S.codes[peer][0], S.codes[peer][1],
                                                     S.scales[peer][0], S.scales[peer][1], S.ctr);
 }
 
@@ -233,7 +233,7 @@ void xchg_encode_decode(torch::stable::Tensor const& inp, torch::stable::Tensor&
   check_shape(inp, out);
   if (inp.size(0) == 0) return;
   const cudaStream_t stream = get_current_cuda_stream(inp.get_device_index());
-  enc_dec_k<<<(unsigned)inp.size(0), THREADS, 0, stream>>>(
+  xchg_enc_dec_k<<<(unsigned)inp.size(0), THREADS, 0, stream>>>(
       reinterpret_cast<const __nv_bfloat16*>(inp.const_data_ptr()),
       reinterpret_cast<__nv_bfloat16*>(out.mutable_data_ptr()), (int)inp.size(1));
 }

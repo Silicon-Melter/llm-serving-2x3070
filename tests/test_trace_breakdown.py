@@ -123,3 +123,22 @@ def test_cli_reads_a_folder_again_after_writing_its_own_output_there(tmp_path):
         assert r.returncode == 0, r.stderr
     b = json.loads((tmp_path / "breakdown.json").read_text())
     assert list(b) == ["rank0.pt.trace.json.gz"] and len(b["rank0.pt.trace.json.gz"]["top_kernels"]["decode"]) == 3
+
+
+def test_exchange_kernels_count_as_all_reduce_and_split_steps_like_nccl():
+    """With the FP8 exchange (kernels/xchg_sm86.cu) there are no NCCL AllReduce kernels: its encode / wait / decode
+    kernels are the all-reduce, and prefill steps are told from decode steps by their duration as before."""
+    k = lambda name, ts, dur: {"ph": "X", "cat": "kernel", "name": name, "ts": ts, "dur": dur}  # noqa: E731
+    assert tb.classify("xchg_enc_k(__nv_bfloat16 const*, int, unsigned char*)") == "allreduce"
+    assert tb.classify("xchg_wait_k(unsigned long long volatile*)") == "allreduce"
+    assert tb.classify("xchg_dec_add_k(__nv_bfloat16 const*)") == "allreduce"
+    ev, t = [k("ncclDevKernel_AllGather", 0, 10)], 10
+    for i in range(3):                       # 2 decode steps (20 us exchange kernels), then 1 prefill (700 us)
+        d = 700 if i == 2 else 20
+        ev += [k("cutlass_int8_gemm", t, 500), k("xchg_enc_k", t + 500, d), k("xchg_wait_k", t + 500 + d, 5),
+               k("xchg_dec_add_k", t + 505 + d, d), k("ncclDevKernel_AllGather", t + 505 + 2 * d, 95)]
+        t += 600 + 2 * d
+    r = tb.step_breakdown(ev)
+    assert r["decode"]["steps"] == 2 and r["prefill"]["steps"] == 1
+    assert r["decode"]["allreduce_share"] == pytest.approx((45 + 95) / 640)       # exchange + logits all-gather
+    assert r["prefill"]["allreduce_share"] == pytest.approx((1405 + 95) / 2000)
