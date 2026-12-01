@@ -223,7 +223,7 @@ def test_exchange_kernel_arithmetic_is_the_emulated_one():
     (torch on the GPU computes `/ 448.0` that way; a true division moved 0.6 % of the codes), and decode-and-add must
     not be contracted into a fused multiply-add (0.13 % of the sums differed by one unit)."""
     code = "\n".join(line.split("//")[0] for line in (ROOT / "kernels/xchg_sm86.cu").read_text().splitlines())
-    assert "* (1.0f / 448.0f)" in code and "/ 448.0f" not in code
+    assert "fmaxf(red[0], 1e-30f) * (1.0f / 448.0f)" in code and "1e-30f) / 448.0f" not in code
     assert "__fadd_rn(__bfloat162float(xr[w * 8 + j]), __fmul_rn(dec_e4m3(" in code
     assert "__fmul_rn(dec_e4m3(enc_e4m3(" in code
     src = (ROOT / "plugins/vllm_sm86/vllm_sm86/__init__.py").read_text()
