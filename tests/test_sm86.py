@@ -150,16 +150,20 @@ q = p.fp8_roundtrip(x, torch)
 want = torch.tensor([[448., 288., 18., 1.25, -3.25, 0.]])
 assert torch.equal(q[0:1], want), q
 assert torch.equal(q[1:2], want / 2), q                       # one scale per row: half the row, half the values
+small = torch.tensor([[448., 300.], [1.19, 0.0009]]).to(torch.bfloat16)   # a row of small values gets its own scale:
+qs = p.fp8_roundtrip(small, torch)                            # 0.0009 / (1.19 / 448) = 0.339, which E4M3 keeps
+assert abs(float(qs[1, 1]) - 0.0009) < 0.0001, qs             # (with one scale for the tensor it would become 0)
 orig = lambda self, t: t * 2
 sym = p.wrap_all_reduce_sim(orig, "fp8_sym", torch)(None, x)
 asym = p.wrap_all_reduce_sim(orig, "fp8_asym", torch)(None, x)
 assert sym.dtype == torch.bfloat16 and torch.equal(sym[0:1].float(), 2 * want)                    # Q + Q
 assert torch.allclose(asym[0:1].float(), want + x[0:1].float(), rtol=2**-7)                         # Q + exact
 assert not torch.equal(sym, asym)
-ids = torch.tensor([[1, 2]])                                  # integer tensors and other ranks go to NCCL untouched
-assert torch.equal(p.wrap_all_reduce_sim(orig, "fp8_sym", torch)(None, ids), ids * 2)
-v = torch.ones(3, dtype=torch.bfloat16)
+ids = torch.tensor([[300, 7]])                                # integer and non-2-D tensors go to NCCL untouched
+assert torch.equal(p.wrap_all_reduce_sim(orig, "fp8_sym", torch)(None, ids), ids * 2)        # (rounded: 7 -> 6)
+v = torch.tensor([300., 17.3, 1.19], dtype=torch.bfloat16)
 assert torch.equal(p.wrap_all_reduce_sim(orig, "fp8_sym", torch)(None, v), v * 2)
+assert not torch.equal(p.wrap_all_reduce_sim(orig, "fp8_sym", torch)(None, v.view(1, 3)), v.view(1, 3) * 2)
 try:
     p.wrap_all_reduce_sim(orig, "int8", torch)
     raise SystemExit("an unknown mode was accepted")
