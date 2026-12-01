@@ -13,6 +13,7 @@ BULK="${BULK:-/media/earth/SSD2/llm-serving}"; VENV="$BULK/envs/serve-vllm"
 export HF_HUB_CACHE="${HF_HUB_CACHE:-$BULK/hf}"
 PORT="${PORT:-8000}"; HOST=127.0.0.1; CPUSET="${CPUSET:-0-19}"
 MODEL="${MODEL:-Qwen/Qwen3-8B-AWQ}"; EXTRA="${EXTRA:-}"   # EXTRA: the config's extra server flags, as in 03's table
+SERVER_ENV="${SERVER_ENV:-}"   # extra environment for the server only (e.g. the plugins/vllm_sm86 switches), as in 03
 CS="${CS:-1 64}"; IN="${IN:-512}"; OUTLEN="${OUTLEN:-64}"
 RUN_ID="${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"; OUT="results/profile/$RUN_ID"; mkdir -p "$OUT"
 TRACE_TMP="$BULK/profile-tmp/$RUN_ID"; mkdir -p "$TRACE_TMP"
@@ -22,10 +23,11 @@ KV="${KV:---kv-cache-memory-bytes 3429174476 --gpu-memory-utilization 0.85}"   #
 PROF="{\"profiler\":\"torch\",\"torch_profiler_dir\":\"$TRACE_TMP\",\"torch_profiler_with_stack\":false,\"delay_iterations\":${DELAY:-30},\"max_iterations\":${STEPS:-120}}"
 KVENV="$(bash "$HERE/03_sweep_vllm.sh" --kv-env "$EXTRA")"   # FP8 KV: FlashInfer's build environment, as in the sweep
 { echo "run_id $RUN_ID"; echo "model $MODEL"; echo "extra $EXTRA"; echo "kv $KV"; echo "in $IN out $OUTLEN users $CS"
+  echo "server_env $SERVER_ENV"
   echo "profiler $PROF"; echo "cpuset $CPUSET"
   echo "idle_mib $(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | tr '\n' ' ')"
   echo "started $(date -Is) commit $(git rev-parse --short HEAD 2>/dev/null)"; } > "$OUT/run.txt"
-CUDA_VISIBLE_DEVICES=0,1 setsid taskset -c "$CPUSET" env $KVENV "$VENV/bin/vllm" serve "$MODEL" --tensor-parallel-size 2 \
+CUDA_VISIBLE_DEVICES=0,1 setsid taskset -c "$CPUSET" env $KVENV $SERVER_ENV "$VENV/bin/vllm" serve "$MODEL" --tensor-parallel-size 2 \
   --max-model-len 4096 --max-num-seqs 64 --disable-prefix-caching --host $HOST --port $PORT $KV $EXTRA \
   --profiler-config "$PROF" > "$OUT/server.log" 2>&1 &
 SPID=$!

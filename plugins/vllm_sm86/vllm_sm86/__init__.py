@@ -20,6 +20,7 @@ graph under ~/.cache/vllm/torch_compile_cache and its key does not know about th
 unpatched run would be loaded and would still call vLLM's own op (run m6a-sm86-c1804d4: the plugin logged that it was
 on and the server ran the old kernels, "Directly load AOT compilation from path ...").
 """
+import atexit
 import logging
 import os
 
@@ -72,10 +73,19 @@ def wrap_all_reduce_sim(orig, mode, torch):
 XCHG_MAX_ROWS, XCHG_MAX_COLS = 4096, 8192    # the shared buffer: tokens in one engine step x hidden size
 
 
-def wrap_all_reduce_xchg(orig, xchg, torch, shm_path):
+def _unlink(path):
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
+def wrap_all_reduce_xchg(orig, xchg, torch, shm_path, at_exit=atexit.register):
     """CudaCommunicator.all_reduce with the partial sums of a 2-rank group sent through the exchange op. Anything the
     op cannot take (other dtypes or ranks, more than 2 ranks, larger than the shared buffer, columns not a multiple of
-    8) stays on NCCL; the test depends only on the tensor's shape and type, so both ranks decide alike."""
+    8) stays on NCCL; the test depends only on the tensor's shape and type, so both ranks decide alike.
+    The shared file is removed when the process exits (the other rank's mapping stays valid); files of processes that
+    were killed are removed by the next server's register()."""
     state = {"ready": False}
 
     def all_reduce(self, input_):
@@ -85,6 +95,7 @@ def wrap_all_reduce_xchg(orig, xchg, torch, shm_path):
             return orig(self, input_)
         if not state["ready"]:                 # first use on this rank; the other rank reaches the same call
             xchg.init(shm_path, self.rank, XCHG_MAX_ROWS, XCHG_MAX_COLS)
+            at_exit(_unlink, shm_path)
             state["ready"] = True
         out = torch.empty_like(input_)
         xchg.all_reduce(input_, out)

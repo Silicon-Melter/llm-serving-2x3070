@@ -538,7 +538,7 @@ http.server.ThreadingHTTPServer(("127.0.0.1", 59992), H).serve_forever()
 ''')
     venv = tmp_path / "bulk/envs/serve-vllm/bin"; venv.mkdir(parents=True)
     (venv / "vllm").write_text(f"""#!/bin/sh
-echo "ARGS $*"; echo "CUDA_HOME=${{CUDA_HOME:-unset}}"
+echo "ARGS $*"; echo "CUDA_HOME=${{CUDA_HOME:-unset}}"; echo "XCHG=${{VLLM_SM86_XCHG:-unset}}"
 [ "$1" = serve ] && exec python3 -I {tmp_path / "server.py"} "$@"
 printf '{BENCH_OK}Output token throughput (tok/s):         99.0\\n'
 """)
@@ -556,7 +556,8 @@ def test_profile_runs_a_given_config_and_breaks_its_trace_down(tmp_path):
     FlashInfer build environment; a batched run is broken down per kind of step with the top kernels."""
     import json
     r, out = _fake_profile(tmp_path, MODEL="org/model-w8a8", EXTRA="--kv-cache-dtype fp8", CS="64", OUTLEN="48",
-                           IN="300", KV="--kv-cache-memory-bytes 123 --gpu-memory-utilization 0.85")
+                           IN="300", KV="--kv-cache-memory-bytes 123 --gpu-memory-utilization 0.85",
+                           SERVER_ENV="VLLM_SM86_XCHG=/x/lib.so")
     assert r.returncode == 0, r.stdout + r.stderr
     srv = (out / "server.log").read_text(); words = srv.split()
     assert words[1:3] == ["serve", "org/model-w8a8"] and _after(words, "--tensor-parallel-size") == ["2"]
@@ -576,6 +577,8 @@ def test_profile_runs_a_given_config_and_breaks_its_trace_down(tmp_path):
     assert row["top_kernels"]["decode"][0][0] == "cutlass_int8_gemm"
     run = (out / "run.txt").read_text()
     assert "model org/model-w8a8" in run and "extra --kv-cache-dtype fp8" in run and "in 300 out 48 users 64" in run
+    assert "server_env VLLM_SM86_XCHG=/x/lib.so" in run and "XCHG=/x/lib.so" in srv               # the server gets it
+    assert "XCHG=unset" in (out / "c64.bench.log").read_text()                                  # the client does not
 
 
 def test_profile_defaults_are_the_h3_run_and_a_failed_bench_fails_the_job(tmp_path):

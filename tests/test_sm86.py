@@ -182,7 +182,9 @@ def test_exchange_all_reduce_takes_only_what_the_kernel_supports():
     torch.empty_like = lambda t: _T(t.shape, t.dtype)
     xchg = types.SimpleNamespace(init=lambda *a: calls.append(("init",) + a),
                                  all_reduce=lambda inp, out: calls.append(("ar", inp.shape, out.shape)))
-    f = plugin.wrap_all_reduce_xchg(lambda self, t: "nccl", xchg, torch, "/dev/shm/sm86-xchg-1")
+    exits = []
+    f = plugin.wrap_all_reduce_xchg(lambda self, t: "nccl", xchg, torch, "/dev/shm/sm86-xchg-1",
+                                    at_exit=lambda fn, *a: exits.append((fn, a)))
 
     def t(shape, dtype=torch.bfloat16, contiguous=True):
         x = _T(shape, dtype); x.dim = lambda: len(shape); x.is_contiguous = lambda: contiguous
@@ -193,6 +195,7 @@ def test_exchange_all_reduce_takes_only_what_the_kernel_supports():
     f(comm, t((2048, 4096)))
     assert calls == [("init", "/dev/shm/sm86-xchg-1", 1, plugin.XCHG_MAX_ROWS, plugin.XCHG_MAX_COLS),
                      ("ar", (61, 4096), (61, 4096)), ("ar", (2048, 4096), (2048, 4096))]            # one init only
+    assert exits == [(plugin._unlink, ("/dev/shm/sm86-xchg-1",))]              # the shared file goes at exit
     n = len(calls)
     assert f(comm, t((61, 4096), torch.float16)) == "nccl"                    # another dtype
     assert f(comm, t((61, 4096), contiguous=False)) == "nccl"
