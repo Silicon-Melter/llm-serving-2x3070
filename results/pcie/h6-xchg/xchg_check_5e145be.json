@@ -1,0 +1,58 @@
+{
+ "lib": "/media/earth/SSD2/llm-serving/build/libxchg_sm86.so",
+ "ok": true,
+ "ranks": [
+  {
+   "rank": 0,
+   "gpu": "NVIDIA GeForce RTX 3070",
+   "checks": {
+    "encode_decode_elements_different_from_torch_fp8": 0,
+    "eager_elements_wrong": 0,
+    "graph_elements_wrong": 0,
+    "flag_timeouts": 0
+   },
+   "us_per_all_reduce": {
+    "61": {
+     "median": 62.5607531281724,
+     "min": 60.23919200269531,
+     "max": 110.99131509967863,
+     "payload_bytes": 249856,
+     "bf16_bytes": 499712
+    },
+    "2112": {
+     "median": 1684.9259176125674,
+     "min": 1678.372657545268,
+     "max": 1723.1401233066333,
+     "payload_bytes": 8650752,
+     "bf16_bytes": 17301504
+    }
+   }
+  },
+  {
+   "rank": 1,
+   "gpu": "NVIDIA GeForce RTX 3070",
+   "checks": {
+    "encode_decode_elements_different_from_torch_fp8": 0,
+    "eager_elements_wrong": 0,
+    "graph_elements_wrong": 0,
+    "flag_timeouts": 0
+   },
+   "us_per_all_reduce": {
+    "61": {
+     "median": 62.51554850055135,
+     "min": 60.426054541531904,
+     "max": 111.40146541524015,
+     "payload_bytes": 249856,
+     "bf16_bytes": 499712
+    },
+    "2112": {
+     "median": 1685.098178002167,
+     "min": 1678.5897944467015,
+     "max": 1722.9554654826245,
+     "payload_bytes": 8650752,
+     "bf16_bytes": 17301504
+    }
+   }
+  }
+ ]
+}

@@ -133,12 +133,13 @@ def test_exchange_kernels_count_as_all_reduce_and_split_steps_like_nccl():
     assert tb.classify("xchg_wait_k(unsigned long long volatile*)") == "allreduce"
     assert tb.classify("xchg_dec_add_k(__nv_bfloat16 const*)") == "allreduce"
     ev, t = [k("ncclDevKernel_AllGather", 0, 10)], 10
-    for i in range(3):                       # 2 decode steps (20 us exchange kernels), then 1 prefill (700 us)
-        d = 700 if i == 2 else 20
+    for i in range(3):                       # 2 decode steps (20 us exchange kernels), then 1 prefill (300 us each:
+        d = 300 if i == 2 else 20            # 605 us per call, although no single kernel reaches 500 us)
         ev += [k("cutlass_int8_gemm", t, 500), k("xchg_enc_k", t + 500, d), k("xchg_wait_k", t + 500 + d, 5),
                k("xchg_dec_add_k", t + 505 + d, d), k("ncclDevKernel_AllGather", t + 505 + 2 * d, 95)]
         t += 600 + 2 * d
     r = tb.step_breakdown(ev)
     assert r["decode"]["steps"] == 2 and r["prefill"]["steps"] == 1
     assert r["decode"]["allreduce_share"] == pytest.approx((45 + 95) / 640)       # exchange + logits all-gather
-    assert r["prefill"]["allreduce_share"] == pytest.approx((1405 + 95) / 2000)
+    assert r["prefill"]["allreduce_share"] == pytest.approx((605 + 95) / 1200)
+    assert tb.all_reduce_calls(ev[1:6]) == [45]                                    # first step: 20 + 5 + 20

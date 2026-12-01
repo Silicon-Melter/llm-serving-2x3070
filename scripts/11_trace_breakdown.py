@@ -104,12 +104,19 @@ def split_steps(events, prefill_ar_us=500):
     kinds = {}
     for s0, s1 in zip(ends, ends[1:]):
         ks = ev[bisect.bisect_left(ts, s0):bisect.bisect_left(ts, s1)]
-        # all-reduce kernels of the step: NCCL's AllReduce, or the exchange's encode / wait / decode kernels (the
-        # logits all-gather, also NCCL, is left out); for NCCL-only traces this is exactly the AllReduce kernels
-        ars = sorted(e["dur"] for e in ks if classify(e.get("name", "")) == "allreduce" and "AllGather" not in e.get("name", ""))
+        ars = sorted(all_reduce_calls(ks))
         kind = "prefill" if ars and ars[len(ars) // 2] >= prefill_ar_us else "decode"
         kinds.setdefault(kind, []).append((s0, s1, ks))
     return kinds
+
+
+def all_reduce_calls(kernels):
+    """Duration of each all-reduce call among a step's kernels (time order): one NCCL AllReduce kernel per call, or
+    for the FP8 exchange of kernels/xchg_sm86.cu the sum of its encode, wait and decode kernels (judging those three
+    one by one called mid-size prefill chunks decode). The logits all-gather is not an all-reduce."""
+    calls = [e["dur"] for e in kernels if "AllReduce" in e.get("name", "")]
+    parts = [[e["dur"] for e in kernels if e.get("name", "").startswith(p)] for p in ("xchg_enc_k", "xchg_wait_k", "xchg_dec_add_k")]
+    return calls + [a + b + c for a, b, c in zip(*parts)]
 
 
 def step_breakdown(events, prefill_ar_us=500):
