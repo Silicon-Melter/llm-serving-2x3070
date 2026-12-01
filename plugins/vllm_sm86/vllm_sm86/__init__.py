@@ -44,9 +44,11 @@ def wrap_scaled_mm(orig, sm86_op, torch):
 
 def fp8_roundtrip(x, torch):
     """What an FP8 E4M3 payload with one scale per row delivers for x (the row's largest magnitude maps to 448, the
-    largest E4M3 value). Returned in float32."""
+    largest E4M3 value). Returned in float32. The scale is the row maximum times float(1/448): torch on the GPU computes
+    `/ 448.0` that way (the emulation's quality runs used it), torch on the CPU does a true division; written as a
+    multiply, both devices and kernels/xchg_sm86.cu give the same bits."""
     xf = x.float()
-    scale = xf.abs().amax(dim=-1, keepdim=True).clamp_min(1e-30) / 448.0
+    scale = xf.abs().amax(dim=-1, keepdim=True).clamp_min(1e-30) * (1.0 / 448.0)
     return (xf / scale).to(torch.float8_e4m3fn).float() * scale
 
 

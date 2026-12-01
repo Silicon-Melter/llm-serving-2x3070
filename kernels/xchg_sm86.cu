@@ -73,7 +73,9 @@ static __device__ __forceinline__ float dec_e4m3(unsigned c) {
   return (c & 0x80u) ? -mag : mag;
 }
 
-// One block per row. Returns the row's scale (largest magnitude / 448, as the emulation computes it).
+// One block per row. Returns the row's scale: largest magnitude x float(1/448). A multiply, not a division, because
+// that is what the quality emulation computed: torch on the GPU divides by a Python number as a multiply by its float
+// reciprocal (the two differ by one unit in the last place for some rows, which moved 0.6 % of the FP8 codes).
 static __device__ __forceinline__ float row_scale(const __nv_bfloat16* xr, int cols, float* red) {
   const int t = threadIdx.x, T = blockDim.x;
   float m = 0.0f;
@@ -87,7 +89,7 @@ static __device__ __forceinline__ float row_scale(const __nv_bfloat16* xr, int c
     if (t == 0) red[0] = v;
   }
   __syncthreads();
-  return fmaxf(red[0], 1e-30f) / 448.0f;
+  return fmaxf(red[0], 1e-30f) * (1.0f / 448.0f);
 }
 
 __global__ void enc_k(const __nv_bfloat16* __restrict__ x, int cols, unsigned char* c0, unsigned char* c1, float* s0,
@@ -132,9 +134,9 @@ __global__ void dec_add_k(const __nv_bfloat16* __restrict__ x, __nv_bfloat16* __
   const float scale = sc;
   for (int w = t; w < cols / 8; w += T) {
     const u64 pack = *(const u64*)(codes + (size_t)w * 8);
-    for (int j = 0; j < 8; j++)
-      outr[w * 8 + j] =
-          __float2bfloat16(__bfloat162float(xr[w * 8 + j]) + dec_e4m3((unsigned)(pack >> (8 * j)) & 255u) * scale);
+    for (int j = 0; j < 8; j++)  // multiply, round, then add: no fused multiply-add, so the bits equal torch's
+      outr[w * 8 + j] = __float2bfloat16(
+          __fadd_rn(__bfloat162float(xr[w * 8 + j]), __fmul_rn(dec_e4m3((unsigned)(pack >> (8 * j)) & 255u), scale)));
   }
 }
 
@@ -145,7 +147,7 @@ __global__ void enc_dec_k(const __nv_bfloat16* __restrict__ x, __nv_bfloat16* __
   const __nv_bfloat16* xr = x + (size_t)row * cols;
   const float scale = row_scale(xr, cols, red);
   for (int i = t; i < cols; i += T)
-    out[(size_t)row * cols + i] = __float2bfloat16(dec_e4m3(enc_e4m3(__bfloat162float(xr[i]) / scale)) * scale);
+    out[(size_t)row * cols + i] = __float2bfloat16(__fmul_rn(dec_e4m3(enc_e4m3(__bfloat162float(xr[i]) / scale)), scale));
 }
 
 namespace {

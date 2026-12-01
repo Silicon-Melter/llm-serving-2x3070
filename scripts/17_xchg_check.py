@@ -38,6 +38,17 @@ def make(rows, seed, torch):
 
 
 def worker(rank, lib, shm, barrier, q, repeats):
+    """Runs the checks on GPU `rank`; puts its result, or its error, on q (the first run hung because a worker that
+    raised left the other one waiting, and its traceback was lost)."""
+    try:
+        q.put(run_checks(rank, lib, shm, barrier, repeats))
+    except BaseException:
+        import traceback
+        barrier.abort()                                         # the other rank stops waiting at the next barrier
+        q.put({"rank": rank, "error": traceback.format_exc()})
+
+
+def run_checks(rank, lib, shm, barrier, repeats):
     os.environ["CUDA_VISIBLE_DEVICES"] = str(rank)
     import torch
     spec = importlib.util.spec_from_file_location("vllm_sm86", ROOT / "plugins/vllm_sm86/vllm_sm86/__init__.py")
@@ -92,7 +103,7 @@ def worker(rank, lib, shm, barrier, q, repeats):
         del graph
     res["checks"]["graph_elements_wrong"] = bad
     res["checks"]["flag_timeouts"] = int(torch.ops.xchg.timeouts())
-    q.put(res)
+    return res
 
 
 def main():
@@ -101,7 +112,7 @@ def main():
     a = ap.parse_args()
     ctx = mp.get_context("spawn")
     shm = f"/dev/shm/sm86-xchg-check-{os.getpid()}"
-    barrier, q = ctx.Barrier(2), ctx.Queue()
+    barrier, q = ctx.Barrier(2, timeout=300), ctx.Queue()
     ps = [ctx.Process(target=worker, args=(r, a.lib, shm, barrier, q, a.repeats)) for r in (0, 1)]
     for p in ps:
         p.start()
@@ -114,6 +125,11 @@ def main():
                 p.terminate()
         if os.path.exists(shm):
             os.unlink(shm)
+    for r in res:
+        if "error" in r:
+            print(f"rank {r['rank']} failed:\n{r['error']}")
+    if any("error" in r for r in res):
+        raise SystemExit(1)
     ok = all(v == 0 for r in res for v in r["checks"].values())
     for r in res:
         print(f"rank {r['rank']} ({r['gpu']}): " + ", ".join(f"{k} {v}" for k, v in r["checks"].items()))
