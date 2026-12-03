@@ -1,0 +1,82 @@
+{
+ "lib": "/media/earth/SSD2/llm-serving/build/libxchg_sm86-h6.so",
+ "ok": true,
+ "ranks": [
+  {
+   "rank": 0,
+   "gpu": "NVIDIA GeForce RTX 3070",
+   "checks": {
+    "encode_decode_elements_different_from_torch_fp8": 0,
+    "eager_elements_wrong": 0,
+    "graph_elements_wrong": 0,
+    "flag_timeouts": 0
+   },
+   "us_per_all_reduce": {
+    "61": {
+     "median": 61.412999719024114,
+     "min": 59.63609604904913,
+     "max": 101.86472703536896,
+     "payload_bytes": 249856,
+     "bf16_bytes": 499712
+    },
+    "2112": {
+     "median": 1625.6336709612037,
+     "min": 1621.4331366402441,
+     "max": 1645.2277809611126,
+     "payload_bytes": 8650752,
+     "bf16_bytes": 17301504
+    }
+   },
+   "us_per_kernel": {
+    "61": {
+     "xchg_enc_k": 33.658219178082234,
+     "xchg_wait_k": 3.848931506849193,
+     "xchg_dec_add_k": 21.53327671232862
+    },
+    "2112": {
+     "xchg_enc_k": 970.5688602739737,
+     "xchg_wait_k": 6.537846575342517,
+     "xchg_dec_add_k": 652.0030958904101
+    }
+   }
+  },
+  {
+   "rank": 1,
+   "gpu": "NVIDIA GeForce RTX 3070",
+   "checks": {
+    "encode_decode_elements_different_from_torch_fp8": 0,
+    "eager_elements_wrong": 0,
+    "graph_elements_wrong": 0,
+    "flag_timeouts": 0
+   },
+   "us_per_all_reduce": {
+    "61": {
+     "median": 61.599658132364894,
+     "min": 60.48778097515237,
+     "max": 110.22371233581272,
+     "payload_bytes": 249856,
+     "bf16_bytes": 499712
+    },
+    "2112": {
+     "median": 1625.2360480505818,
+     "min": 1621.0830821464324,
+     "max": 1647.9228769926583,
+     "payload_bytes": 8650752,
+     "bf16_bytes": 17301504
+    }
+   },
+   "us_per_kernel": {
+    "61": {
+     "xchg_enc_k": 34.12368767123297,
+     "xchg_wait_k": 3.0827424657533427,
+     "xchg_dec_add_k": 21.48538356164382
+    },
+    "2112": {
+     "xchg_enc_k": 971.3371205479456,
+     "xchg_wait_k": 8.549323287671848,
+     "xchg_dec_add_k": 651.9803589041096
+    }
+   }
+  }
+ ]
+}

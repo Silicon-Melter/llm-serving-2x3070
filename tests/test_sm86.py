@@ -89,7 +89,8 @@ def test_plugin_routes_only_int8_bf16_no_bias_calls_to_the_sm86_op():
 
 
 def test_plugin_does_nothing_unless_switched_on(monkeypatch):
-    monkeypatch.delenv("VLLM_SM86_OPS", raising=False)
+    for v in ("VLLM_SM86_OPS", "VLLM_SM86_XCHG", "VLLM_SM86_AR_SIM", "VLLM_SM86_GREEDY_TOP", "VLLM_SM86_EMBED_HOST"):
+        monkeypatch.delenv(v, raising=False)
     before = set(sys.modules)
     assert plugin.register() is None
     assert not {"torch", "vllm"} & (set(sys.modules) - before)   # not even an import
@@ -235,3 +236,156 @@ def test_exchange_kernel_arithmetic_is_the_emulated_one():
     assert "__fmul_rn(dec_e4m3(enc_e4m3(" in code
     src = (ROOT / "plugins/vllm_sm86/vllm_sm86/__init__.py").read_text()
     assert ".clamp_min(1e-30) * (1.0 / 448.0)" in src
+
+
+# ---- H7: greedy steps without the logits all-gather, and the input embedding in host memory ----
+
+class _Arr:                                                     # a numpy-backed stand-in for vLLM's UvaBackedTensor
+    def __init__(self, values):
+        import numpy as np
+        self.np = np.array(values)
+
+
+class _Sampler:                                                 # the fields greedy_top_ok reads from vLLM's Sampler
+    def __init__(self, temps, needs=None, logprobs=None):
+        import numpy as np
+        self.sampling_states = types.SimpleNamespace(temperature=_Arr(temps))
+        self.needs_logits_processing = np.array(needs if needs is not None else [False] * len(temps))
+        self.logprobs = logprobs or {}
+        self.compute_nans, self.return_sampling_mask, self.trace_replay_state = False, False, None
+
+    def get_logprobs_dims(self, idx):
+        wanted = [self.logprobs[i] for i in idx.tolist() if i in self.logprobs]
+        return (max(wanted), 0) if wanted else None
+
+
+def _batch(idx, num_logits=None, drafts=0):
+    import numpy as np
+    n = len(idx)
+    return types.SimpleNamespace(num_reqs=n, num_draft_tokens=drafts, idx_mapping_np=np.array(idx),
+                                 logits_indices=_T((n if num_logits is None else num_logits,), "i64"))
+
+
+def test_greedy_shortcut_only_for_steps_that_are_all_plain_greedy():
+    import numpy as np
+    ok = lambda runner, batch, grammar=None: plugin.greedy_top_ok(runner, batch, grammar, _Sampler, np)  # noqa: E731
+    runner = lambda s, **k: types.SimpleNamespace(sampler=s, batch_sharder=k.get("sharder"))            # noqa: E731
+    greedy = _Sampler([0.0, 0.0, 0.0, 0.7])                     # request slot 3 samples at temperature 0.7
+    assert ok(runner(greedy), _batch([0, 2, 1]))                # slots 0-2 only: all greedy
+    assert not ok(runner(greedy), _batch([0, 3]))               # one sampled request in the step
+    assert not ok(runner(_Sampler([0.0, 0.0], needs=[False, True])), _batch([0, 1]))   # penalties, bias, bad words...
+    assert not ok(runner(_Sampler([0.0, 0.0], logprobs={1: 5})), _batch([0, 1]))       # logprobs need the logits
+    assert ok(runner(_Sampler([0.0, 0.0], logprobs={1: 5})), _batch([0]))              # ... of that request only
+    assert not ok(runner(greedy), _batch([0, 1]), grammar="bitmask")                     # structured output
+    assert not ok(runner(greedy), _batch([0, 1], drafts=2))                              # speculative drafts
+    assert not ok(runner(greedy), _batch([0, 1], num_logits=3))                          # more logits than requests
+    assert not ok(runner(greedy, sharder=object()), _batch([0, 1]))                      # batch-sharded sampling
+    assert not ok(runner(greedy), _batch([]))                                            # nothing to sample
+    sub = type("Watermark", (_Sampler,), {})([0.0, 0.0])                                 # a sampler subclass
+    assert not ok(runner(sub), _batch([0, 1]))
+    for flag in ("compute_nans", "return_sampling_mask", "trace_replay_state"):
+        s = _Sampler([0.0, 0.0]); setattr(s, flag, True)
+        assert not ok(runner(s), _batch([0, 1])), flag
+
+
+def test_greedy_shortcut_returns_the_vocab_parallel_argmax_and_falls_back_otherwise():
+    import numpy as np
+    calls, logs = [], []
+
+    class Hidden:
+        def __getitem__(self, idx):
+            calls.append(("rows", idx))
+            return "h[logits_indices]"
+
+    class Tokens:
+        def view(self, *shape):
+            calls.append(("view", shape))
+            return "tokens[n,1]"
+    lp = types.SimpleNamespace(get_top_tokens=lambda head, h: calls.append(("top", head, h)) or Tokens())
+    model = types.SimpleNamespace(logits_processor=lp, lm_head="lm_head")
+    seq_lens = types.SimpleNamespace(new_ones=lambda n: ("ones", n))
+    num_sampled_fn = lambda *a: calls.append(("count",) + a) or ("ns", "nr")            # noqa: E731
+    out_cls = lambda **k: k                                                              # noqa: E731
+    orig = lambda self, h, b, g: ("vllm sampler", g)                                     # noqa: E731
+    f = plugin.wrap_sample_greedy(orig, _Sampler, out_cls, num_sampled_fn, np, logs.append)
+    runner = types.SimpleNamespace(sampler=_Sampler([0.0, 0.0, 0.5]), batch_sharder=None, model=model,
+                                   req_states=types.SimpleNamespace(prefill_len=types.SimpleNamespace(gpu="pl")))
+    b = _batch([0, 1]); b.seq_lens, b.cu_num_logits, b.idx_mapping = seq_lens, "cu", "idx"
+    out, ns, nr = f(runner, Hidden(), b, None)
+    assert calls[0] == ("rows", b.logits_indices) and calls[1] == ("top", "lm_head", "h[logits_indices]")
+    assert ("count", ("ones", 2), seq_lens, "cu", "idx", "pl") in calls and ("view", (-1, 1)) in calls
+    assert out == {"sampled_token_ids": "tokens[n,1]", "logprobs_tensors": None, "num_nans": None,
+                   "num_sampled": "ns", "num_rejected": "nr"} and (ns, nr) == ("ns", "nr")
+    n = len(calls)
+    assert f(runner, Hidden(), _batch([0, 2]), None) == ("vllm sampler", None)          # slot 2 samples
+    runner.model = types.SimpleNamespace()                                               # a model without the parts
+    assert f(runner, Hidden(), _batch([0, 1]), None) == ("vllm sampler", None)
+    assert len(calls) == n and f.sm86_greedy is True
+    assert len(logs) == 2                                       # first shortcut and first fallback, once each
+
+
+class _W:                                                       # a weight: device, storage pointer, data, size
+    def __init__(self, ptr, nbytes, device="cuda"):
+        self.device = types.SimpleNamespace(type=device)
+        self.ptr, self.nbytes = ptr, nbytes
+        self.data = self
+
+    def data_ptr(self):
+        return self.ptr
+
+    def to(self, dev):
+        return _W(self.ptr, self.nbytes, dev)
+
+    def pin_memory(self):
+        self.pinned = True
+        return self
+
+    def numel(self):
+        return self.nbytes // 2
+
+    def element_size(self):
+        return 2
+
+
+class _Emb:
+    def __init__(self, w):
+        self.weight = w
+
+
+class _Head(_Emb):                                              # like ParallelLMHead, a subclass of the embedding
+    pass
+
+
+def test_only_untied_input_embeddings_move_to_host_memory():
+    views = []
+    to_view = lambda host: views.append(host) or ("uva", host)                          # noqa: E731
+    emb, head = _Emb(_W(1, 1000)), _Head(_W(2, 1000))
+    tied_emb, tied_head = _Emb(_W(3, 500)), _Head(_W(3, 500))   # tied: same storage as an LM head
+    on_cpu = _Emb(_W(4, 300, "cpu"))
+    model = types.SimpleNamespace(modules=lambda: [emb, head, tied_emb, tied_head, on_cpu, object()])
+    moved = plugin.move_embeddings_to_host(model, _Emb, _Head, to_view)
+    assert moved == 1000 and len(views) == 1 and views[0].device.type == "cpu" and views[0].pinned
+    assert emb.weight.data == ("uva", views[0]) and emb.sm86_host_weight is views[0]    # pinned copy kept alive
+    assert head.weight.data is head.weight and tied_emb.weight.data is tied_emb.weight   # untouched
+    assert plugin.move_embeddings_to_host(model, _Emb, _Head, to_view) == 0             # a second call moves nothing
+
+
+def test_embedding_move_happens_inside_model_loading():
+    order = []
+    orig = lambda self, *a, **k: order.append(("load", a, k)) or "model"                 # noqa: E731
+    f = plugin.wrap_load_model(orig, lambda m: order.append(("move", m)) or 2**30,
+                               lambda: order.append("empty_cache"), lambda msg: order.append(msg))
+    assert f(None, 1, model_config=2) == "model" and f.sm86_embed_host is True
+    assert order == [("load", (1,), {"model_config": 2}), ("move", "model"), "empty_cache",
+                     "sm86 plugin: input embedding in host memory, 1.00 GiB freed on this GPU"]
+
+
+def test_wide_exchange_kernels_keep_the_emulated_arithmetic():
+    """H7: the 16-byte kernels must compute exactly what the H6 kernels do (17_xchg_check compares the results bit for
+    bit on the GPUs; this guards the expressions): the same scale, a true division before encoding, and a separate
+    multiply and add when decoding."""
+    code = "\n".join(line.split("//")[0] for line in (ROOT / "kernels/xchg_sm86.cu").read_text().splitlines())
+    assert code.count("fmaxf(red[0], 1e-30f) * (1.0f / 448.0f)") == 2
+    assert "enc_e4m3(bf_lo(w[i]) / scale)" in code and "enc_e4m3(bf_hi(w[i + 4]) / scale)" in code
+    assert "__fadd_rn(bf_lo(xw), __fmul_rn(dec_e4m3(codes2 & 255u), scale))" in code
+    assert "__fadd_rn(bf_hi(xw), __fmul_rn(dec_e4m3((codes2 >> 8) & 255u), scale))" in code

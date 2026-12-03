@@ -1,0 +1,10 @@
+      1 GPU KV cache size: 33,536 tokens, Maximum concurrency for 4,096 tokens per request: 8.19x
+      1 Model loading took 3.83 GiB memory and 5.089475 seconds
+      1 Model loading took 3.83 GiB memory and 5.135218 seconds
+      4 sm86 plugin: 2-rank all-reduce sends FP8 through host memory (/media/earth/SSD2/llm-serving/build/libxchg_sm86-h7f.so)
+      2 sm86 plugin: a greedy step took the vocab-parallel argmax (no logits all-gather)
+      2 sm86 plugin: a step took vLLM's own sampler (full logits)
+      4 sm86 plugin: greedy steps use the vocab-parallel argmax
+      2 sm86 plugin: input embedding in host memory, 0.58 GiB freed on this GPU
+      4 sm86 plugin: input embeddings will be kept in pinned host memory
+      4 sm86 plugin: INT8 scaled GEMM uses /media/earth/SSD2/llm-serving/build/libscaled_mm_sm86.so; compile cache off for this process

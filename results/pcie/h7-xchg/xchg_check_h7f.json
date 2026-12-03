@@ -1,0 +1,86 @@
+{
+ "lib": "/media/earth/SSD2/llm-serving/build/libxchg_sm86-h7f.so",
+ "ok": true,
+ "ranks": [
+  {
+   "rank": 0,
+   "gpu": "NVIDIA GeForce RTX 3070",
+   "checks": {
+    "encode_decode_elements_different_from_torch_fp8": 0,
+    "eager_elements_wrong": 0,
+    "fallback_and_wide_elements_wrong": 0,
+    "shapes_on_the_wrong_path": 0,
+    "graph_elements_wrong": 0,
+    "flag_timeouts": 0
+   },
+   "us_per_all_reduce": {
+    "61": {
+     "median": 52.76101300084632,
+     "min": 48.919094484044265,
+     "max": 94.47673960805756,
+     "payload_bytes": 249856,
+     "bf16_bytes": 499712
+    },
+    "2112": {
+     "median": 1311.8975553406428,
+     "min": 1311.0199321239984,
+     "max": 1414.32531471428,
+     "payload_bytes": 8650752,
+     "bf16_bytes": 17301504
+    }
+   },
+   "us_per_kernel": {
+    "61": {
+     "xchg_enc16_k": 25.405610958904077,
+     "xchg_wait_k": 2.353186301369882,
+     "xchg_dec_add16_k": 21.453158904109568
+    },
+    "2112": {
+     "xchg_enc16_k": 657.2132054794507,
+     "xchg_wait_k": 3.2869232876719745,
+     "xchg_dec_add16_k": 652.0129808219177
+    }
+   }
+  },
+  {
+   "rank": 1,
+   "gpu": "NVIDIA GeForce RTX 3070",
+   "checks": {
+    "encode_decode_elements_different_from_torch_fp8": 0,
+    "eager_elements_wrong": 0,
+    "fallback_and_wide_elements_wrong": 0,
+    "shapes_on_the_wrong_path": 0,
+    "graph_elements_wrong": 0,
+    "flag_timeouts": 0
+   },
+   "us_per_all_reduce": {
+    "61": {
+     "median": 52.831506465038615,
+     "min": 50.909643393162995,
+     "max": 68.44773920482561,
+     "payload_bytes": 249856,
+     "bf16_bytes": 499712
+    },
+    "2112": {
+     "median": 1311.9811096471058,
+     "min": 1311.2137811768748,
+     "max": 1414.080643197139,
+     "payload_bytes": 8650752,
+     "bf16_bytes": 17301504
+    }
+   },
+   "us_per_kernel": {
+    "61": {
+     "xchg_enc16_k": 25.427816438356157,
+     "xchg_wait_k": 2.751758904109561,
+     "xchg_dec_add16_k": 21.39453424657534
+    },
+    "2112": {
+     "xchg_enc16_k": 657.8216575342453,
+     "xchg_wait_k": 3.426756164383389,
+     "xchg_dec_add16_k": 651.6504520547928
+    }
+   }
+  }
+ ]
+}

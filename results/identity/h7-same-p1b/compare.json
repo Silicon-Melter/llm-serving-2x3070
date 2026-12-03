@@ -1,0 +1,21 @@
+{
+ "reference": "h6",
+ "answers": 24,
+ "arms": {
+  "xchg": {
+   "identical": 24,
+   "different": [],
+   "tokens": 3840
+  },
+  "greedy": {
+   "identical": 24,
+   "different": [],
+   "tokens": 3840
+  },
+  "embed": {
+   "identical": 24,
+   "different": [],
+   "tokens": 3840
+  }
+ }
+}

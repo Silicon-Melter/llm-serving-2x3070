@@ -15,6 +15,19 @@ environment serves the unchanged baseline:
                                                  sends FP8 codes through shared host memory (kernels/xchg_sm86.cu),
                                                  the fp8_asym arithmetic above, about half of NCCL's time. Lossy.
 
+  VLLM_SM86_GREEDY_TOP=1                         H7: a step whose requests are all plain greedy (temperature 0, no
+                                                 logprobs, penalties, logit bias, bad words, grammar or drafts) takes
+                                                 the next token as vLLM's own vocab-parallel argmax
+                                                 (LogitsProcessor.get_top_tokens: each rank's local maximum, then an
+                                                 all-gather of (value, index) pairs) instead of all-gathering the full
+                                                 BF16 logits. Same tokens: the sampler's greedy path is the first
+                                                 maximum of the same logits. Other steps are unchanged.
+
+  VLLM_SM86_EMBED_HOST=1                         H7: the input embedding table (not the LM head) lives in pinned host
+                                                 memory and the GPU reads the rows it needs over PCIe (a UVA view, as
+                                                 vLLM's --cpu-offload-gb does for decoder layers). Same values; frees
+                                                 vocab/TP x hidden x 2 bytes per GPU for the KV cache.
+
 When a part is on, the plugin also sets VLLM_DISABLE_COMPILE_CACHE=1 in that process. vLLM stores each rank's compiled
 graph under ~/.cache/vllm/torch_compile_cache and its key does not know about this plugin, so a cached graph from an
 unpatched run would be loaded and would still call vLLM's own op (run m6a-sm86-c1804d4: the plugin logged that it was
@@ -123,6 +136,85 @@ def _alive(pid):
         return True
 
 
+def greedy_top_ok(runner, input_batch, grammar_output, sampler_cls, np):
+    """True when vLLM's sampler would return the first maximum of the raw logits for every request of this step, and
+    nothing else needs the full logits. Decided from CPU state only, which every tensor-parallel rank holds alike (the
+    shortcut all-gathers, so both ranks must take it together)."""
+    s = runner.sampler
+    if (type(s) is not sampler_cls or getattr(runner, "batch_sharder", None) is not None or grammar_output is not None
+            or input_batch.num_reqs == 0 or input_batch.num_draft_tokens != 0
+            or input_batch.logits_indices.shape[0] != input_batch.num_reqs
+            or s.compute_nans or s.return_sampling_mask or s.trace_replay_state is not None):
+        return False
+    idx = input_batch.idx_mapping_np
+    return bool(np.all(s.sampling_states.temperature.np[idx] == 0.0)
+                and not np.any(s.needs_logits_processing[idx])
+                and s.get_logprobs_dims(idx) is None)
+
+
+def wrap_sample_greedy(orig, sampler_cls, output_cls, num_sampled_fn, np, log=None):
+    """GPUModelRunner.sample with the greedy shortcut (see VLLM_SM86_GREEDY_TOP). The result has the shape the
+    sampler gives: one token per request, no logprobs, and the same num_sampled / num_rejected computation."""
+    seen = {"top": False, "full": False}
+
+    def sample(self, hidden_states, input_batch, grammar_output):
+        m = self.model
+        if not (hasattr(m, "logits_processor") and hasattr(m, "lm_head")
+                and greedy_top_ok(self, input_batch, grammar_output, sampler_cls, np)):
+            if log and not seen["full"]:
+                seen["full"] = True
+                log("sm86 plugin: a step took vLLM's own sampler (full logits)")
+            return orig(self, hidden_states, input_batch, grammar_output)
+        if log and not seen["top"]:
+            seen["top"] = True
+            log("sm86 plugin: a greedy step took the vocab-parallel argmax (no logits all-gather)")
+        tokens = m.logits_processor.get_top_tokens(m.lm_head, hidden_states[input_batch.logits_indices])
+        num_sampled, num_rejected = num_sampled_fn(
+            input_batch.seq_lens.new_ones(input_batch.num_reqs), input_batch.seq_lens, input_batch.cu_num_logits,
+            input_batch.idx_mapping, self.req_states.prefill_len.gpu)
+        out = output_cls(sampled_token_ids=tokens.view(-1, 1), logprobs_tensors=None, num_nans=None,
+                         num_sampled=num_sampled, num_rejected=num_rejected)
+        return out, num_sampled, num_rejected
+    sample.sm86_greedy = True
+    return sample
+
+
+def move_embeddings_to_host(model, embedding_cls, lm_head_cls, to_host_view):
+    """Give every input embedding (an `embedding_cls` that is not an `lm_head_cls`) a weight that lives in pinned host
+    memory, seen by the GPU through `to_host_view` (UVA). An embedding whose weight an LM head shares (tied weights)
+    stays: the LM head reads all of it every step. Returns the bytes moved off the GPU."""
+    head_ptrs = {mod.weight.data_ptr() for mod in model.modules()
+                 if isinstance(mod, lm_head_cls) and getattr(mod, "weight", None) is not None}
+    moved = 0
+    for mod in model.modules():
+        if not isinstance(mod, embedding_cls) or isinstance(mod, lm_head_cls):
+            continue
+        w = getattr(mod, "weight", None)
+        if w is None or w.device.type != "cuda" or getattr(mod, "sm86_host_weight", None) is not None:
+            continue
+        if w.data_ptr() in head_ptrs:
+            continue
+        host = w.data.to("cpu").pin_memory()
+        mod.sm86_host_weight = host                   # keeps the pinned memory alive with the module
+        w.data = to_host_view(host)
+        moved += host.numel() * host.element_size()
+    return moved
+
+
+def wrap_load_model(orig, mover, empty_cache, log=None):
+    """BaseModelLoader.load_model, then the embedding move, inside vLLM's measurement of the weights' memory (the
+    runner reads it around this call), so the KV cache gets the freed memory."""
+    def load_model(self, *args, **kwargs):
+        model = orig(self, *args, **kwargs)
+        moved = mover(model)
+        empty_cache()
+        if log:
+            log(f"sm86 plugin: input embedding in host memory, {moved / 2**30:.2f} GiB freed on this GPU")
+        return model
+    load_model.sm86_embed_host = True
+    return load_model
+
+
 def switch_on(ops, sm86_op, torch, environ):
     """Patch vLLM's function and keep vLLM from loading a compiled graph that was traced without the patch."""
     ops.cutlass_scaled_mm = wrap_scaled_mm(ops.cutlass_scaled_mm, sm86_op, torch)
@@ -152,6 +244,28 @@ def register():
             CudaCommunicator.all_reduce = wrap_all_reduce_xchg(CudaCommunicator.all_reduce, torch.ops.xchg, torch,
                                                                f"/dev/shm/sm86-xchg-{os.getppid()}")
             logger.warning("sm86 plugin: 2-rank all-reduce sends FP8 through host memory (%s)", xlib)
+    if os.environ.get("VLLM_SM86_GREEDY_TOP") == "1":
+        import numpy as np
+        from vllm.v1.worker.gpu.input_batch import get_num_sampled_and_rejected
+        from vllm.v1.worker.gpu.model_runner import GPUModelRunner
+        from vllm.v1.worker.gpu.sample.output import SamplerOutput
+        from vllm.v1.worker.gpu.sample.sampler import Sampler
+        if not getattr(GPUModelRunner.sample, "sm86_greedy", False):
+            GPUModelRunner.sample = wrap_sample_greedy(GPUModelRunner.sample, Sampler, SamplerOutput,
+                                                       get_num_sampled_and_rejected, np, logger.warning)
+            logger.warning("sm86 plugin: greedy steps use the vocab-parallel argmax")
+    if os.environ.get("VLLM_SM86_EMBED_HOST") == "1":
+        import torch
+        from vllm.model_executor.layers.vocab_parallel_embedding import ParallelLMHead, VocabParallelEmbedding
+        from vllm.model_executor.model_loader.base_loader import BaseModelLoader
+        from vllm.utils.torch_utils import get_accelerator_view_from_cpu_tensor
+        if not getattr(BaseModelLoader.load_model, "sm86_embed_host", False):
+            BaseModelLoader.load_model = wrap_load_model(
+                BaseModelLoader.load_model,
+                lambda model: move_embeddings_to_host(model, VocabParallelEmbedding, ParallelLMHead,
+                                                      get_accelerator_view_from_cpu_tensor),
+                torch.cuda.empty_cache, logger.warning)
+            logger.warning("sm86 plugin: input embeddings will be kept in pinned host memory")
     lib = os.environ.get("VLLM_SM86_OPS")
     if not lib:
         return

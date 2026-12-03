@@ -12,6 +12,8 @@
 //   xchg_enc_k      one block per row: row maximum -> scale; encode; write scale and codes to shared host memory
 //   xchg_wait_k     one thread: epoch += 1, publish it in my flag, wait until the other rank's flag has reached it
 //   xchg_dec_add_k  one block per row: read the other rank's scale and codes, decode, add my row, write out
+// (xchg_enc16_k / xchg_dec_add16_k: the same with 16-byte memory operations, for hidden sizes like Qwen3-8B's 4096;
+// see the note above them.)
 // Shared memory: one file in /dev/shm mapped by both worker processes and registered with CUDA as mapped pinned
 // memory, so kernels read and write it directly. Two buffers per rank, picked by epoch parity: a rank starts writing
 // epoch e + 2 only after the other rank has finished reading epoch e (its flag must first reach e + 1).
@@ -22,6 +24,7 @@
 //   torch.ops.xchg.all_reduce(inp, out)                     inp, out: [rows, cols] BF16, contiguous, cols % 8 == 0
 //   torch.ops.xchg.encode_decode(inp, out)                  out = decode(encode(inp)): the payload's rounding alone
 //   torch.ops.xchg.timeouts() -> int
+//   torch.ops.xchg.uses_wide_path(inp, out) -> int         1 if all_reduce(inp, out) takes the 16-byte kernels
 // Build: scripts/16_build_sm86_ops.sh (same toolchain as scaled_mm_sm86.cu).
 #include <torch/csrc/stable/library.h>
 #include <torch/csrc/stable/tensor.h>
@@ -34,6 +37,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <cstdint>
 #include <string>
 
 #include "torch_utils.h"  // vLLM: get_current_cuda_stream
@@ -140,6 +144,130 @@ __global__ void xchg_dec_add_k(const __nv_bfloat16* __restrict__ x, __nv_bfloat1
   }
 }
 
+// Phase 1 (H7): the same arithmetic with fewer, wider memory operations. In xchg_enc_k each thread issues 16 separate
+// 2-byte loads in a loop whose bound is only known at run time, so every load waits for the one before it (about
+// 0.5 us each from DRAM) before a single code is written; xchg_dec_add_k reads its two 8-byte code words one after
+// the other from host memory. Here a thread owns groups of 16 consecutive elements: two 16-byte loads per group, kept
+// in registers between the row maximum and the encode, one 16-byte store of 16 codes to host memory; the decode issues
+// all its host and device loads before it computes. Codes, scales and outputs are bit-identical to the kernels above
+// (same scale, same division, same rounding; max is exact in any order). The encode fences once per block after a
+// barrier instead of once per thread (see its end). Used when cols % 16 == 0, cols <= 16 * THREADS * GROUPS_MAX and
+// both tensors are 16-byte aligned; anything else takes the kernels above.
+static const int GROUPS_MAX = 2;  // groups of 16 per thread: up to 8,192 columns with 256 threads
+
+static __device__ __forceinline__ float bf_lo(unsigned w) { return __uint_as_float(w << 16); }          // element 2i
+static __device__ __forceinline__ float bf_hi(unsigned w) { return __uint_as_float(w & 0xFFFF0000u); }  // element 2i+1
+
+__global__ void xchg_enc16_k(const __nv_bfloat16* __restrict__ x, int cols, unsigned char* c0, unsigned char* c1,
+                             float* s0, float* s1, const u64* ctr) {
+  __shared__ float red[32];
+  const int row = blockIdx.x, t = threadIdx.x, T = blockDim.x, groups = cols >> 4;
+  const int par = (int)((ctr[0] + 1) & 1);  // the epoch xchg_wait_k is about to open
+  const uint4* xr = reinterpret_cast<const uint4*>(x + (size_t)row * cols);
+  uint4 v[GROUPS_MAX][2];
+  float m = 0.0f;
+#pragma unroll
+  for (int k = 0; k < GROUPS_MAX; k++) {  // all loads are issued before any of them is used
+    const int g = t + k * T;
+    if (g < groups) {
+      v[k][0] = xr[2 * g];
+      v[k][1] = xr[2 * g + 1];
+    }
+  }
+#pragma unroll
+  for (int k = 0; k < GROUPS_MAX; k++) {
+    if (t + k * T < groups) {
+      const unsigned w[8] = {v[k][0].x, v[k][0].y, v[k][0].z, v[k][0].w, v[k][1].x, v[k][1].y, v[k][1].z, v[k][1].w};
+#pragma unroll
+      for (int i = 0; i < 8; i++) m = fmaxf(m, fmaxf(fabsf(bf_lo(w[i])), fabsf(bf_hi(w[i]))));
+    }
+  }
+  for (int o = 16; o > 0; o >>= 1) m = fmaxf(m, __shfl_down_sync(0xffffffffu, m, o));
+  if ((t & 31) == 0) red[t >> 5] = m;
+  __syncthreads();
+  if (t < 32) {
+    float r = t < (T >> 5) ? red[t] : 0.0f;
+    for (int o = 16; o > 0; o >>= 1) r = fmaxf(r, __shfl_down_sync(0xffffffffu, r, o));
+    if (t == 0) red[0] = r;
+  }
+  __syncthreads();
+  const float scale = fmaxf(red[0], 1e-30f) * (1.0f / 448.0f);  // as row_scale()
+  if (t == 0) (par ? s1 : s0)[row] = scale;
+  unsigned char* codes = (par ? c1 : c0) + (size_t)row * cols;
+#pragma unroll
+  for (int k = 0; k < GROUPS_MAX; k++) {
+    const int g = t + k * T;
+    if (g < groups) {
+      const unsigned w[8] = {v[k][0].x, v[k][0].y, v[k][0].z, v[k][0].w, v[k][1].x, v[k][1].y, v[k][1].z, v[k][1].w};
+      u64 lo = 0, hi = 0;
+#pragma unroll
+      for (int i = 0; i < 4; i++) {
+        lo |= (u64)enc_e4m3(bf_lo(w[i]) / scale) << (16 * i);
+        lo |= (u64)enc_e4m3(bf_hi(w[i]) / scale) << (16 * i + 8);
+        hi |= (u64)enc_e4m3(bf_lo(w[i + 4]) / scale) << (16 * i);
+        hi |= (u64)enc_e4m3(bf_hi(w[i + 4]) / scale) << (16 * i + 8);
+      }
+      *(ulonglong2*)(codes + (size_t)g * 16) = make_ulonglong2(lo, hi);
+    }
+  }
+  // NCCL's pattern: every thread's stores, a block barrier, then ONE system-scope fence (cumulative, so it orders the
+  // whole block's stores before what follows; xchg_wait_k publishes the flag in the next kernel, as with xchg_enc_k).
+  // A fence in every thread, as xchg_enc_k has, cost 33 -> 25 us per call at 61 rows and 835 -> 657 us at 2,112
+  // (results/pcie/h7-xchg: libraries h7 and h7f).
+  __syncthreads();
+  if (t == 0) __threadfence_system();
+}
+
+static __device__ __forceinline__ unsigned add_dec2(unsigned xw, unsigned codes2, float scale) {  // two elements
+  const float a = __fadd_rn(bf_lo(xw), __fmul_rn(dec_e4m3(codes2 & 255u), scale));
+  const float b = __fadd_rn(bf_hi(xw), __fmul_rn(dec_e4m3((codes2 >> 8) & 255u), scale));
+  const __nv_bfloat162 r = __floats2bfloat162_rn(a, b);  // .x = a (low half), .y = b, as two __float2bfloat16
+  return *reinterpret_cast<const unsigned*>(&r);
+}
+
+__global__ void xchg_dec_add16_k(const __nv_bfloat16* __restrict__ x, __nv_bfloat16* __restrict__ out, int cols,
+                                 const unsigned char* c0, const unsigned char* c1, const float* s0, const float* s1,
+                                 const u64* ctr) {
+  __shared__ float sc;
+  const int row = blockIdx.x, t = threadIdx.x, T = blockDim.x, groups = cols >> 4;
+  const int par = (int)(ctr[0] & 1);  // the epoch xchg_wait_k opened
+  const uint4* xr = reinterpret_cast<const uint4*>(x + (size_t)row * cols);
+  uint4* outr = reinterpret_cast<uint4*>(out + (size_t)row * cols);
+  const unsigned char* codes = (par ? c1 : c0) + (size_t)row * cols;
+  ulonglong2 c[GROUPS_MAX];
+  uint4 v[GROUPS_MAX][2];
+#pragma unroll
+  for (int k = 0; k < GROUPS_MAX; k++) {  // host reads (codes) and device reads (my partial sum) all in flight at once
+    const int g = t + k * T;
+    if (g < groups) {
+      c[k] = *(const ulonglong2*)(codes + (size_t)g * 16);
+      v[k][0] = xr[2 * g];
+      v[k][1] = xr[2 * g + 1];
+    }
+  }
+  if (t == 0) sc = (par ? s1 : s0)[row];
+  __syncthreads();
+  const float scale = sc;
+#pragma unroll
+  for (int k = 0; k < GROUPS_MAX; k++) {
+    const int g = t + k * T;
+    if (g < groups) {
+      const u64 lo = c[k].x, hi = c[k].y;
+      uint4 a, b;
+      a.x = add_dec2(v[k][0].x, (unsigned)(lo >> 0), scale);
+      a.y = add_dec2(v[k][0].y, (unsigned)(lo >> 16), scale);
+      a.z = add_dec2(v[k][0].z, (unsigned)(lo >> 32), scale);
+      a.w = add_dec2(v[k][0].w, (unsigned)(lo >> 48), scale);
+      b.x = add_dec2(v[k][1].x, (unsigned)(hi >> 0), scale);
+      b.y = add_dec2(v[k][1].y, (unsigned)(hi >> 16), scale);
+      b.z = add_dec2(v[k][1].z, (unsigned)(hi >> 32), scale);
+      b.w = add_dec2(v[k][1].w, (unsigned)(hi >> 48), scale);
+      outr[2 * g] = a;
+      outr[2 * g + 1] = b;
+    }
+  }
+}
+
 // out = decode(encode(x)): what the other rank receives (device memory only; for tests)
 __global__ void xchg_enc_dec_k(const __nv_bfloat16* __restrict__ x, __nv_bfloat16* __restrict__ out, int cols) {
   __shared__ float red[32];
@@ -176,6 +304,14 @@ void check_shape(torch::stable::Tensor const& inp, torch::stable::Tensor const& 
                                        (inp.size(0) == 1 || (inp.stride(0) == inp.size(1) && out.stride(0) == out.size(1)))),
                   "xchg: tensors must be contiguous");
   STD_TORCH_CHECK(inp.size(1) % 8 == 0 && inp.size(1) >= THREADS / 8, "xchg: columns must be a multiple of 8");
+}
+
+// The wide kernels (xchg_enc16_k, xchg_dec_add16_k) need whole groups of 16, at most GROUPS_MAX groups per thread
+// and 16-byte aligned rows (cols % 16 == 0 keeps every row aligned once the start is). Both ranks see the same shape;
+// alignment can differ between them, which is fine: the payload layout is the same on both paths.
+bool wide_path(const void* x, const void* o, int64_t cols) {
+  return cols % 16 == 0 && cols <= (int64_t)16 * THREADS * GROUPS_MAX && ((uintptr_t)x & 15u) == 0 &&
+         ((uintptr_t)o & 15u) == 0;
 }
 }  // namespace
 
@@ -222,11 +358,26 @@ void xchg_all_reduce(torch::stable::Tensor const& inp, torch::stable::Tensor& ou
   const auto* x = reinterpret_cast<const __nv_bfloat16*>(inp.const_data_ptr());
   auto* o = reinterpret_cast<__nv_bfloat16*>(out.mutable_data_ptr());
   const int me = S.rank, peer = 1 - S.rank;
-  xchg_enc_k<<<(unsigned)rows, THREADS, 0, stream>>>(x, (int)cols, S.codes[me][0], S.codes[me][1], S.scales[me][0],
-                                                S.scales[me][1], S.ctr);
+  if (wide_path(x, o, cols)) {
+    xchg_enc16_k<<<(unsigned)rows, THREADS, 0, stream>>>(x, (int)cols, S.codes[me][0], S.codes[me][1],
+                                                         S.scales[me][0], S.scales[me][1], S.ctr);
+  } else {
+    xchg_enc_k<<<(unsigned)rows, THREADS, 0, stream>>>(x, (int)cols, S.codes[me][0], S.codes[me][1], S.scales[me][0],
+                                                  S.scales[me][1], S.ctr);
+  }
   xchg_wait_k<<<1, 1, 0, stream>>>(S.flag_mine, S.flag_peer, S.ctr);
-  xchg_dec_add_k<<<(unsigned)rows, THREADS, 0, stream>>>(x, o, (int)cols, S.codes[peer][0], S.codes[peer][1],
-                                                    S.scales[peer][0], S.scales[peer][1], S.ctr);
+  if (wide_path(x, o, cols)) {
+    xchg_dec_add16_k<<<(unsigned)rows, THREADS, 0, stream>>>(x, o, (int)cols, S.codes[peer][0], S.codes[peer][1],
+                                                             S.scales[peer][0], S.scales[peer][1], S.ctr);
+  } else {
+    xchg_dec_add_k<<<(unsigned)rows, THREADS, 0, stream>>>(x, o, (int)cols, S.codes[peer][0], S.codes[peer][1],
+                                                      S.scales[peer][0], S.scales[peer][1], S.ctr);
+  }
+}
+
+int64_t xchg_uses_wide_path(torch::stable::Tensor const& inp, torch::stable::Tensor const& out) {  // for tests
+  check_shape(inp, out);
+  return wide_path(inp.const_data_ptr(), out.const_data_ptr(), inp.size(1)) ? 1 : 0;
 }
 
 void xchg_encode_decode(torch::stable::Tensor const& inp, torch::stable::Tensor& out) {
@@ -250,10 +401,12 @@ STABLE_TORCH_LIBRARY_FRAGMENT(xchg, ops) {
   ops.def("all_reduce(Tensor inp, Tensor! out) -> ()");
   ops.def("encode_decode(Tensor inp, Tensor! out) -> ()");
   ops.def("timeouts() -> int");
+  ops.def("uses_wide_path(Tensor inp, Tensor out) -> int");
 }
 STABLE_TORCH_LIBRARY_IMPL(xchg, CUDA, ops) {
   ops.impl("all_reduce", TORCH_BOX(&xchg_all_reduce));
   ops.impl("encode_decode", TORCH_BOX(&xchg_encode_decode));
+  ops.impl("uses_wide_path", TORCH_BOX(&xchg_uses_wide_path));
 }
 STABLE_TORCH_LIBRARY_IMPL(xchg, CompositeExplicitAutograd, ops) {
   ops.impl("init", TORCH_BOX(&xchg_init));

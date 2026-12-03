@@ -1,0 +1,12 @@
+run_id h7-same-p1b
+model nm-testing/Qwen3-8B-W8A8-INT8
+extra --kv-cache-dtype fp8
+kv --kv-cache-memory-bytes 1237508351 --gpu-memory-utilization 0.85
+prompts 24 max_tokens 160
+cpuset 0-2,4-18
+arm h6|VLLM_SM86_OPS=/media/earth/SSD2/llm-serving/build/libscaled_mm_sm86.so VLLM_SM86_XCHG=/media/earth/SSD2/llm-serving/build/libxchg_sm86-h6.so
+arm xchg|VLLM_SM86_OPS=/media/earth/SSD2/llm-serving/build/libscaled_mm_sm86.so VLLM_SM86_XCHG=/media/earth/SSD2/llm-serving/build/libxchg_sm86-h7f.so
+arm greedy|VLLM_SM86_OPS=/media/earth/SSD2/llm-serving/build/libscaled_mm_sm86.so VLLM_SM86_XCHG=/media/earth/SSD2/llm-serving/build/libxchg_sm86-h7f.so VLLM_SM86_GREEDY_TOP=1
+arm embed|VLLM_SM86_OPS=/media/earth/SSD2/llm-serving/build/libscaled_mm_sm86.so VLLM_SM86_XCHG=/media/earth/SSD2/llm-serving/build/libxchg_sm86-h7f.so VLLM_SM86_GREEDY_TOP=1 VLLM_SM86_EMBED_HOST=1
+idle_mib 130 15 
+started 2026-12-03T10:34:52+07:00 commit 81b0f2a
