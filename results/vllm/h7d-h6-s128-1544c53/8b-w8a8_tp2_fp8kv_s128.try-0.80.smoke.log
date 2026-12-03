@@ -1,0 +1,40 @@
+W1203 10:59:20.593000 1980910 site-packages/torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1203 10:59:20.594000 1980910 site-packages/torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1203 10:59:20.594000 1980910 site-packages/torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+FlashInfer kernels are disabled: flashinfer-cubin is not installed and nvcc (CUDA_HOME, CUDA_PATH, PATH or /usr/local/cuda) or ninja (PATH) is missing. Set CUDA_HOME to a CUDA toolkit and put ninja on PATH, or run `vllm download-kernels`.
+Namespace(subparser='bench', bench_type='serve', dispatch_function=<function BenchmarkServingSubcommand.cmd at 0x71bb35cbef20>, trust_remote_code=False, seed=0, num_prompts=256, dataset_name='random', no_stream=False, dataset_path=None, no_oversample=False, skip_chat_template=False, enable_multimodal_chat=False, disable_shuffle=False, custom_output_len=256, custom_ensure_client_side_data=False, spec_bench_output_len=256, spec_bench_category=None, sharegpt_output_len=None, timed_trace_chunk_hash_size=16, timed_trace_sec_multiplier=1, timed_trace_label_timestamp='timestamp', timed_trace_label_input_length='input_length', timed_trace_label_output_length='output_length', timed_trace_label_hash_ids='hash_ids', blazedit_min_distance=0.0, blazedit_max_distance=1.0, asr_max_audio_len_sec=inf, asr_min_audio_len_sec=0.0, random_input_len=512, random_output_len=16, random_range_ratio='0', random_prefix_len=0, random_batch_size=1, no_reranker=False, random_mm_base_items_per_request=1, random_mm_num_mm_items_range_ratio=0.0, random_mm_limit_mm_per_prompt={'image': 255, 'video': 1}, random_mm_bucket_config={(256, 256, 1): 0.5, (720, 1280, 1): 0.5, (720, 1280, 16): 0.0}, hf_subset=None, hf_split=None, hf_name=None, hf_output_len=None, bfcl_categories=None, prefix_repetition_prefix_len=256, prefix_repetition_suffix_len=256, prefix_repetition_num_prefixes=10, prefix_repetition_output_len=128, speed_bench_dataset_subset='qualitative', speed_bench_output_len=4096, speed_bench_category=None, label=None, backend='vllm', base_url=None, host='127.0.0.1', port=8000, endpoint='/v1/completions', header=None, max_concurrency=128, model='nm-testing/Qwen3-8B-W8A8-INT8', input_len=None, output_len=None, tokenizer=None, tokenizer_mode='auto', use_beam_search=False, logprobs=None, request_rate=inf, burstiness=1.0, probe_request_rate=0.0, disable_tqdm=False, num_warmups=0, profile=False, save_result=False, save_detailed=False, append_result=False, metadata=None, result_dir=None, result_filename=None, ignore_eos=True, self_timed=None, percentile_metrics=None, metric_percentiles='99', goodput=None, request_id_prefix='bench-e26fb823-', top_p=None, top_k=None, min_p=None, temperature=0.0, frequency_penalty=None, presence_penalty=None, repetition_penalty=None, served_model_name=None, lora_modules=None, lora_assignment='random', ramp_up_strategy=None, ramp_up_start_rps=None, ramp_up_end_rps=None, ready_check_timeout_sec=0, chat_template_kwargs=None, extra_body=None, skip_tokenizer_init=False, insecure=False, plot_timeline=False, timeline_itl_thresholds='25,50', plot_dataset_stats=False, log_config_file=None, logging_config=LoggingConfig(log_level='INFO', formatter='text', configure_logging=True, pylogging_config_file=None))
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 2979.70it/s]
+(MainProcess pid=1980910) INFO 12-03 10:59:28 [utils.py:88] Sampling input_len from [512, 512] and output_len from [16, 16]
+Starting initial single prompt test run...
+Skipping endpoint ready check.
+Starting main benchmark run...
+Traffic request rate: inf
+Burstiness factor: 1.0 (Poisson process)
+Maximum request concurrency: 128
+  0%|          | 0/256 [00:00<?, ?it/s]  0%|          | 1/256 [00:04<17:50,  4.20s/it]  1%|          | 2/256 [00:04<08:46,  2.07s/it]  2%|▏         | 5/256 [00:05<02:45,  1.52it/s]  4%|▎         | 9/256 [00:05<01:19,  3.11it/s]  5%|▌         | 13/256 [00:05<00:50,  4.79it/s]  7%|▋         | 17/256 [00:05<00:37,  6.42it/s]  8%|▊         | 21/256 [00:06<00:29,  7.93it/s] 10%|▉         | 25/256 [00:06<00:24,  9.24it/s] 11%|█▏        | 29/256 [00:06<00:21, 10.33it/s] 13%|█▎        | 33/256 [00:07<00:19, 11.18it/s] 14%|█▍        | 37/256 [00:07<00:18, 11.87it/s] 16%|█▌        | 41/256 [00:07<00:17, 12.38it/s] 18%|█▊        | 45/256 [00:08<00:16, 12.75it/s] 19%|█▉        | 49/256 [00:08<00:15, 13.02it/s] 21%|██        | 53/256 [00:08<00:15, 13.20it/s] 22%|██▏       | 57/256 [00:08<00:14, 13.34it/s] 24%|██▍       | 61/256 [00:09<00:14, 13.45it/s] 25%|██▌       | 65/256 [00:09<00:14, 13.51it/s] 27%|██▋       | 68/256 [00:09<00:14, 12.56it/s] 28%|██▊       | 72/256 [00:10<00:14, 12.89it/s] 30%|██▉       | 76/256 [00:10<00:13, 13.13it/s] 31%|███▏      | 80/256 [00:10<00:13, 13.30it/s] 33%|███▎      | 84/256 [00:10<00:12, 13.40it/s] 34%|███▍      | 88/256 [00:11<00:12, 13.51it/s] 36%|███▌      | 92/256 [00:11<00:12, 13.56it/s] 38%|███▊      | 96/256 [00:11<00:11, 13.59it/s] 39%|███▉      | 100/256 [00:12<00:11, 13.62it/s] 40%|████      | 103/256 [00:12<00:12, 12.61it/s] 42%|████▏     | 107/256 [00:12<00:11, 12.84it/s] 43%|████▎     | 111/256 [00:12<00:11, 13.07it/s] 45%|████▍     | 115/256 [00:13<00:10, 13.26it/s] 46%|████▋     | 119/256 [00:13<00:10, 13.39it/s] 48%|████▊     | 123/256 [00:13<00:09, 13.49it/s] 50%|████▉     | 127/256 [00:14<00:09, 13.55it/s] 51%|█████     | 131/256 [00:14<00:09, 13.60it/s] 53%|█████▎    | 135/256 [00:14<00:08, 13.64it/s] 54%|█████▍    | 138/256 [00:15<00:09, 12.63it/s] 55%|█████▌    | 142/256 [00:15<00:08, 12.96it/s] 57%|█████▋    | 146/256 [00:15<00:08, 13.17it/s] 59%|█████▊    | 150/256 [00:15<00:07, 13.34it/s] 60%|██████    | 154/256 [00:16<00:07, 13.45it/s] 62%|██████▏   | 158/256 [00:16<00:07, 13.53it/s] 63%|██████▎   | 162/256 [00:16<00:06, 13.58it/s] 65%|██████▍   | 166/256 [00:17<00:06, 13.62it/s] 66%|██████▌   | 169/256 [00:17<00:06, 12.62it/s] 68%|██████▊   | 173/256 [00:17<00:06, 12.93it/s] 69%|██████▉   | 177/256 [00:17<00:06, 13.15it/s] 71%|███████   | 181/256 [00:18<00:05, 13.30it/s] 72%|███████▏  | 185/256 [00:18<00:05, 13.41it/s] 74%|███████▍  | 189/256 [00:18<00:04, 13.50it/s] 75%|███████▌  | 193/256 [00:19<00:04, 13.54it/s] 77%|███████▋  | 197/256 [00:19<00:03, 16.46it/s] 84%|████████▍ | 216/256 [00:19<00:00, 42.14it/s] 93%|█████████▎| 239/256 [00:19<00:00, 74.02it/s]100%|██████████| 256/256 [00:19<00:00, 13.12it/s]
+tip: install termplotlib and gnuplot to plot the metrics
+============ Serving Benchmark Result ============
+Successful requests:                     256       
+Failed requests:                         0         
+Maximum request concurrency:             128       
+Benchmark duration (s):                  19.51     
+Total input tokens:                      131072    
+Total generated tokens:                  4096      
+Request throughput (req/s):              13.12     
+Output token throughput (tok/s):         209.90    
+Peak output token throughput (tok/s):    561.00    
+Peak concurrent requests:                144.00    
+Total token throughput (tok/s):          6926.84   
+---------------Time to First Token----------------
+Mean TTFT (ms):                          5104.31   
+Median TTFT (ms):                        5265.61   
+P99 TTFT (ms):                           9456.87   
+-----Time per Output Token (excl. 1st token)------
+Mean TPOT (ms):                          258.48    
+Median TPOT (ms):                        292.15    
+P99 TPOT (ms):                           292.78    
+---------------Inter-token Latency----------------
+Mean ITL (ms):                           258.48    
+Median ITL (ms):                         291.78    
+P99 ITL (ms):                            299.19    
+==================================================

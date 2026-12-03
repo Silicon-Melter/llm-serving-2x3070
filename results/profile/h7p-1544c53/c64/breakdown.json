@@ -1,0 +1,424 @@
+{
+ "rank0.1796271411854016874.pt.trace.json.gz": {
+  "window_ms": 6762.512483398437,
+  "busy_share": 0.9970402317517788,
+  "idle_share": 0.002959768248221195,
+  "kernels": 96329,
+  "steps": 120,
+  "allreduce_share": 0.3059164300009062,
+  "allreduce_ms": 2068.7636767578124,
+  "attention_share": 0.08793907417901091,
+  "attention_ms": 594.6890869140625,
+  "gemm_share": 0.5015009586288768,
+  "gemm_ms": 3391.4064931640623,
+  "other_share": 0.10199114432867405,
+  "other_ms": 689.71638671875,
+  "by_step": {
+   "decode": {
+    "steps": 101,
+    "window_ms": 2288.5506904296876,
+    "mean_step_ms": 22.65891772702661,
+    "allreduce_share": 0.18604771301367598,
+    "attention_share": 0.15883750111880285,
+    "gemm_share": 0.5956538272189713,
+    "other_share": 0.057029278005715806,
+    "idle_share": 0.003330710154384353
+   },
+   "prefill": {
+    "steps": 18,
+    "window_ms": 4450.982416015625,
+    "mean_step_ms": 247.27680088975694,
+    "allreduce_share": 0.3682957043827171,
+    "attention_share": 0.05111855820688975,
+    "gemm_share": 0.45279961405044394,
+    "other_share": 0.12539239576066957,
+    "idle_share": 0.0023937275992796936
+   }
+  },
+  "top_kernels": {
+   "decode": [
+    [
+     "void cutlass::Kernel2<sm86_only<cutlass::gemm::kernel::DefaultGemmWith",
+     11.95081312871282,
+     144.0,
+     0.5274220628136351
+    ],
+    [
+     "void flashinfer::BatchPrefillWithPagedKVCacheKernel<true, flashinfer::",
+     3.38058892079209,
+     37.06930693069307,
+     0.14919463327941143
+    ],
+    [
+     "xchg_enc16_k(__nv_bfloat16 const*, int, unsigned char*, unsigned char*",
+     2.1553055445544547,
+     73.0,
+     0.09511952735428737
+    ],
+    [
+     "xchg_dec_add16_k(__nv_bfloat16 const*, __nv_bfloat16*, int, unsigned c",
+     1.8608795148514816,
+     73.0,
+     0.08212570155687103
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_32x6_tn",
+     1.4717530792079205,
+     0.9504950495049505,
+     0.06495248788747202
+    ],
+    [
+     "void vllm::dynamic_scaled_int8_quant_kernel<c10::BFloat16, float>(c10:",
+     0.40819662376238725,
+     144.0,
+     0.018014833218424522
+    ],
+    [
+     "triton_red_fused_dynamic_scaled_int8_quant_fused_add_rms_norm_2",
+     0.221878564356436,
+     35.0,
+     0.00979210777096333
+    ],
+    [
+     "void vllm::reshape_and_cache_flash_kernel<__nv_bfloat16, unsigned char",
+     0.21491839603960358,
+     36.0,
+     0.009484936510593263
+    ],
+    [
+     "triton_per_fused_add_cat_index_select_mul_rms_norm_split_split_with_si",
+     0.1974581287128728,
+     72.0,
+     0.008714367168443928
+    ],
+    [
+     "xchg_wait_k(unsigned long long volatile*, unsigned long long const vol",
+     0.19629598019802336,
+     73.0,
+     0.008663078376593854
+    ],
+    [
+     "triton_poi_fused_dynamic_scaled_int8_quant_mul_silu_slice_1",
+     0.1763293168316838,
+     36.0,
+     0.00778189492348814
+    ],
+    [
+     "triton_red_fused_dynamic_scaled_int8_quant_fused_add_rms_norm_0",
+     0.15836972277227818,
+     36.0,
+     0.006989288927219212
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_64x3_tn",
+     0.07430370297029702,
+     0.04950495049504951,
+     0.003279225595213256
+    ],
+    [
+     "void vllm::vocab_embedding::vocab_parallel_embedding_kernel<int, uint4",
+     0.04350608910891088,
+     1.0,
+     0.00192004267957682
+    ]
+   ],
+   "prefill": [
+    [
+     "void cutlass::Kernel2<sm86_only<cutlass::gemm::kernel::DefaultGemmWith",
+     110.41687194444441,
+     144.0,
+     0.4465314641209363
+    ],
+    [
+     "xchg_enc16_k(__nv_bfloat16 const*, int, unsigned char*, unsigned char*",
+     45.65999988888888,
+     73.0,
+     0.18465136933426038
+    ],
+    [
+     "xchg_dec_add16_k(__nv_bfloat16 const*, __nv_bfloat16*, int, unsigned c",
+     44.14338327777773,
+     73.0,
+     0.17851809437415891
+    ],
+    [
+     "void vllm::dynamic_scaled_int8_quant_kernel<c10::BFloat16, float>(c10:",
+     9.466516333333301,
+     144.0,
+     0.03828307507728452
+    ],
+    [
+     "void flashinfer::BatchPrefillWithPagedKVCacheKernel<true, flashinfer::",
+     9.321831944444462,
+     72.0,
+     0.037697964026153837
+    ],
+    [
+     "triton_red_fused_dynamic_scaled_int8_quant_fused_add_rms_norm_2",
+     7.680326166666662,
+     35.0,
+     0.03105963090363164
+    ],
+    [
+     "triton_poi_fused_dynamic_scaled_int8_quant_mul_silu_slice_1",
+     6.370595,
+     36.0,
+     0.025763011237112343
+    ],
+    [
+     "triton_red_fused_dynamic_scaled_int8_quant_fused_add_rms_norm_0",
+     4.525328333333336,
+     36.0,
+     0.01830065868310411
+    ],
+    [
+     "void vllm::reshape_and_cache_flash_kernel<__nv_bfloat16, unsigned char",
+     3.3186008333333294,
+     36.0,
+     0.01342059110030648
+    ],
+    [
+     "triton_per_fused_add_cat_index_select_mul_rms_norm_split_split_with_si",
+     2.0107245555555564,
+     72.0,
+     0.008131472699098832
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_32x6_tn",
+     1.5499679444444439,
+     1.0,
+     0.006268149453840047
+    ],
+    [
+     "xchg_wait_k(unsigned long long volatile*, unsigned long long const vol",
+     1.2569779444444433,
+     73.0,
+     0.005083282944140158
+    ],
+    [
+     "void vllm::vocab_embedding::vocab_parallel_embedding_kernel<int, uint4",
+     0.6034037222222222,
+     1.0,
+     0.0024401954411050345
+    ],
+    [
+     "triton_red_fused_fused_add_rms_norm_2",
+     0.16256549999999997,
+     1.0,
+     0.0006574231768409052
+    ]
+   ]
+  }
+ },
+ "rank1.1796271411838071129.pt.trace.json.gz": {
+  "window_ms": 6762.513041015625,
+  "busy_share": 0.9970509284574142,
+  "idle_share": 0.002949071542585835,
+  "kernels": 96329,
+  "steps": 120,
+  "allreduce_share": 0.304994842031377,
+  "allreduce_ms": 2062.5315966796875,
+  "attention_share": 0.08815348989115873,
+  "attention_ms": 596.139125,
+  "gemm_share": 0.5024935381095905,
+  "gemm_ms": 3398.1191044921875,
+  "other_share": 0.101711722900539,
+  "other_ms": 687.8268525390625,
+  "by_step": {
+   "decode": {
+    "steps": 101,
+    "window_ms": 2288.5483720703123,
+    "mean_step_ms": 22.65889477297339,
+    "allreduce_share": 0.18691701733846722,
+    "attention_share": 0.15892643708385334,
+    "gemm_share": 0.5957412769295398,
+    "other_share": 0.055945265075029116,
+    "idle_share": 0.0033552553034102983
+   },
+   "prefill": {
+    "steps": 18,
+    "window_ms": 4450.982064453125,
+    "mean_step_ms": 247.27678135850695,
+    "allreduce_share": 0.3664359999340858,
+    "attention_share": 0.051399700823661756,
+    "gemm_share": 0.45426409510643034,
+    "other_share": 0.12553253318480584,
+    "idle_share": 0.0023676709510161986
+   }
+  },
+  "top_kernels": {
+   "decode": [
+    [
+     "void cutlass::Kernel2<sm86_only<cutlass::gemm::kernel::DefaultGemmWith",
+     11.952279554455474,
+     144.0,
+     0.5274873145495017
+    ],
+    [
+     "void flashinfer::BatchPrefillWithPagedKVCacheKernel<true, flashinfer::",
+     3.382638960396039,
+     37.06930693069307,
+     0.14928525836267678
+    ],
+    [
+     "xchg_enc16_k(__nv_bfloat16 const*, int, unsigned char*, unsigned char*",
+     2.1515608811881264,
+     73.0,
+     0.09495436131132137
+    ],
+    [
+     "xchg_dec_add16_k(__nv_bfloat16 const*, __nv_bfloat16*, int, unsigned c",
+     1.8578198811881068,
+     73.0,
+     0.08199075461544748
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_32x6_tn",
+     1.4722767623762374,
+     0.9504950495049505,
+     0.06497566527968122
+    ],
+    [
+     "void vllm::dynamic_scaled_int8_quant_kernel<c10::BFloat16, float>(c10:",
+     0.40929770297031065,
+     144.0,
+     0.0180634451534902
+    ],
+    [
+     "xchg_wait_k(unsigned long long volatile*, unsigned long long const vol",
+     0.22367390099010415,
+     73.0,
+     0.009871350885873448
+    ],
+    [
+     "triton_red_fused_dynamic_scaled_int8_quant_fused_add_rms_norm_2",
+     0.22103521782178187,
+     35.0,
+     0.00975489846421917
+    ],
+    [
+     "void vllm::reshape_and_cache_flash_kernel<__nv_bfloat16, unsigned char",
+     0.21476959405940618,
+     36.0,
+     0.009478379074145074
+    ],
+    [
+     "triton_per_fused_add_cat_index_select_mul_rms_norm_split_split_with_si",
+     0.19874839603960132,
+     72.0,
+     0.008771319079369235
+    ],
+    [
+     "triton_poi_fused_dynamic_scaled_int8_quant_mul_silu_slice_1",
+     0.17675046534653494,
+     36.0,
+     0.0078004892611688945
+    ],
+    [
+     "triton_red_fused_dynamic_scaled_int8_quant_fused_add_rms_norm_0",
+     0.15905287128712992,
+     36.0,
+     0.007019445250120571
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_64x3_tn",
+     0.07428162376237622,
+     0.04950495049504951,
+     0.0032782545003464305
+    ],
+    [
+     "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<c10::BFloa",
+     0.030940950495049496,
+     1.0,
+     0.0013655101365294571
+    ]
+   ],
+   "prefill": [
+    [
+     "void cutlass::Kernel2<sm86_only<cutlass::gemm::kernel::DefaultGemmWith",
+     110.7793934444446,
+     144.0,
+     0.4479975549497078
+    ],
+    [
+     "xchg_enc16_k(__nv_bfloat16 const*, int, unsigned char*, unsigned char*",
+     45.63271672222223,
+     73.0,
+     0.18454104939219093
+    ],
+    [
+     "xchg_dec_add16_k(__nv_bfloat16 const*, __nv_bfloat16*, int, unsigned c",
+     44.106276388888915,
+     73.0,
+     0.1783680463105945
+    ],
+    [
+     "void vllm::dynamic_scaled_int8_quant_kernel<c10::BFloat16, float>(c10:",
+     9.44167638888887,
+     144.0,
+     0.03818262409037157
+    ],
+    [
+     "void flashinfer::BatchPrefillWithPagedKVCacheKernel<true, flashinfer::",
+     9.371980333333326,
+     72.0,
+     0.03790076966322866
+    ],
+    [
+     "triton_red_fused_dynamic_scaled_int8_quant_fused_add_rms_norm_2",
+     7.790992388888888,
+     35.0,
+     0.03150717324160471
+    ],
+    [
+     "triton_poi_fused_dynamic_scaled_int8_quant_mul_silu_slice_1",
+     6.341570222222228,
+     36.0,
+     0.025645635580431182
+    ],
+    [
+     "triton_red_fused_dynamic_scaled_int8_quant_fused_add_rms_norm_0",
+     4.523745000000003,
+     36.0,
+     0.018294257047293837
+    ],
+    [
+     "void vllm::reshape_and_cache_flash_kernel<__nv_bfloat16, unsigned char",
+     3.33797311111111,
+     36.0,
+     0.013498934646321072
+    ],
+    [
+     "triton_per_fused_add_cat_index_select_mul_rms_norm_split_split_with_si",
+     1.9981687777777744,
+     72.0,
+     0.008080697131368707
+    ],
+    [
+     "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_stages_32x6_tn",
+     1.5495688888888888,
+     1.0,
+     0.006266536147776414
+    ],
+    [
+     "xchg_wait_k(unsigned long long volatile*, unsigned long long const vol",
+     0.8581568333333329,
+     73.0,
+     0.003470430295229213
+    ],
+    [
+     "void vllm::vocab_embedding::vocab_parallel_embedding_kernel<int, uint4",
+     0.5973453888888889,
+     1.0,
+     0.002415695422785552
+    ],
+    [
+     "triton_red_fused_fused_add_rms_norm_2",
+     0.15964783333333332,
+     1.0,
+     0.0006456240349629618
+    ]
+   ]
+  }
+ }
+}

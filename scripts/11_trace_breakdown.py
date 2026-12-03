@@ -113,9 +113,11 @@ def split_steps(events, prefill_ar_us=500):
 def all_reduce_calls(kernels):
     """Duration of each all-reduce call among a step's kernels (time order): one NCCL AllReduce kernel per call, or
     for the FP8 exchange of kernels/xchg_sm86.cu the sum of its encode, wait and decode kernels (judging those three
-    one by one called mid-size prefill chunks decode). The logits all-gather is not an all-reduce."""
+    one by one called mid-size prefill chunks decode). The 16-byte kernels of H7 (xchg_enc16_k, xchg_dec_add16_k) are
+    the same steps. The logits all-gather is not an all-reduce."""
     calls = [e["dur"] for e in kernels if "AllReduce" in e.get("name", "")]
-    parts = [[e["dur"] for e in kernels if e.get("name", "").startswith(p)] for p in ("xchg_enc_k", "xchg_wait_k", "xchg_dec_add_k")]
+    stages = (("xchg_enc_k", "xchg_enc16_k"), ("xchg_wait_k",), ("xchg_dec_add_k", "xchg_dec_add16_k"))
+    parts = [[e["dur"] for e in kernels if e.get("name", "").startswith(p)] for p in stages]
     return calls + [a + b + c for a, b, c in zip(*parts)]
 
 

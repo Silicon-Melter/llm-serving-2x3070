@@ -143,3 +143,23 @@ def test_exchange_kernels_count_as_all_reduce_and_split_steps_like_nccl():
     assert r["decode"]["allreduce_share"] == pytest.approx((45 + 95) / 640)       # exchange + logits all-gather
     assert r["prefill"]["allreduce_share"] == pytest.approx((605 + 95) / 1200)
     assert tb.all_reduce_calls(ev[1:6]) == [45]                                    # first step: 20 + 5 + 20
+
+
+def test_the_16_byte_exchange_kernels_split_steps_the_same_way():
+    """H7's xchg_enc16_k / xchg_dec_add16_k replace xchg_enc_k / xchg_dec_add_k for most shapes (profile h7p-1544c53
+    first called every step decode: the call sizes were not summed). One call = encode + wait + decode, whichever
+    encode and decode kernels ran; the vocab-parallel argmax keeps a small logits all-gather per step."""
+    k = lambda name, ts, dur: {"ph": "X", "cat": "kernel", "name": name, "ts": ts, "dur": dur}  # noqa: E731
+    assert tb.classify("xchg_enc16_k(__nv_bfloat16 const*, int)") == "allreduce"
+    assert tb.classify("xchg_dec_add16_k(__nv_bfloat16 const*)") == "allreduce"
+    ev, t = [k("ncclDevKernel_AllGather", 0, 10)], 10
+    for i in range(3):
+        d = 300 if i == 2 else 20
+        ev += [k("cutlass_int8_gemm", t, 500), k("xchg_enc16_k", t + 500, d), k("xchg_wait_k", t + 500 + d, 5),
+               k("xchg_dec_add16_k", t + 505 + d, d), k("ncclDevKernel_AllGather", t + 505 + 2 * d, 15)]
+        t += 520 + 2 * d
+    r = tb.step_breakdown(ev)
+    assert r["decode"]["steps"] == 2 and r["prefill"]["steps"] == 1
+    assert tb.all_reduce_calls(ev[1:6]) == [45]
+    mixed = [k("xchg_enc_k", 0, 20), k("xchg_wait_k", 20, 5), k("xchg_dec_add16_k", 25, 20)]   # fallback encode
+    assert tb.all_reduce_calls(mixed) == [45]
