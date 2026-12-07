@@ -1,0 +1,28 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 4598237..2831ca1 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1042,6 +1042,9 @@ def windowed(seq, n, fillvalue=None, step=1):
+         >>> list(windowed([1, 2, 3, 4, 5, 6], 3, fillvalue='!', step=2))
+         [(1, 2, 3), (3, 4, 5), (5, 6, '!')]
+ 
++        >>> list(windowed([1, 2, 3, 4, 5, 6], 2, step=3))
++        [(1, 2), (4, 5)]
++
+     To slide into the iterable's items, use :func:`chain` to add filler items
+     to the left:
+ 
+@@ -1069,9 +1072,10 @@ def windowed(seq, n, fillvalue=None, step=1):
+         return
+     yield tuple(window)
+ 
+-    # Create the filler for the next windows. The padding ensures
+-    # we have just enough elements to fill the last window.
+-    padding = (fillvalue,) * (step - 1)
++    # Create the filler for the next windows. The padding is at most n - 1
++    # fill values: enough to finish a last partial window, but never enough
++    # to complete a window made up only of fill values.
++    padding = (fillvalue,) * min(step - 1, n - 1)
+     filler = map(window.append, chain(iterator, padding))
+ 
+     # Generate the rest of the windows

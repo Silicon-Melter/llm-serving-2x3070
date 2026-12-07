@@ -1,0 +1,44 @@
+{
+ "arm": "A4-qwen4-high-tight",
+ "task": "f2-chunked-even",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 259.1,
+ "coder_wall_s": 249.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 34,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 16,
+    "api_ms": 247635,
+    "cost_usd": 0.28354150000000006,
+    "in_tokens": 9444,
+    "out_tokens": 6678,
+    "cache_read": 138743,
+    "cache_write": 0,
+    "tool_calls": 15,
+    "tool_errors": 5,
+    "outside_paths": [
+     "/tmp/claude-1000/home-earth-SSD2-llm-serving-coderbench-wt-A4-qwen4-high-tight-f2-chunked-even-r1/28207381-8a1b-4fc7-a76d-3447f2228a67/scratchpad/verify_chunked.py",
+     "/tmp/claude-1000/home-earth-SSD2-llm-serving-coderbench-wt-A4-qwen4-high-tight-f2-chunked-even-r1/28207381-8a1b-4fc7-a76d-3447f2228a67/scratchpad/test_chunked_even_slice.py"
+    ],
+    "wall_s": 249.4,
+    "report_tail": "streaming loop pulls one item at a time.\n- A sweep of `n` in 1\u20136 \u00d7 sizes 0\u201379 asserting: contents preserved in order, every yielded value is a new `list`, no list exceeds `n`, lengths differ by at most 1, and longer lists come first.\n- `inspect.isgeneratorfunction(chunked_even)` is true and `NotImplementedError` no longer appears in its source.\n\nOne note on the algorithm: `min_buffer = (n - 1) * (n - 2)` is the reserve that makes the even tail split possible, and `num_full = length - partial_size * num_lists` is pure integer arithmetic, so the tail distribution never depends on float rounding."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

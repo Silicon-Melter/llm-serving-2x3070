@@ -1,0 +1,45 @@
+{
+ "arm": "A4-qwen4-high-tight",
+ "task": "f2-chunked-even",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 305.3,
+ "coder_wall_s": 295.6,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 38,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 18,
+    "api_ms": 293598,
+    "cost_usd": 0.31355150000000004,
+    "in_tokens": 10776,
+    "out_tokens": 7448,
+    "cache_read": 146943,
+    "cache_write": 0,
+    "tool_calls": 17,
+    "tool_errors": 4,
+    "outside_paths": [
+     "/tmp/ce_check/check_chunked_even.py",
+     "/tmp/ce_check/test_chunked_even_prop.py",
+     "/tmp/ce_check/test_chunked_even_prop.py"
+    ],
+    "wall_s": 295.6,
+    "report_tail": " So the property checks ran as a pytest file at `/tmp/ce_check/test_chunked_even_prop.py` (outside the repo, nothing added to the project's test suite) \u2014 5 passed.\n\n2. My first laziness test failed, and the bug was in the test, not the code: I had asserted `next(chunked_even(range(5), 5)) == [0, 1, 2]`. With `n=5`, `min_buffer = 12`, so a 5-item input fits entirely in the reserve and nothing is emitted until exhaustion \u2014 which is correct, since holding items back is exactly what lets the tail split evenly. I rewrote the test to check laziness against an infinite source (bounded pulls) instead."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

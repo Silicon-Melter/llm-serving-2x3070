@@ -1,0 +1,62 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 45a884d..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2115,7 +2115,7 @@ def divide(n, iterable):
+     stop = 0
+     for i in range(1, n + 1):
+         start = stop
+-        stop += q + 1 if i < r else q
++        stop += q + 1 if i <= r else q
+         ret.append(iter(seq[start:stop]))
+ 
+     return ret
+diff --git a/tests/test_more.py b/tests/test_more.py
+index be227da..345f64b 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -2123,6 +2123,44 @@ class RepeatLastTests(TestCase):
+         self.assertEqual(actual, expected)
+ 
+ 
++class DivideTest(TestCase):
++    """Tests for divide()"""
++
++    def test_invalid_n(self):
++        self.assertRaises(ValueError, lambda: mi.divide(-1, [1, 2, 3]))
++        self.assertRaises(ValueError, lambda: mi.divide(0, [1, 2, 3]))
++
++    def test_even(self):
++        actual = [list(p) for p in mi.divide(2, [1, 2, 3, 4, 5, 6])]
++        self.assertEqual(actual, [[1, 2, 3], [4, 5, 6]])
++
++    def test_uneven(self):
++        actual = [list(p) for p in mi.divide(3, [1, 2, 3, 4, 5, 6, 7])]
++        self.assertEqual(actual, [[1, 2, 3], [4, 5], [6, 7]])
++
++        actual = [list(p) for p in mi.divide(3, [1, 2, 3, 4, 5, 6, 7, 8])]
++        self.assertEqual(actual, [[1, 2, 3], [4, 5, 6], [7, 8]])
++
++    def test_large_n(self):
++        actual = [list(p) for p in mi.divide(5, [1, 2, 3])]
++        self.assertEqual(actual, [[1], [2], [3], [], []])
++
++    def test_non_sliceable(self):
++        actual = [list(p) for p in mi.divide(3, iter(range(10)))]
++        self.assertEqual(actual, [[0, 1, 2, 3], [4, 5, 6], [7, 8, 9]])
++
++    def test_invariants(self):
++        for length in range(13):
++            for n in range(1, 7):
++                iterable = list(range(length))
++                parts = [list(p) for p in mi.divide(n, iterable)]
++                sizes = [len(p) for p in parts]
++                self.assertEqual(len(parts), n)
++                self.assertEqual([x for p in parts for x in p], iterable)
++                self.assertEqual(sizes, sorted(sizes, reverse=True))
++                self.assertTrue(max(sizes) - min(sizes) <= 1)
++
++
+ class DistributeTest(TestCase):
+     """Tests for distribute()"""
+ 

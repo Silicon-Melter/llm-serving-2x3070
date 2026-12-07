@@ -1,0 +1,41 @@
+{
+ "arm": "A4-qwen4-high-tight",
+ "task": "b1-divide",
+ "kind": "bugfix",
+ "size": "small",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 60.6,
+ "coder_wall_s": 50.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 2,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 50242,
+    "cost_usd": 0.077958,
+    "in_tokens": 7276,
+    "out_tokens": 946,
+    "cache_read": 35856,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 50.9,
+    "report_tail": " 1 if i < r else q`\n- After: `        stop += q + 1 if i <= r else q`\n\nNothing else touched \u2014 docstring, the `n < 1` check, the slice/tuple logic, and the return value are all unchanged.\n\n**CHECK run:** `python -m pytest --doctest-modules more_itertools/more.py -q -k divide`\n\n**Last line of output:** `1 passed, 113 deselected in 0.05s`\n\nNote: I also tried to run a quick standalone sanity check of the examples (uneven split, short iterable, non-sliceable iterator, `ValueError`), but that command was not approved in this environment, so the doctest run above is the only verification I performed."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

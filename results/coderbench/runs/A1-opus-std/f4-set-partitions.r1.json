@@ -1,0 +1,42 @@
+{
+ "arm": "A1-opus-std",
+ "task": "f4-set-partitions",
+ "kind": "feature",
+ "size": "large",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 97.6,
+ "coder_wall_s": 88.0,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 141,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 19,
+    "api_ms": 77441,
+    "cost_usd": 0.34803420000000007,
+    "in_tokens": 32,
+    "out_tokens": 8256,
+    "cache_read": 249211,
+    "cache_write": 16618,
+    "tool_calls": 18,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 88.0,
+    "report_tail": "at the permission prompt, so it didn't run.\n\n**Ambiguities and how I resolved them**\n\n- **Shared lists between results:** following the recursion literally would put the same inner list into several yielded partitions, so a caller who changed one block would silently change another result. To honour \"build new lists for every result\", every block in a yielded partition is a new list, and `test_results_independent` checks this. It doesn't change the output order.\n- **Line length:** there are no new lines over 79 characters. Both files already had some longer lines elsewhere, which I left alone."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,41 @@
+{
+ "arm": "A4-qwen4-high-tight",
+ "task": "f1-sliced",
+ "kind": "feature",
+ "size": "small",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 112.9,
+ "coder_wall_s": 103.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 16,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 9,
+    "api_ms": 102537,
+    "cost_usd": 0.1212345,
+    "in_tokens": 8484,
+    "out_tokens": 2125,
+    "cache_read": 51379,
+    "cache_write": 0,
+    "tool_calls": 8,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 103.2,
+    "report_tail": "seq is not divisible by n.')` when `len(_slice) != n` \u2014 so the error surfaces during iteration, after the full slices, and before the short last one is yielded. Otherwise the raw iterator is returned.\n\n**CHECK command:** `python -m pytest more_itertools/more.py --doctest-modules -q -k sliced`\n\n**Last line of output:** `1 passed, 113 deselected in 0.05s`\n\nThe doctest covers the two divisible/non-divisible tuple examples. The remaining examples from the spec (str, empty seq, `n == 0`, strict-mode error timing, negative `n`) follow from the same code path but were not independently executed here."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

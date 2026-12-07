@@ -1,0 +1,42 @@
+{
+ "arm": "A1-opus-std",
+ "task": "b3-split-at",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 52.4,
+ "coder_wall_s": 42.8,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 89,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 11,
+    "api_ms": 33510,
+    "cost_usd": 0.17382500000000004,
+    "in_tokens": 12,
+    "out_tokens": 4208,
+    "cache_read": 64125,
+    "cache_write": 9599,
+    "tool_calls": 10,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 42.8,
+    "report_tail": "k as one list.\n- `test_without_keep_separator_unchanged`: uses `subTest` over maxsplit -1, 0, 1, 2, 3 and 10 on `range(10)`. The expected values are the ones the code produced before the fix, matching the existing docstring examples.\n- `test_empty_iterable`: uses `subTest` over maxsplit -1 to 3, with and without `keep_separator`, and expects `[[]]` each time.\n\n## Test results\n`python -m pytest tests/ -q`:\n```\n768 passed, 21190 subtests passed in 8.99s\n```\nThere were no failures or errors. The selected run `python -m pytest tests/test_more.py -q -k SplitAtTests` gave `7 passed, 616 deselected`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

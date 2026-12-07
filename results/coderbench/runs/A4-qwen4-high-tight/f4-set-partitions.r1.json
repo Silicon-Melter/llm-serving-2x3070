@@ -1,0 +1,47 @@
+{
+ "arm": "A4-qwen4-high-tight",
+ "task": "f4-set-partitions",
+ "kind": "feature",
+ "size": "large",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 249.1,
+ "coder_wall_s": 239.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 43,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 19,
+    "api_ms": 237161,
+    "cost_usd": 0.2934004999999999,
+    "in_tokens": 10084,
+    "out_tokens": 5771,
+    "cache_read": 197411,
+    "cache_write": 0,
+    "tool_calls": 18,
+    "tool_errors": 7,
+    "outside_paths": [
+     "/tmp/sp_check/check_sp.py",
+     "/tmp/sp_check/test_sp.py",
+     "/tmp/sp_check/test_sp.py",
+     "/tmp/sp_check/test_sp.py",
+     "/tmp/sp_check/test_sp.py"
+    ],
+    "wall_s": 239.4,
+    "report_tail": "elsewhere.\n\nAdditionally I verified the EXAMPLES that aren't in the docstring via a throwaway pytest file in `/tmp/sp_check/` (7 tests, all passing, then I tried to delete it but `rm` outside the working directory needs approval \u2014 the two files `/tmp/sp_check/check_sp.py` and `/tmp/sp_check/test_sp.py` are still there; they're outside the repo and don't affect the diff). Confirmed: `set_partitions('abc', 4)` \u2192 `[]`, `set_partitions([])` \u2192 `[]`, `set_partitions('abc', min_size=3, max_size=2)` \u2192 `[]`, and `ValueError` for both `k=0` and `k=-1` with the exact message; blocks/partitions are lists."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

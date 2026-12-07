@@ -1,0 +1,116 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 5fc3819..e7dcfe3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4627,7 +4627,36 @@ def chunked_even(iterable, n):
+     [[1, 2, 3], [4, 5, 6], [7]]
+ 
+     """
+-    raise NotImplementedError
++    iterator = iter(iterable)
++
++    # With at least this many items held back, whatever remains can always
++    # be split into chunks of sizes n and n - 1 only.
++    # islice() rejects values above maxsize, so cap them for very large n.
++    reserve = min((n - 1) * (n - 2), maxsize)
++    buffer = deque(islice(iterator, reserve))
++
++    # Reading in blocks (not until a length is hit) means n == 0 can't hang.
++    block_size = min(n, maxsize)
++    for block in iter(lambda: list(islice(iterator, block_size)), []):
++        buffer.extend(block)
++        if len(buffer) >= reserve + n:
++            yield [buffer.popleft() for _ in range(n)]
++
++    if not buffer:
++        return
++
++    items = list(buffer)
++    m = len(items)
++    k = ceil(m / n)
++    full_size = ceil(m / k)
++    partial_size = full_size - 1
++    num_full = m - partial_size * k
++
++    start = 0
++    for i in range(k):
++        size = full_size if i < num_full else partial_size
++        yield items[start : start + size]
++        start += size
+ 
+ 
+ def zip_broadcast(*objects, scalar_types=(str, bytes), strict=False):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 5d2f9db..4cfdcbe 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -47,6 +47,69 @@ def load_tests(loader, tests, ignore):
+     return tests
+ 
+ 
++class ChunkedEvenTests(TestCase):
++    """Tests for ``chunked_even()``"""
++
++    def test_basic(self):
++        self.assertEqual(
++            list(mi.chunked_even([1, 2, 3, 4, 5, 6, 7], 3)),
++            [[1, 2, 3], [4, 5], [6, 7]],
++        )
++
++    def test_empty(self):
++        self.assertEqual(list(mi.chunked_even([], 3)), [])
++
++    def test_n_one(self):
++        self.assertEqual(
++            list(mi.chunked_even('ABC', 1)), [['A'], ['B'], ['C']]
++        )
++
++    def test_single_chunk(self):
++        for n in (4, 5, 100, 10**20):
++            with self.subTest(n=n):
++                self.assertEqual(
++                    list(mi.chunked_even(range(4), n)), [[0, 1, 2, 3]]
++                )
++
++    def test_divides_evenly(self):
++        self.assertEqual(
++            list(mi.chunked_even(range(9), 3)),
++            [[0, 1, 2], [3, 4, 5], [6, 7, 8]],
++        )
++
++    def test_properties(self):
++        for length in range(61):
++            for n in range(1, 13):
++                with self.subTest(length=length, n=n):
++                    chunks = list(mi.chunked_even(range(length), n))
++                    sizes = [len(c) for c in chunks]
++                    self.assertTrue(all(type(c) is list for c in chunks))
++                    self.assertEqual(
++                        list(chain.from_iterable(chunks)), list(range(length))
++                    )
++                    self.assertEqual(len(chunks), (length + n - 1) // n)
++                    self.assertEqual(sizes, sorted(sizes, reverse=True))
++                    if sizes:
++                        self.assertLessEqual(max(sizes), n)
++                        self.assertLessEqual(max(sizes) - min(sizes), 1)
++
++    def test_generator_input(self):
++        iterable = (x for x in range(10))
++        self.assertEqual(
++            list(mi.chunked_even(iterable, 3)),
++            [[0, 1, 2], [3, 4, 5], [6, 7], [8, 9]],
++        )
++
++    def test_lazy(self):
++        source = count()
++        chunks = mi.chunked_even(source, 5)
++        self.assertEqual(next(source), 0)  # Nothing consumed yet
++        self.assertEqual(
++            list(islice(chunks, 3)),
++            [list(range(i, i + 5)) for i in (1, 6, 11)],
++        )
++
++
+ class ChunkedTests(TestCase):
+     """Tests for ``chunked()``"""
+ 

@@ -1,0 +1,95 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 721c4e7..fd34444 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1549,7 +1549,20 @@ def sliced(seq, n, strict=False):
+     For non-sliceable iterables, see :func:`chunked`.
+ 
+     """
+-    raise NotImplementedError
++    if n < 0:
++        raise ValueError('n must be at least 0')
++
++    iterator = takewhile(len, (seq[i : i + n] for i in count(0, n)))
++    if strict:
++
++        def ret():
++            for _slice in iterator:
++                if len(_slice) != n:
++                    raise ValueError('seq is not divisible by n.')
++                yield _slice
++
++        return ret()
++    return iterator
+ 
+ 
+ def split_at(iterable, pred, maxsplit=-1, keep_separator=False):
+diff --git a/test_scratch_sliced.py b/test_scratch_sliced.py
+new file mode 100644
+index 0000000..cbf42df
+--- /dev/null
++++ b/test_scratch_sliced.py
+@@ -0,0 +1,63 @@
++from collections.abc import Sequence
++
++import pytest
++
++from more_itertools.more import sliced
++
++
++def test_basic():
++    assert list(sliced((1, 2, 3, 4, 5, 6), 3)) == [(1, 2, 3), (4, 5, 6)]
++    assert list(sliced((1, 2, 3, 4, 5, 6, 7, 8), 3)) == [
++        (1, 2, 3),
++        (4, 5, 6),
++        (7, 8),
++    ]
++    assert list(sliced('abcde', 2)) == ['ab', 'cd', 'e']
++    assert list(sliced([], 3)) == []
++    assert list(sliced('abcdef', 3, strict=True)) == ['abc', 'def']
++
++
++def test_strict():
++    it = sliced((1, 2, 3, 4, 5, 6, 7, 8), 3, strict=True)
++    assert next(it) == (1, 2, 3)
++    assert next(it) == (4, 5, 6)
++    with pytest.raises(ValueError):
++        next(it)
++
++
++def test_n():
++    with pytest.raises(ValueError, match='n must be at least 0'):
++        sliced('abc', -1)
++    assert list(sliced('abc', 0)) == []
++    assert list(sliced('abc', 0, strict=True)) == []
++
++
++class A:
++    def __init__(self, d):
++        self.d = d
++
++    def __len__(self):
++        return len(self.d)
++
++    def __bool__(self):
++        raise RuntimeError('ambiguous')
++
++
++class S(Sequence):
++    def __len__(self):
++        return 5
++
++    def __getitem__(self, s):
++        return A(list(range(5))[s])
++
++
++@pytest.mark.parametrize('strict', [False, True])
++def test_numpy_like(strict):
++    it = sliced(S(), 2, strict=strict)
++    assert next(it).d == [0, 1]
++    assert next(it).d == [2, 3]
++    if strict:
++        with pytest.raises(ValueError):
++            next(it)
++    else:
++        assert [x.d for x in it] == [[4]]

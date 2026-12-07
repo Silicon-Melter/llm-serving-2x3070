@@ -1,0 +1,42 @@
+{
+ "arm": "A4-qwen4-high-tight",
+ "task": "b4-interleave-evenly",
+ "kind": "bugfix",
+ "size": "large",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 465.1,
+ "coder_wall_s": 455.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 39,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 9,
+    "api_ms": 453977,
+    "cost_usd": 0.4454895000000001,
+    "in_tokens": 19195,
+    "out_tokens": 11797,
+    "cache_read": 109179,
+    "cache_write": 0,
+    "tool_calls": 8,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 455.4,
+    "report_tail": "side the generator body, so it never fires until the generator is consumed \u2014 the first run failed with exactly that before I fixed my own test call. (My initial `test_two_iterables` also passed the two iterables as positional `iterables`/`lengths`; corrected to a single list argument.)\n- The `[[1,2,3],[4,5],[6,7,8]]` example is unaffected by the fix, since `3 // 3 == 3 // 2 == 1`; it passes as a guard that the change doesn't disturb that case.\n\n## CHECK\n\n```\npython -m pytest tests/test_more.py -q -k InterleaveEvenly\n```\n\nLast line of output:\n```\n7 passed, 609 deselected in 0.15s\n```\n\n0 failed."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,117 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 00b1ef9..651846e 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4964,7 +4964,30 @@ def constrained_batches(
+     If *strict* is ``True``, raise ``ValueError`` if any single item is bigger
+     than *max_size*. Otherwise, allow single items to exceed *max_size*.
+     """
+-    raise NotImplementedError
++    if max_size <= 0:
++        raise ValueError('maximum size must be greater than zero')
++    if max_count is not None and max_count <= 0:
++        raise ValueError('maximum count must be greater than zero')
++
++    batch = []
++    batch_size = 0
++    for item in iterable:
++        item_len = get_len(item)
++        if strict and item_len > max_size:
++            raise ValueError('item size exceeds maximum size')
++
++        if batch and (
++            batch_size + item_len > max_size or len(batch) == max_count
++        ):
++            yield tuple(batch)
++            batch = []
++            batch_size = 0
++
++        batch.append(item)
++        batch_size += item_len
++
++    if batch:
++        yield tuple(batch)
+ 
+ 
+ def gray_product(*iterables, repeat=1):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index e3c1aa2..adafe24 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -7326,3 +7326,76 @@ class TestRandomOrderedRange(TestCase):
+         # Without mitigation the LCG doesn't produce many distinct permutations
+         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
+         self.assertEqual(len(perms), factorial(6))
++
++
++class ConstrainedBatchesTests(TestCase):
++    """Tests for ``constrained_batches()``"""
++
++    iterable = [b'12345', b'123', b'12345678', b'1', b'1', b'12', b'1']
++
++    def test_basic(self):
++        self.assertEqual(
++            list(mi.constrained_batches(self.iterable, 10)),
++            [(b'12345', b'123'), (b'12345678', b'1', b'1'), (b'12', b'1')],
++        )
++
++    def test_max_count(self):
++        self.assertEqual(
++            list(mi.constrained_batches(self.iterable, 10, max_count=2)),
++            [(b'12345', b'123'), (b'12345678', b'1'), (b'1', b'12'), (b'1',)],
++        )
++
++    def test_empty(self):
++        self.assertEqual(list(mi.constrained_batches([], 10)), [])
++
++    def test_exact_fill(self):
++        self.assertEqual(
++            list(mi.constrained_batches(['ab', 'cde', 'f'], 5)),
++            [('ab', 'cde'), ('f',)],
++        )
++
++    def test_get_len(self):
++        batches = mi.constrained_batches(
++            [1, 2, 3, 4, 5], 5, get_len=lambda x: x
++        )
++        self.assertEqual(list(batches), [(1, 2), (3,), (4,), (5,)])
++
++    def test_strict_oversized(self):
++        with self.assertRaises(ValueError):
++            list(mi.constrained_batches(['a', 'bcdef', 'g'], 3))
++
++    def test_not_strict_oversized(self):
++        batches = mi.constrained_batches(['a', 'bcdef', 'g'], 3, strict=False)
++        self.assertEqual(list(batches), [('a',), ('bcdef',), ('g',)])
++
++    def test_invalid_max_size(self):
++        for max_size in (0, -1):
++            with self.subTest(max_size=max_size):
++                with self.assertRaises(ValueError):
++                    list(mi.constrained_batches(['a'], max_size))
++
++    def test_invalid_max_count(self):
++        for max_count in (0, -1):
++            with self.subTest(max_count=max_count):
++                with self.assertRaises(ValueError):
++                    list(
++                        mi.constrained_batches(['a'], 3, max_count=max_count)
++                    )
++
++    def test_max_count_one(self):
++        self.assertEqual(
++            list(mi.constrained_batches(['a', 'b', 'c'], 10, max_count=1)),
++            [('a',), ('b',), ('c',)],
++        )
++
++    def test_iterator_input(self):
++        self.assertEqual(
++            list(mi.constrained_batches(iter(['ab', 'c', 'de']), 3)),
++            [('ab', 'c'), ('de',)],
++        )
++
++    def test_batches_are_tuples(self):
++        batches = list(mi.constrained_batches([[1], [2], [3]], 2))
++        self.assertEqual(len(batches), 2)
++        for batch in batches:
++            self.assertIsInstance(batch, tuple)

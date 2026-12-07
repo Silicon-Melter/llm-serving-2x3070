@@ -1,0 +1,41 @@
+{
+ "arm": "A4-qwen4-high-tight",
+ "task": "b2-windowed",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 139.8,
+ "coder_wall_s": 130.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 10,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 129459,
+    "cost_usd": 0.1364305,
+    "in_tokens": 8248,
+    "out_tokens": 3017,
+    "cache_read": 39531,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 130.2,
+    "report_tail": "ll values, enough to finish a last partial window but never enough to make a window of only fill values.\n3. `more_itertools/more.py:1045-1046` \u2014 new doctest added after the existing `step=2` example:\n   ```\n   >>> list(windowed([1, 2, 3, 4, 5, 6], 2, step=3))\n   [(1, 2), (4, 5)]\n   ```\n\nSignature, both `ValueError` checks, the first-window logic, and the `filler`/`islice` loop are unchanged; no new imports (`min` is a builtin).\n\n**CHECK command:**\n```\npython -m pytest --doctest-modules more_itertools/more.py -q -k windowed\n```\n\n**Last line of output:**\n```\n2 passed, 112 deselected in 0.06s\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

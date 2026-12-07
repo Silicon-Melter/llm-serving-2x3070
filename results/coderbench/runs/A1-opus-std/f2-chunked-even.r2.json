@@ -1,0 +1,42 @@
+{
+ "arm": "A1-opus-std",
+ "task": "f2-chunked-even",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 84.4,
+ "coder_wall_s": 74.8,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 110,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 13,
+    "api_ms": 66075,
+    "cost_usd": 0.2791992,
+    "in_tokens": 16,
+    "out_tokens": 7279,
+    "cache_read": 108976,
+    "cache_write": 13970,
+    "tool_calls": 12,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 74.8,
+    "report_tail": "# Decisions and open points\n- **`n <= 0`:** I added no validation, but the code can't loop forever:\n  - **`n == 0`:** `islice(it, 0)` returns nothing, so the loop stops at once. With leftover items, `ceil(m / 0)` raises `ZeroDivisionError`; with empty input it returns `[]`.\n  - **`n < 0`:** the reserve size is positive, and then `islice(it, n)` raises Python's own `ValueError` for a negative stop value.\n\n  There are no tests for these, as the spec puts them out of scope.\n- **Laziness test:** besides the infinite `count()` test, it only checks that nothing is consumed before the first `next()`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,42 @@
+{
+ "arm": "A1-opus-std",
+ "task": "b1-divide",
+ "kind": "bugfix",
+ "size": "small",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 43.1,
+ "coder_wall_s": 33.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 50,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 8,
+    "api_ms": 24497,
+    "cost_usd": 0.130339,
+    "in_tokens": 10,
+    "out_tokens": 2927,
+    "cache_read": 49115,
+    "cache_write": 7742,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 33.5,
+    "report_tail": "e or Distribute\"`: `9 passed, 614 deselected in 0.16s`\n- `python -m pytest tests/test_more.py -q`: `623 passed, 11318 subtests passed in 3.61s` (the 6 new tests, and no new failures)\n- `python -m pytest --doctest-modules more_itertools/more.py -q`: `113 passed, 1 skipped in 0.31s`. Unlike the earlier guess, pytest does run these docstring examples, including the uneven `[[1, 2, 3], [4, 5], [6, 7]]` example in `divide`.\n\nThere were no failures to report. I didn't run the new tests against the old code, but `test_uneven` and `test_invariants` check the exact output that was wrong before the fix."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

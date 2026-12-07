@@ -1,0 +1,44 @@
+{
+ "arm": "A2-sonnet-std",
+ "task": "f1-sliced",
+ "kind": "feature",
+ "size": "small",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 43.0,
+ "coder_wall_s": 33.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "test_scratch_sliced.py"
+ ],
+ "out_of_scope": [
+  "test_scratch_sliced.py"
+ ],
+ "diff_lines": 78,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 11,
+    "api_ms": 27936,
+    "cost_usd": 0.0925882,
+    "in_tokens": 16,
+    "out_tokens": 4208,
+    "cache_read": 93922,
+    "cache_write": 10271,
+    "tool_calls": 10,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 33.2,
+    "report_tail": "\n\n`python -m pytest tests/test_more.py -q`\n```\n614 passed, 11318 subtests passed in 3.81s\n```\n\n`python -m pytest more_itertools/more.py --doctest-modules -q`\n```\n113 passed, 1 skipped in 0.31s\n```\n\n**Other notes**\n- I didn't run the suites before the change, but there are no failures now.\n- Two earlier shell commands, which bundled the edit with scratch-file setup and test runs, were blocked by permission checks. I made the edit with the file editing tools instead.\n- I didn't run `git diff` because you said not to use git, so \"only the body of `sliced` changed\" rests on the single edit I made."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

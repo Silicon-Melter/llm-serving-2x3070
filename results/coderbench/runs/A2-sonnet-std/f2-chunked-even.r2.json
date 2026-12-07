@@ -1,0 +1,42 @@
+{
+ "arm": "A2-sonnet-std",
+ "task": "f2-chunked-even",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 66.8,
+ "coder_wall_s": 57.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 84,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 49467,
+    "cost_usd": 0.1456576,
+    "in_tokens": 12,
+    "out_tokens": 7492,
+    "cache_read": 81696,
+    "cache_write": 15636,
+    "tool_calls": 9,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 57.2,
+    "report_tail": "e `not batch` check in the loop is what guarantees that for `n == 0`, and I left a comment there saying so.\n\n**Not run**\n- I tried an extra one-off script covering `n <= 0`, a wider range (L < 1500, n up to 40) and a check that nothing is consumed before the first `next()`. It needed approval and did not run.\n- None of the tests directly checks that nothing is consumed early. It follows from the function being a generator.\n- I didn't run a linter or formatter.\n\nAn earlier combined edit-and-test command was also rejected before running, so I made the edits with the file tools. I didn't use git."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

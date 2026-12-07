@@ -1,0 +1,42 @@
+{
+ "arm": "A2-sonnet-std",
+ "task": "f4-set-partitions",
+ "kind": "feature",
+ "size": "large",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 49.6,
+ "coder_wall_s": 40.0,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 105,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 12,
+    "api_ms": 34658,
+    "cost_usd": 0.1399652,
+    "in_tokens": 16,
+    "out_tokens": 5384,
+    "cache_read": 130452,
+    "cache_write": 18262,
+    "tool_calls": 11,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 40.0,
+    "report_tail": "_more`, which would run `load_tests`, but it needed approval and didn't run. The other doctests in the module were therefore not run.\n\nMy first attempt, a single script that made both edits and ran the tests, also needed approval and didn't run. I made the edits with the file editing tools instead.\n\n**Judgement calls**\n- In the `k == 1` case I yield a copy, `[L[:]]`, rather than `[L]`. This follows your \"build new lists\" rule, since the top-level `L` is reused for later block counts.\n- Likewise, the unchanged blocks are copied when `e` is added to another block, so no two results share a list."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

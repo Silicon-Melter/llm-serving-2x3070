@@ -1,0 +1,42 @@
+{
+ "arm": "A1-opus-std",
+ "task": "f2-chunked-even",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 95.1,
+ "coder_wall_s": 85.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 101,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 20,
+    "api_ms": 75145,
+    "cost_usd": 0.335318,
+    "in_tokens": 24,
+    "out_tokens": 8175,
+    "cache_read": 185410,
+    "cache_write": 16830,
+    "tool_calls": 19,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 85.5,
+    "report_tail": "ays; no new validation or messages)**\nI tried to run a small check of these cases but the command wasn't approved, so this comes from reading the code, not from running it:\n- `n == 0`: reading 0 items returns nothing, so the loop stops straight away. An empty input then yields nothing. A non-empty or infinite input raises `ZeroDivisionError` from `ceil(m / 0)`.\n- `n < 0`: `islice(it, n)` raises the standard `ValueError` from `islice`.\n\nNeither case can hang, because the main loop always reads `n` items through `islice`. I didn't add tests for these cases, since their behaviour isn't specified."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

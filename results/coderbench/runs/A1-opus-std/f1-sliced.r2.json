@@ -1,0 +1,44 @@
+{
+ "arm": "A1-opus-std",
+ "task": "f1-sliced",
+ "kind": "feature",
+ "size": "small",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 51.0,
+ "coder_wall_s": 41.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "scratch_sliced_test.py"
+ ],
+ "out_of_scope": [
+  "scratch_sliced_test.py"
+ ],
+ "diff_lines": 75,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 12,
+    "api_ms": 36280,
+    "cost_usd": 0.18851360000000006,
+    "in_tokens": 16,
+    "out_tokens": 4241,
+    "cache_read": 93828,
+    "cache_write": 10608,
+    "tool_calls": 11,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 41.4,
+    "report_tail": "next` calls succeed, then the third raises `ValueError`), `-1` raising on the call itself, `n=0` with and without strict, and a `Sequence` whose slices raise in `__bool__`, in both normal and strict mode.\n- `python -m pytest tests/test_more.py -q` \u2192 `614 passed, 11318 subtests passed in 3.77s`\n- `python -m pytest more_itertools/more.py --doctest-modules -q` \u2192 `113 passed, 1 skipped in 0.31s`\n\nI couldn't meet \"delete the scratch file before you report\", as explained above. I didn't run the tests before making the change, so I can't say whether anything was failing beforehand. Nothing fails now."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

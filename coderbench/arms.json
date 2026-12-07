@@ -1,0 +1,8 @@
+{
+ "A1-opus-std":          {"model": "opus",   "style": "standard", "local": false},
+ "A2-sonnet-std":        {"model": "sonnet", "style": "standard", "local": false},
+ "A3-qwen4-high-std":    {"model": "qwen-local", "style": "standard", "local": true, "settings": "/media/earth/SSD2/llm-serving/jobs/qwen-local-high-131k.json"},
+ "A4-qwen4-high-tight":  {"model": "qwen-local", "style": "tight",    "local": true, "settings": "/media/earth/SSD2/llm-serving/jobs/qwen-local-high-131k.json"},
+ "A5-qwen4-low-tight":   {"model": "qwen-local", "style": "tight",    "local": true, "settings": "/media/earth/SSD2/llm-serving/jobs/qwen-local-low-131k.json"},
+ "A6-qwen27-tight":      {"model": "qwen-local", "style": "tight",    "local": true, "settings": "/media/earth/SSD2/llm-serving/jobs/qwen-local.json"}
+}

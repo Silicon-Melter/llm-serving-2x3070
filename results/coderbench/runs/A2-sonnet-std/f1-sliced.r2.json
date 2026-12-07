@@ -1,0 +1,44 @@
+{
+ "arm": "A2-sonnet-std",
+ "task": "f1-sliced",
+ "kind": "feature",
+ "size": "small",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 47.5,
+ "coder_wall_s": 37.7,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "scratch_sliced_test.py"
+ ],
+ "out_of_scope": [
+  "scratch_sliced_test.py"
+ ],
+ "diff_lines": 75,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 9,
+    "api_ms": 28099,
+    "cost_usd": 0.09240079999999999,
+    "in_tokens": 16,
+    "out_tokens": 4115,
+    "cache_read": 97268,
+    "cache_write": 10373,
+    "tool_calls": 8,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 37.7,
+    "report_tail": "\n`python -m pytest tests/test_more.py -q`:\n```\n614 passed, 11318 subtests passed in 3.62s\n```\n\n`python -m pytest more_itertools/more.py --doctest-modules -q`:\n```\n113 passed, 1 skipped in 0.31s\n```\n\n**Surprises**\n- `tests/test_more.py` also gave 614 passed before my change, while `sliced` still raised `NotImplementedError`. That suggests the file doesn't exercise `sliced`, so the evidence for the new behaviour is the doctests and my scratch cases.\n- My first attempt, one large shell command that included the edit, was rejected before running. I made the edit with the file editing tool instead."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

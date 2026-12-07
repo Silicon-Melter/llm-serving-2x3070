@@ -1,0 +1,115 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 243af8d..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1598,11 +1598,11 @@ def split_at(iterable, pred, maxsplit=-1, keep_separator=False):
+     for item in it:
+         if pred(item):
+             yield buf
++            if keep_separator:
++                yield [item]
+             if maxsplit == 1:
+                 yield list(it)
+                 return
+-            if keep_separator:
+-                yield [item]
+             buf = []
+             maxsplit -= 1
+         else:
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 7fe852b..a54ef50 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -1549,6 +1549,92 @@ class SlicedTests(TestCase):
+ 
+ 
+ 
++class SplitAtTests(TestCase):
++    """Tests for ``split_at()``"""
++
++    def test_max_split_keep_separator(self):
++        actual = list(
++            mi.split_at(
++                'abcde', lambda c: c == 'c', maxsplit=1, keep_separator=True
++            )
++        )
++        expected = [['a', 'b'], ['c'], ['d', 'e']]
++        self.assertEqual(actual, expected)
++
++    def test_max_split_greater_than_one_keep_separator(self):
++        actual = list(
++            mi.split_at(
++                'abcdcba', lambda c: c == 'b', maxsplit=2, keep_separator=True
++            )
++        )
++        expected = [['a'], ['b'], ['c', 'd', 'c'], ['b'], ['a']]
++        self.assertEqual(actual, expected)
++
++    def test_separators_in_remainder(self):
++        actual = list(
++            mi.split_at(
++                'abcbd', lambda c: c == 'b', maxsplit=1, keep_separator=True
++            )
++        )
++        expected = [['a'], ['b'], ['c', 'b', 'd']]
++        self.assertEqual(actual, expected)
++
++    def test_ends_with_sep_keep_separator(self):
++        actual = list(
++            mi.split_at(
++                'abc', lambda c: c == 'c', maxsplit=1, keep_separator=True
++            )
++        )
++        expected = [['a', 'b'], ['c'], []]
++        self.assertEqual(actual, expected)
++
++    def test_max_split_zero_keep_separator(self):
++        actual = list(
++            mi.split_at(
++                'abcde', lambda c: c == 'c', maxsplit=0, keep_separator=True
++            )
++        )
++        expected = [['a', 'b', 'c', 'd', 'e']]
++        self.assertEqual(actual, expected)
++
++    def test_max_split_without_separator(self):
++        for maxsplit, expected in [
++            (-1, [[0], [2], [4], [6], [8], []]),
++            (0, [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]]),
++            (1, [[0], [2, 3, 4, 5, 6, 7, 8, 9]]),
++            (2, [[0], [2], [4, 5, 6, 7, 8, 9]]),
++            (3, [[0], [2], [4], [6, 7, 8, 9]]),
++            (10, [[0], [2], [4], [6], [8], []]),
++        ]:
++            with self.subTest(maxsplit=maxsplit):
++                actual = list(
++                    mi.split_at(
++                        range(10),
++                        lambda n: n % 2 == 1,
++                        maxsplit=maxsplit,
++                        keep_separator=False,
++                    )
++                )
++                self.assertEqual(actual, expected)
++
++    def test_empty_collection(self):
++        for maxsplit in range(-1, 4):
++            for keep_separator in (False, True):
++                with self.subTest(
++                    maxsplit=maxsplit, keep_separator=keep_separator
++                ):
++                    actual = list(
++                        mi.split_at(
++                            [],
++                            lambda c: bool(c),
++                            maxsplit=maxsplit,
++                            keep_separator=keep_separator,
++                        )
++                    )
++                    expected = [[]]
++                    self.assertEqual(actual, expected)
++
++
+ class SplitBeforeTest(TestCase):
+     """Tests for ``split_before()``"""
+ 

@@ -1,0 +1,42 @@
+{
+ "arm": "A2-sonnet-std",
+ "task": "b1-divide",
+ "kind": "bugfix",
+ "size": "small",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 39.1,
+ "coder_wall_s": 29.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 36,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 20137,
+    "cost_usd": 0.07090389999999999,
+    "in_tokens": 10,
+    "out_tokens": 3316,
+    "cache_read": 53319,
+    "cache_write": 8098,
+    "tool_calls": 9,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 29.5,
+    "report_tail": "t |\n|---|---|\n| `python -m pytest tests/test_more.py -q -k \"Divide or Distribute\"` | `7 passed, 614 deselected in 0.17s` |\n| `python -m pytest tests/test_more.py -q` | `621 passed, 11318 subtests passed in 3.65s` |\n| `python -m pytest --doctest-modules more_itertools/more.py -q` | `113 passed, 1 skipped in 0.31s` |\n\nThere were no failures. Before the change, the full test file had 617 passes; the 4 extra are the new tests.\n\nMy first attempt applied the edits with an inline Python script, which needed approval and didn't run. I made the same changes with the Edit tool instead. I didn't use git."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

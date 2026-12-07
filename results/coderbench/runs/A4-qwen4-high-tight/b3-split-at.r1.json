@@ -1,0 +1,41 @@
+{
+ "arm": "A4-qwen4-high-tight",
+ "task": "b3-split-at",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 73.0,
+ "coder_wall_s": 63.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 7,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 62594,
+    "cost_usd": 0.082738,
+    "in_tokens": 7772,
+    "out_tokens": 1156,
+    "cache_read": 29956,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 63.3,
+    "report_tail": "ld buf` and before `if maxsplit == 1:`, so the separator is yielded on the final allowed split (`more_itertools/more.py:1603-1609`).\n2. Added one doctest after the existing `keep_separator=True` example and before the closing `\"\"\"`.\n\n**CHECK command run:**\n```\npython -m pytest --doctest-modules more_itertools/more.py -q -k split_at\n```\n\n**Last line of output:**\n```\n1 passed, 113 deselected in 0.05s\n```\n\nI also tried to run the six example assertions as a direct Python check, but that command needed approval and wasn't run \u2014 so those examples are verified only through the doctest, which passed."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

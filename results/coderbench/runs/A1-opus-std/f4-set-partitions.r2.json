@@ -1,0 +1,42 @@
+{
+ "arm": "A1-opus-std",
+ "task": "f4-set-partitions",
+ "kind": "feature",
+ "size": "large",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 77.9,
+ "coder_wall_s": 68.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 124,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 17,
+    "api_ms": 62676,
+    "cost_usd": 0.2883554,
+    "in_tokens": 30,
+    "out_tokens": 6476,
+    "cache_read": 211857,
+    "cache_write": 14543,
+    "tool_calls": 16,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 68.4,
+    "report_tail": "ld new lists for every result\", I copy every untouched block with `list(block)`. The `k == 1` case yields `[list(L)]` rather than the caller-level list itself. The `test_no_shared_lists` test checks this.\n- **`min_size=2` on `'abc'`.** The brief says this gives `[['a', 'b', 'c']]`. I read that as the single partition, so the full output of `list(...)` is `[[['a', 'b', 'c']]]`, which is what the test asserts.\n- **Order of checks.** An invalid `k` with empty input (for example `k=0`) raises `ValueError` rather than yielding nothing, because the `k < 1` check runs before `k > n`, as in your list."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

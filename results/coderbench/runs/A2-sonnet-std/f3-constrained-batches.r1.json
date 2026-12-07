@@ -1,0 +1,77 @@
+{
+ "arm": "A2-sonnet-std",
+ "task": "f3-constrained-batches",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 106.0,
+ "coder_wall_s": 73.6,
+ "lead_wall_s": 12.6,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 105,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 11,
+    "api_ms": 29665,
+    "cost_usd": 0.11430389999999999,
+    "in_tokens": 14,
+    "out_tokens": 4756,
+    "cache_read": 94639,
+    "cache_write": 14313,
+    "tool_calls": 10,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 43.6,
+    "report_tail": "first attempt, an inline script to make the edits and run the tests, was blocked because it needed approval. I made the same changes with the file editing tools and ran the two test commands separately. I didn't use git.\n\n**Behaviour to be aware of** (all follows your spec)\n- In strict mode, batches completed before an oversized item are yielded before the `ValueError` is raised. An oversized item can also raise before the batch still being built is yielded, so those items are never returned.\n- Invalid `max_size` or `max_count` only raises once the generator is consumed, not when it is called."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 19389,
+    "cost_usd": 0.0712591,
+    "in_tokens": 12,
+    "out_tokens": 2962,
+    "cache_read": 72831,
+    "cache_write": 8583,
+    "tool_calls": 9,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 30.0,
+    "report_tail": "........... [ 74%]\n................................................................ [ 82%]\n............................................ [ 88%]\n.......................................................................................... [100%]\n770 passed, 21192 subtests passed in 8.83s\n```\n\n**Uncertainty:** the strict-mode error for an oversized item still reads `'item size exceeds max_size'`. Your correction didn't mention it, so I left it. If the acceptance tests or upstream expect different wording there, it's a one-line change. I ran only the tests in this directory, not your acceptance test."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 11512,
+   "cost_usd": 0.08691360000000001,
+   "in_tokens": 4,
+   "out_tokens": 1197,
+   "cache_read": 13388,
+   "cache_write": 7535,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 12.6
+  }
+ ]
+}

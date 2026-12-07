@@ -1,0 +1,188 @@
+"""Unit tests for the coder benchmark harness (coderbench/): task building, scoring, the run loop and the report."""
+import json, sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "coderbench"))
+import make_tasks as mt
+import report
+import run
+
+LIB = '''def double(x):
+    """Return x times two."""
+    y = x * 2
+    return y
+
+
+def add(a, b):
+    return a + b
+'''
+TESTS = '''import unittest
+from lib import double, add
+
+
+class DoubleTests(unittest.TestCase):
+    def test_it(self):
+        self.assertEqual(double(3), 6)
+
+
+class AddTests(unittest.TestCase):
+    def test_it(self):
+        self.assertEqual(add(1, 2), 3)
+'''
+FEATURE = {"id": "f", "kind": "feature", "size": "small", "file": "lib.py", "func": "double",
+           "test_file": "tests/test_lib.py", "test_class": "DoubleTests", "statement": "implement double"}
+BUG = {"id": "b", "kind": "bugfix", "size": "small", "file": "lib.py", "func": "add",
+       "test_file": "tests/test_lib.py", "test_class": "AddTests", "bug": {"old": "a + b", "new": "a - b"},
+       "statement": "add is wrong"}
+
+
+@pytest.fixture
+def src(tmp_path):
+    s = tmp_path / "src"
+    (s / "tests").mkdir(parents=True)
+    (s / "lib.py").write_text(LIB)
+    (s / "tests" / "__init__.py").write_text("")
+    (s / "tests" / "test_lib.py").write_text(TESTS)
+    return s
+
+
+def test_stub_keeps_signature_and_docstring_only():
+    out = mt.stub_function(LIB, "double")
+    assert '"""Return x times two."""\n    raise NotImplementedError\n' in out
+    assert "y = x * 2" not in out
+    assert "def add(a, b):\n    return a + b" in out
+
+
+def test_inject_bug_needs_exactly_one_match():
+    assert "return a - b" in mt.inject_bug(LIB, "add", "a + b", "a - b")
+    with pytest.raises(ValueError):
+        mt.inject_bug(LIB, "add", "x * 2", "x * 3")      # that text is in another function
+
+
+def test_prepare_hides_the_test_class_and_commits_a_base(src, tmp_path):
+    wt = mt.prepare(FEATURE, src, tmp_path / "wt")
+    seen = (wt / "tests" / "test_lib.py").read_text()
+    assert "DoubleTests" not in seen and "AddTests" in seen
+    assert "raise NotImplementedError" in (wt / "lib.py").read_text()
+    assert run._git(wt, "status", "--porcelain") == ""
+    assert "DoubleTests" in (src / "tests" / "test_lib.py").read_text()      # the source checkout is untouched
+
+
+@pytest.mark.parametrize("task", [FEATURE, BUG])
+def test_score_fails_on_base_and_passes_on_reference(task, src, tmp_path):
+    wt = mt.prepare(task, src, tmp_path / "wt")
+    base = mt.score(task, src, wt)
+    assert base["hidden"] is False and base["passed"] is False
+    (wt / "lib.py").write_text(LIB)
+    assert mt.score(task, src, wt)["passed"] is True
+
+
+def test_score_fails_when_the_fix_breaks_another_function(src, tmp_path):
+    wt = mt.prepare(FEATURE, src, tmp_path / "wt")
+    (wt / "lib.py").write_text(LIB.replace("return a + b", "return 0"))
+    s = mt.score(FEATURE, src, wt)
+    assert s["hidden"] is True and s["full"] is False and s["passed"] is False
+
+
+def _fake(calls, fix_on):
+    """A stand-in for run.claude: the coder repairs lib.py on its `fix_on`-th call; the lead returns a fixed text."""
+    def call(prompt, cwd, model, tools, allowed, settings=None, log=None, timeout=0):
+        calls.append((model, prompt))
+        if model == "coder":
+            n = sum(1 for m, _ in calls if m == "coder")
+            (Path(cwd) / "lib.py").write_text(LIB if n >= fix_on else LIB.replace("y = x * 2", "y = x * 3"))
+            (Path(cwd) / "notes.txt").write_text("x")
+        return {"ok": True, "result": "CORRECTION-TEXT " * 20, "wall_s": 1.0, "turns": 1, "api_ms": 1000,
+                "out_tokens": 10, "cost_usd": 0.5, "tool_errors": 0, "outside_paths": []}
+    return call
+
+
+def _spec(out):
+    (out / "specs").mkdir(parents=True)
+    (out / "specs" / "f.standard.md").write_text("SPEC-TEXT")
+
+
+def test_run_one_passes_first_try_without_calling_the_lead(src, tmp_path):
+    out, calls = tmp_path / "out", []
+    _spec(out)
+    r = run.run_one("arm", {"model": "coder", "style": "standard"}, FEATURE, 1, src, out, tmp_path / "work", _fake(calls, 1))
+    assert (r["passed_first"], r["passed_final"], r["rounds"]) == (True, True, 0)
+    assert [m for m, _ in calls] == ["coder"]
+    assert r["out_of_scope"] == ["notes.txt"] and r["files_changed"] == ["lib.py", "notes.txt"]
+
+
+def test_run_one_uses_a_correction_then_passes(src, tmp_path):
+    out, calls = tmp_path / "out", []
+    _spec(out)
+    r = run.run_one("arm", {"model": "coder", "style": "standard"}, FEATURE, 1, src, out, tmp_path / "work", _fake(calls, 2))
+    assert (r["passed_first"], r["passed_final"], r["rounds"]) == (False, True, 1)
+    assert [m for m, _ in calls] == ["coder", run.LEAD_MODEL, "coder"]
+    assert "y = x * 3" in calls[1][1] and "SPEC-TEXT" in calls[1][1]          # the lead sees the diff and the spec
+    assert "CORRECTION-TEXT" in calls[2][1] and calls[2][1].startswith("SPEC-TEXT")
+
+
+def test_run_one_stops_after_max_rounds(src, tmp_path):
+    out, calls = tmp_path / "out", []
+    _spec(out)
+    r = run.run_one("arm", {"model": "coder", "style": "standard"}, FEATURE, 1, src, out, tmp_path / "work", _fake(calls, 99))
+    assert (r["passed_final"], r["rounds"]) == (False, run.MAX_ROUNDS)
+    assert sum(1 for m, _ in calls if m == "coder") == run.MAX_ROUNDS + 1
+
+
+def test_finished_run_is_not_repeated(src, tmp_path):
+    out, calls = tmp_path / "out", []
+    _spec(out)
+    args = ("arm", {"model": "coder", "style": "standard"}, FEATURE, 1, src, out, tmp_path / "work")
+    first = run.run_one(*args, _fake(calls, 1))
+    n = len(calls)
+    assert run.run_one(*args, _fake(calls, 1)) == first and len(calls) == n
+    run.run_one("arm", {"model": "coder", "style": "standard"}, FEATURE, 2, src, out, tmp_path / "work", _fake(calls, 1))
+    assert len(calls) == n + 1                                                # another repeat does run
+
+
+def test_parse_stream_counts_tools_errors_and_outside_reads(tmp_path):
+    ev = [{"type": "assistant", "message": {"content": [
+              {"type": "tool_use", "name": "Read", "input": {"file_path": str(tmp_path / "a.py")}},
+              {"type": "tool_use", "name": "Read", "input": {"file_path": "/etc/hostname"}}]}},
+          {"type": "user", "message": {"content": [{"type": "tool_result", "is_error": True, "content": "no"}]}},
+          {"type": "system", "message": "plain text, not a message object"}, ["not", "an", "event"],
+          {"type": "result", "is_error": False, "result": "done", "num_turns": 3, "duration_api_ms": 2000,
+           "usage": {"input_tokens": 5, "output_tokens": 7}}]
+    r = run.parse_stream("noise\n" + "\n".join(json.dumps(e) for e in ev), tmp_path)
+    assert (r["ok"], r["result"], r["turns"], r["out_tokens"]) == (True, "done", 3, 7)
+    assert (r["tool_calls"], r["tool_errors"], r["outside_paths"]) == (2, 1, ["/etc/hostname"])
+    assert run.parse_stream("", tmp_path)["ok"] is False                      # no result event = failed session
+
+
+def test_wilson_interval_known_values():
+    lo, hi = report.wilson(8, 16)
+    assert lo == pytest.approx(0.2800, abs=1e-3) and hi == pytest.approx(0.7200, abs=1e-3)
+    lo, hi = report.wilson(16, 16)
+    assert lo == pytest.approx(0.8064, abs=1e-3) and hi == 1.0
+    assert report.wilson(0, 0) == (0.0, 1.0)
+
+
+def test_summarise_counts_and_speed():
+    mk = lambda first, final, wall: {"passed_first": first, "passed_final": final, "rounds": 0 if first else 1,
+                                     "total_wall_s": wall, "out_of_scope": [], "corrections": [{"cost_usd": 0.25}] * (not first),
+                                     "attempts": [{"coder": {"out_tokens": 300, "api_ms": 10000, "tool_errors": 1}}]}
+    s = report.summarise([mk(True, True, 10), mk(False, True, 30), mk(False, False, 50)])
+    assert (s["n"], s["first"], s["final"], s["rounds"]) == (3, 1, 2, 2)
+    assert (s["median_wall_s"], s["max_wall_s"], s["coder_tok_s"], s["tool_errors"]) == (30, 50, 30.0, 3)
+    assert s["lead_cost_usd"] == 0.5
+
+
+def test_score_survives_an_implementation_that_eats_memory(src, tmp_path, monkeypatch):
+    import shutil
+    if not shutil.which("systemd-run"):
+        pytest.skip("no systemd-run on this machine: the memory cap is a no-op here")
+    monkeypatch.setenv("CODERBENCH_MEM", "200M")
+    wt = mt.prepare(FEATURE, src, tmp_path / "wt")
+    (wt / "lib.py").write_text(LIB.replace("y = x * 2", "y = [bytearray(10 ** 7) for _ in iter(int, 1)]"))
+    s = mt.score(FEATURE, src, wt, timeout=120)
+    assert s["hidden"] is False and s["passed"] is False
+    monkeypatch.setenv("CODERBENCH_MEM", "2G")
+    (wt / "lib.py").write_text(LIB)
+    assert mt.score(FEATURE, src, wt)["passed"] is True                       # the cap does not break a normal run

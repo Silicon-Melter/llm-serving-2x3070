@@ -1,0 +1,42 @@
+{
+ "arm": "A2-sonnet-std",
+ "task": "f3-constrained-batches",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 53.0,
+ "coder_wall_s": 43.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 98,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 29296,
+    "cost_usd": 0.11551299999999999,
+    "in_tokens": 12,
+    "out_tokens": 4867,
+    "cache_read": 79070,
+    "cache_write": 14728,
+    "tool_calls": 9,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 43.3,
+    "report_tail": "```\n770 passed, 21188 subtests passed in 8.81s\n```\n\nMy first attempt to make both edits with one shell script was blocked because it needed approval, so none of it ran. I made the changes with the file editing tool instead. I did not use git.\n\n**Behaviour to be aware of**\n- With `strict=True`, an oversized item raises as soon as it is read. The batch being built at that point is never yielded, although earlier batches already have been. This follows your order of steps.\n- As you expected, invalid `max_size` or `max_count` values only raise once the generator is first consumed, not at the call."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

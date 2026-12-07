@@ -1,0 +1,42 @@
+{
+ "arm": "A2-sonnet-std",
+ "task": "b4-interleave-evenly",
+ "kind": "bugfix",
+ "size": "large",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 34.3,
+ "coder_wall_s": 24.8,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 44,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 8,
+    "api_ms": 19755,
+    "cost_usd": 0.07983549999999999,
+    "in_tokens": 10,
+    "out_tokens": 2972,
+    "cache_read": 55355,
+    "cache_write": 11140,
+    "tool_calls": 7,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 24.8,
+    "report_tail": "e `InterleaveRandomlyTests`.\n\n**Line changed in `more_itertools/more.py`**\n```python\n# before\n    errors = [delta_primary // 2] * len(deltas_secondary)\n# after\n    errors = [delta_primary // dims] * len(deltas_secondary)\n```\n\n**New test methods**\n- `test_three_iterables`: the bug-report case, which expects `[1, 2, 'a', 'x', 3, 4, 5, 'b', 'y', 6, 7]`\n- `test_two_iterables`\n- `test_lengths`\n- `test_unknown_lengths`\n- `test_mismatched_lengths`\n- `test_empty`\n\n**Test run**\n- Command: `python -m pytest tests/test_more.py -q`\n- Result: `615 passed, 11318 subtests passed in 3.74s`\n\nI did not use git."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

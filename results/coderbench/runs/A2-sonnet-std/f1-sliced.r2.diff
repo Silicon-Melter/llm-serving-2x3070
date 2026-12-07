@@ -1,0 +1,92 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 721c4e7..2adab97 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1549,7 +1549,21 @@ def sliced(seq, n, strict=False):
+     For non-sliceable iterables, see :func:`chunked`.
+ 
+     """
+-    raise NotImplementedError
++    if n < 0:
++        raise ValueError('n must be at least 0')
++
++    iterator = takewhile(len, (seq[i : i + n] for i in count(0, n)))
++    if strict:
++
++        def ret():
++            for _slice in iterator:
++                if len(_slice) != n:
++                    raise ValueError('seq is not divisible by n.')
++                yield _slice
++
++        return ret()
++
++    return iterator
+ 
+ 
+ def split_at(iterable, pred, maxsplit=-1, keep_separator=False):
+diff --git a/scratch_sliced_test.py b/scratch_sliced_test.py
+new file mode 100644
+index 0000000..dcbb9c0
+--- /dev/null
++++ b/scratch_sliced_test.py
+@@ -0,0 +1,59 @@
++from collections.abc import Sequence
++
++import pytest
++
++from more_itertools import sliced
++
++
++def test_basic():
++    assert list(sliced((1, 2, 3, 4, 5, 6), 3)) == [(1, 2, 3), (4, 5, 6)]
++    assert list(sliced((1, 2, 3, 4, 5, 6, 7, 8), 3)) == [
++        (1, 2, 3),
++        (4, 5, 6),
++        (7, 8),
++    ]
++    assert list(sliced('abcde', 2)) == ['ab', 'cd', 'e']
++    assert list(sliced([], 3)) == []
++    assert list(sliced((1, 2, 3, 4, 5, 6), 3, strict=True)) == [
++        (1, 2, 3),
++        (4, 5, 6),
++    ]
++    assert list(sliced('abc', 0)) == []
++    assert list(sliced('abc', 0, strict=True)) == []
++
++
++def test_strict_and_negative():
++    it = sliced((1, 2, 3, 4, 5, 6, 7, 8), 3, strict=True)
++    assert next(it) == (1, 2, 3)
++    assert next(it) == (4, 5, 6)
++    with pytest.raises(ValueError):
++        next(it)
++    for strict in (False, True):
++        with pytest.raises(ValueError, match='n must be at least 0'):
++            sliced('abc', -1, strict=strict)
++
++
++class A:
++    def __init__(self, d):
++        self.d = d
++
++    def __len__(self):
++        return len(self.d)
++
++    def __bool__(self):
++        raise ValueError('ambiguous')
++
++
++class S(Sequence):
++    def __len__(self):
++        return 5
++
++    def __getitem__(self, s):
++        return A(list(range(5))[s])
++
++
++def test_numpy_like():
++    for strict, n in ((False, 2), (True, 5)):
++        out = list(sliced(S(), n, strict=strict))
++        assert all(type(x) is A for x in out)
++        assert sum((x.d for x in out), []) == [0, 1, 2, 3, 4]

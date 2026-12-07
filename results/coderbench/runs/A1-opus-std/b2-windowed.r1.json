@@ -1,0 +1,42 @@
+{
+ "arm": "A1-opus-std",
+ "task": "b2-windowed",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 50.8,
+ "coder_wall_s": 41.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 64,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 8,
+    "api_ms": 26545,
+    "cost_usd": 0.1473552,
+    "in_tokens": 10,
+    "out_tokens": 3401,
+    "cache_read": 49836,
+    "cache_write": 8666,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 41.2,
+    "report_tail": "`test_step_equal_to_n`: `[1..5], 2, step=2` \u2192 `[(1, 2), (3, 4), (5, None)]`\n- `test_step_one`\n- `test_step_less_than_n`: the docstring example with `'!'`\n- `test_window_larger_than_input`\n- `test_empty_input`\n- `test_invalid_n`: `ValueError` for `n=0`\n- `test_invalid_step`: `ValueError` for `step=0`\n\n## Test commands\n- `python -m pytest tests/test_more.py -q -k \"Windowed\"` \u2192 `16 passed, 609 deselected, 4 subtests passed in 0.16s`\n- `python -m pytest tests/test_more.py -q` \u2192 `625 passed, 11305 subtests passed in 3.63s`\n- `python -m pytest tests -q` \u2192 `770 passed, 21181 subtests passed in 8.96s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

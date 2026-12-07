@@ -1,0 +1,42 @@
+{
+ "arm": "A1-opus-std",
+ "task": "b4-interleave-evenly",
+ "kind": "bugfix",
+ "size": "large",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 37.2,
+ "coder_wall_s": 27.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 36,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 8,
+    "api_ms": 21976,
+    "cost_usd": 0.1365952,
+    "in_tokens": 12,
+    "out_tokens": 2647,
+    "cache_read": 62876,
+    "cache_write": 8879,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 27.5,
+    "report_tail": "tring, using `lengths=`.\n- `test_unknown_lengths`: an input without a length and no `lengths=` raises `ValueError`.\n- `test_mismatched_lengths`: two iterables with `lengths=[3]` raises `ValueError`.\n- `test_empty`: `list(interleave_evenly([]))` equals `[]`.\n\n**Test command**\n```\npython -m pytest tests/test_more.py -q\n```\nFinal line: `615 passed, 11318 subtests passed in 3.73s`. Nothing failed. The 615 includes the module doctests run through `load_tests`, so the existing docstring examples still pass unchanged. Running only the new class (`-k InterleaveEvenly`) gave `6 passed, 609 deselected`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

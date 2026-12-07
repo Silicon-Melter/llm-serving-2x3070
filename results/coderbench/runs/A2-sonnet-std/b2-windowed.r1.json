@@ -1,0 +1,42 @@
+{
+ "arm": "A2-sonnet-std",
+ "task": "b2-windowed",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 49.1,
+ "coder_wall_s": 39.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 60,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 11,
+    "api_ms": 25291,
+    "cost_usd": 0.1180637,
+    "in_tokens": 14,
+    "out_tokens": 4047,
+    "cache_read": 107857,
+    "cache_write": 16695,
+    "tool_calls": 10,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 39.5,
+    "report_tail": "lengths 5 to 8)\n- `test_step_greater_than_n_fillvalue`\n- `test_window_larger_than_iterable`\n- `test_empty`\n- `test_invalid_arguments` (`n=0` and `step=0`)\n\n**Test results**\n\n| Command | Summary line |\n|---|---|\n| `python -m pytest tests/test_more.py -q -k \"Windowed\"` | `12 passed, 609 deselected, 12 subtests passed in 0.16s` |\n| `python -m pytest tests/test_more.py -q` | `621 passed, 11313 subtests passed in 3.61s` |\n| `python -m pytest tests -q` | `766 passed, 21189 subtests passed in 8.80s` |\n\nThe `-k \"Windowed\"` count of 12 includes the 4 existing `WindowedCompleteTests`. I did not use git."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

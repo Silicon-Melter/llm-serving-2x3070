@@ -1,0 +1,42 @@
+{
+ "arm": "A4-qwen4-high-tight",
+ "task": "b4-interleave-evenly",
+ "kind": "bugfix",
+ "size": "large",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 154.5,
+ "coder_wall_s": 144.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 41,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 9,
+    "api_ms": 144038,
+    "cost_usd": 0.182855,
+    "in_tokens": 11739,
+    "out_tokens": 3760,
+    "cache_read": 60320,
+    "cache_write": 0,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 144.9,
+    "report_tail": " each side. Seven tests, one per EXAMPLE: the 3-iterable bug case, all-distinct lengths, the 2-iterable case (unchanged behavior), equal lengths, empty input, mismatched `lengths` (`ValueError`), and an iterable without `__len__` (`ValueError`, with `list(...)` inside `assertRaises` since the function is a generator). Uses only `mi` and `TestCase`; no existing tests modified.\n\n**CHECK**\n\n```\npython -m pytest tests/test_more.py -q -k InterleaveEvenly\n```\nLast line: `7 passed, 609 deselected in 0.16s`\n\nAll seven expected values matched the EXAMPLES exactly, so no expected value needed adjusting."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,42 @@
+{
+ "arm": "A1-opus-std",
+ "task": "f3-constrained-batches",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 81.5,
+ "coder_wall_s": 71.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 102,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 16,
+    "api_ms": 56782,
+    "cost_usd": 0.3500884,
+    "in_tokens": 26,
+    "out_tokens": 6329,
+    "cache_read": 227702,
+    "cache_write": 22233,
+    "tool_calls": 15,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 71.9,
+    "report_tail": "n -m unittest tests.test_more`, which would run the doctests through `load_tests`, but it needed permission and I didn't run it. The `--doctest-modules` run covers the same docstrings.\n\n## Behaviour I was unsure about\n- With `strict=False`, items after an oversized item start a new batch, as the brief says. If an oversized item comes right after a non-empty batch, that batch is yielded first, so the oversized item always ends up alone.\n- `get_len` is called on every item, including when it's about to raise. A negative or zero `get_len` result isn't checked; it just goes into the running total."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

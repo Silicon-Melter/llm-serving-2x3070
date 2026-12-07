@@ -1,0 +1,42 @@
+{
+ "arm": "A2-sonnet-std",
+ "task": "b2-windowed",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 49.3,
+ "coder_wall_s": 39.7,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 62,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 25764,
+    "cost_usd": 0.09670709999999999,
+    "in_tokens": 12,
+    "out_tokens": 4133,
+    "cache_read": 72531,
+    "cache_write": 12025,
+    "tool_calls": 9,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 39.7,
+    "report_tail": "n_fillvalue`\n- `test_window_larger_than_iterable`\n- `test_empty`\n- `test_invalid_arguments` (`n=0` and `step=0`)\n\n**Test runs**\n\n| Command | Result |\n|---|---|\n| `python -m pytest tests/test_more.py -q -k \"Windowed\"` | `12 passed, 609 deselected, 12 subtests passed in 0.16s` |\n| `python -m pytest tests/test_more.py -q` | `621 passed, 11313 subtests passed in 3.64s` |\n| `python -m pytest tests -q` | `766 passed, 21189 subtests passed in 8.78s` |\n\nMy first attempt, one script that made both edits and ran the tests, was blocked pending approval, so I used the edit tools instead. I didn't use git."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

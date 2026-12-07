@@ -1,0 +1,41 @@
+{
+ "arm": "A4-qwen4-high-tight",
+ "task": "b2-windowed",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 343.2,
+ "coder_wall_s": 333.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 10,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 8,
+    "api_ms": 332746,
+    "cost_usd": 0.31697749999999997,
+    "in_tokens": 11770,
+    "out_tokens": 8854,
+    "cache_read": 73555,
+    "cache_write": 0,
+    "tool_calls": 7,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 333.5,
+    "report_tail": "/more.py -q -k windowed\n```\nLast line of output:\n```\n2 passed, 112 deselected in 0.05s\n```\n\nI also tried to run the five EXAMPLES directly as a separate confirmation, but that call needed approval and was declined, so those four non-doctest examples (the `step > n` edge case, `step < n`, the default case, and the `step=0` error) are unverified by execution. Reasoning about them: when `step <= n`, `min` picks `step - 1`, so those paths are bit-for-bit unchanged from before; when `step > n`, the yield condition becomes `m*step <= remaining + n - 1`, which is exactly \"has at least one real item.\""
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

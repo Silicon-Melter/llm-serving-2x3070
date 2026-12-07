@@ -1,0 +1,42 @@
+{
+ "arm": "A1-opus-std",
+ "task": "b4-interleave-evenly",
+ "kind": "bugfix",
+ "size": "large",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 43.4,
+ "coder_wall_s": 33.8,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 44,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 11,
+    "api_ms": 27735,
+    "cost_usd": 0.16285280000000002,
+    "in_tokens": 16,
+    "out_tokens": 3195,
+    "cache_read": 94604,
+    "cache_write": 9996,
+    "tool_calls": 10,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 33.8,
+    "report_tail": "5 passed, 11318 subtests passed in 3.70s`\n- The brief says this command also runs the doctests through `load_tests`, but pytest ignores that unittest hook, so the doctests weren't part of that run. I tried running them with `python -m unittest tests.test_more`, but that command wasn't approved, so I ran them directly instead.\n- `python -m pytest --doctest-modules more_itertools/more.py -q` \u2192 `113 passed, 1 skipped in 0.31s`. This run includes the `interleave_evenly` docstring examples, including `[1, 6, 4, 2, 7, 3, 8, 5]`. The skip is a different doctest in the module.\n\nThere were no failures."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

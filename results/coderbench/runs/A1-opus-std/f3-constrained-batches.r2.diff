@@ -1,0 +1,135 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 00b1ef9..a000a56 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4964,7 +4964,33 @@ def constrained_batches(
+     If *strict* is ``True``, raise ``ValueError`` if any single item is bigger
+     than *max_size*. Otherwise, allow single items to exceed *max_size*.
+     """
+-    raise NotImplementedError
++    if max_size <= 0:
++        raise ValueError('maximum size must be greater than zero')
++    if (max_count is not None) and (max_count <= 0):
++        raise ValueError('maximum count must be greater than zero')
++
++    batch = []
++    batch_size = 0
++    batch_count = 0
++    for item in iterable:
++        item_len = get_len(item)
++        if strict and item_len > max_size:
++            raise ValueError('item size exceeds maximum size')
++
++        reached_count = batch_count == max_count
++        reached_size = item_len + batch_size > max_size
++        if batch_count and (reached_size or reached_count):
++            yield tuple(batch)
++            batch.clear()
++            batch_size = 0
++            batch_count = 0
++
++        batch.append(item)
++        batch_size += item_len
++        batch_count += 1
++
++    if batch:
++        yield tuple(batch)
+ 
+ 
+ def gray_product(*iterables, repeat=1):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index e3c1aa2..a9b2f35 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -7326,3 +7326,91 @@ class TestRandomOrderedRange(TestCase):
+         # Without mitigation the LCG doesn't produce many distinct permutations
+         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
+         self.assertEqual(len(perms), factorial(6))
++
++
++class ConstrainedBatchesTests(TestCase):
++    def test_basic(self):
++        iterable = [b'12345', b'123', b'12345678', b'1', b'1', b'12', b'1']
++        actual = list(mi.constrained_batches(iterable, 10))
++        expected = [
++            (b'12345', b'123'),
++            (b'12345678', b'1', b'1'),
++            (b'12', b'1'),
++        ]
++        self.assertEqual(actual, expected)
++
++    def test_max_count(self):
++        iterable = [b'12345', b'123', b'12345678', b'1', b'1', b'12', b'1']
++        actual = list(mi.constrained_batches(iterable, 10, max_count=2))
++        expected = [
++            (b'12345', b'123'),
++            (b'12345678', b'1'),
++            (b'1', b'12'),
++            (b'1',),
++        ]
++        self.assertEqual(actual, expected)
++
++    def test_empty(self):
++        self.assertEqual(list(mi.constrained_batches([], 10)), [])
++
++    def test_exact_fill(self):
++        iterable = ['abc', 'de', 'fghij', 'k']
++        actual = list(mi.constrained_batches(iterable, 5))
++        expected = [('abc', 'de'), ('fghij',), ('k',)]
++        self.assertEqual(actual, expected)
++
++    def test_get_len(self):
++        iterable = [1, 2, 3, 4, 5, 1]
++        actual = list(
++            mi.constrained_batches(iterable, 6, get_len=lambda x: x)
++        )
++        expected = [(1, 2, 3), (4,), (5, 1)]
++        self.assertEqual(actual, expected)
++
++    def test_strict_oversized(self):
++        iterable = ['ab', 'abcdef', 'a']
++        with self.assertRaises(ValueError):
++            list(mi.constrained_batches(iterable, 5))
++        with self.assertRaises(ValueError):
++            list(mi.constrained_batches(iterable, 5, strict=True))
++
++    def test_not_strict_oversized(self):
++        iterable = ['ab', 'abcdef', 'a', 'b']
++        actual = list(mi.constrained_batches(iterable, 5, strict=False))
++        expected = [('ab',), ('abcdef',), ('a', 'b')]
++        self.assertEqual(actual, expected)
++
++    def test_invalid_max_size(self):
++        for max_size in (0, -1):
++            with self.subTest(max_size=max_size):
++                with self.assertRaises(ValueError):
++                    list(mi.constrained_batches(['a'], max_size))
++
++    def test_invalid_max_count(self):
++        for max_count in (0, -1):
++            with self.subTest(max_count=max_count):
++                with self.assertRaises(ValueError):
++                    list(
++                        mi.constrained_batches(['a'], 10, max_count=max_count)
++                    )
++
++    def test_max_count_one(self):
++        iterable = ['a', 'b', 'c']
++        actual = list(mi.constrained_batches(iterable, 10, max_count=1))
++        self.assertEqual(actual, [('a',), ('b',), ('c',)])
++
++    def test_iterator_input(self):
++        iterable = iter(['ab', 'cd', 'ef', 'g'])
++        actual = list(mi.constrained_batches(iterable, 4))
++        self.assertEqual(actual, [('ab', 'cd'), ('ef', 'g')])
++
++    def test_lazy(self):
++        it = iter(['ab', 'cd', 'ef', 'g'])
++        batches = mi.constrained_batches(it, 4)
++        self.assertEqual(next(batches), ('ab', 'cd'))
++        # Only the item that closed the first batch has been consumed
++        self.assertEqual(next(it), 'g')
++
++    def test_batches_are_tuples(self):
++        for batch in mi.constrained_batches(['a', 'bb', 'ccc'], 3):
++            self.assertIsInstance(batch, tuple)

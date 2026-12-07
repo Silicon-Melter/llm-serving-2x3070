@@ -1,0 +1,41 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 00b1ef9..a2a4f09 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4964,7 +4964,35 @@ def constrained_batches(
+     If *strict* is ``True``, raise ``ValueError`` if any single item is bigger
+     than *max_size*. Otherwise, allow single items to exceed *max_size*.
+     """
+-    raise NotImplementedError
++    if max_size <= 0:
++        raise ValueError('maximum size must be greater than zero')
++    if max_count is not None and max_count <= 0:
++        raise ValueError('maximum count must be greater than zero')
++
++    batch = []
++    batch_size = 0
++    batch_count = 0
++
++    for item in iterable:
++        item_len = get_len(item)
++        if strict and item_len > max_size:
++            raise ValueError('item size exceeds maximum size')
++
++        reached_count = max_count is not None and batch_count == max_count
++        reached_size = batch_size + item_len > max_size
++
++        if batch_count > 0 and (reached_count or reached_size):
++            yield tuple(batch)
++            batch = []
++            batch_size = 0
++            batch_count = 0
++
++        batch.append(item)
++        batch_size += item_len
++        batch_count += 1
++
++    if batch:
++        yield tuple(batch)
+ 
+ 
+ def gray_product(*iterables, repeat=1):

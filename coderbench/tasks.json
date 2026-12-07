@@ -1,0 +1,98 @@
+[
+ {
+  "id": "f1-sliced",
+  "kind": "feature",
+  "size": "small",
+  "file": "more_itertools/more.py",
+  "func": "sliced",
+  "test_file": "tests/test_more.py",
+  "test_class": "SlicedTests",
+  "statement": "`sliced` in `more_itertools/more.py` is not implemented yet: its body only raises NotImplementedError. Implement it so that it behaves exactly as its docstring describes, including the error cases and edge cases the docstring mentions."
+ },
+ {
+  "id": "f2-chunked-even",
+  "kind": "feature",
+  "size": "medium",
+  "file": "more_itertools/more.py",
+  "func": "chunked_even",
+  "test_file": "tests/test_more.py",
+  "test_class": "ChunkedEvenTests",
+  "statement": "`chunked_even` in `more_itertools/more.py` is not implemented yet: its body only raises NotImplementedError. Implement it so that it behaves exactly as its docstring describes, including the error cases and edge cases the docstring mentions."
+ },
+ {
+  "id": "f3-constrained-batches",
+  "kind": "feature",
+  "size": "medium",
+  "file": "more_itertools/more.py",
+  "func": "constrained_batches",
+  "test_file": "tests/test_more.py",
+  "test_class": "ConstrainedBatchesTests",
+  "statement": "`constrained_batches` in `more_itertools/more.py` is not implemented yet: its body only raises NotImplementedError. Implement it so that it behaves exactly as its docstring describes, including the error cases and edge cases the docstring mentions."
+ },
+ {
+  "id": "f4-set-partitions",
+  "kind": "feature",
+  "size": "large",
+  "file": "more_itertools/more.py",
+  "func": "set_partitions",
+  "test_file": "tests/test_more.py",
+  "test_class": "SetPartitionsTests",
+  "statement": "`set_partitions` in `more_itertools/more.py` is not implemented yet: its body only raises NotImplementedError. Implement it so that it behaves exactly as its docstring describes, including the error cases and edge cases the docstring mentions."
+ },
+ {
+  "id": "b1-divide",
+  "kind": "bugfix",
+  "size": "small",
+  "file": "more_itertools/more.py",
+  "func": "divide",
+  "test_file": "tests/test_more.py",
+  "test_class": "DivideTest",
+  "bug": {
+   "old": "if i <= r else q",
+   "new": "if i < r else q"
+  },
+  "statement": "Bug report: `more_itertools.divide` loses items. `[list(p) for p in divide(3, [1, 2, 3, 4, 5, 6, 7])]` returns `[[1, 2], [3, 4], [5, 6]]`; the 7 is gone. Expected `[[1, 2, 3], [4, 5], [6, 7]]`. Find and fix the cause in `more_itertools/more.py`."
+ },
+ {
+  "id": "b2-windowed",
+  "kind": "bugfix",
+  "size": "medium",
+  "file": "more_itertools/more.py",
+  "func": "windowed",
+  "test_file": "tests/test_more.py",
+  "test_class": "WindowedTests",
+  "bug": {
+   "old": "(n - 1 if step >= n else step - 1)",
+   "new": "(step - 1)"
+  },
+  "statement": "Bug report: `more_itertools.windowed` yields a bogus last window when `step` is larger than the window size. `list(windowed([1, 2, 3, 4, 5, 6], 2, step=3))` returns `[(1, 2), (4, 5), (None, None)]`; expected `[(1, 2), (4, 5)]`. Find and fix the cause in `more_itertools/more.py`."
+ },
+ {
+  "id": "b3-split-at",
+  "kind": "bugfix",
+  "size": "medium",
+  "file": "more_itertools/more.py",
+  "func": "split_at",
+  "test_file": "tests/test_more.py",
+  "test_class": "SplitAtTests",
+  "bug": {
+   "old": "            yield buf\n            if keep_separator:\n                yield [item]\n            if maxsplit == 1:\n                yield list(it)\n                return\n",
+   "new": "            yield buf\n            if maxsplit == 1:\n                yield list(it)\n                return\n            if keep_separator:\n                yield [item]\n"
+  },
+  "statement": "Bug report: `more_itertools.split_at` drops a separator when `maxsplit` and `keep_separator=True` are used together. `list(split_at('abcde', lambda x: x == 'c', maxsplit=1, keep_separator=True))` returns `[['a', 'b'], ['d', 'e']]`; expected `[['a', 'b'], ['c'], ['d', 'e']]`. Find and fix the cause in `more_itertools/more.py`."
+ },
+ {
+  "id": "b4-interleave-evenly",
+  "kind": "bugfix",
+  "size": "large",
+  "file": "more_itertools/more.py",
+  "func": "interleave_evenly",
+  "test_file": "tests/test_more.py",
+  "test_class": "InterleaveEvenlyTests",
+  "bug": {
+   "old": "[delta_primary // dims]",
+   "new": "[delta_primary // 2]"
+  },
+  "statement": "Bug report: `more_itertools.interleave_evenly` spaces the shorter iterables unevenly when three or more iterables are given. `list(interleave_evenly([[1, 2, 3, 4, 5, 6, 7], ['a', 'b'], ['x', 'y']]))` returns `[1, 2, 'a', 'x', 3, 4, 5, 6, 'b', 'y', 7]`; expected `[1, 2, 'a', 'x', 3, 4, 5, 'b', 'y', 6, 7]`. With two iterables the output is correct. Find and fix the cause in `more_itertools/more.py`."
+ }
+]

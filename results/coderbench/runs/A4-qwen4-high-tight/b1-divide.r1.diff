@@ -1,0 +1,13 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 45a884d..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2115,7 +2115,7 @@ def divide(n, iterable):
+     stop = 0
+     for i in range(1, n + 1):
+         start = stop
+-        stop += q + 1 if i < r else q
++        stop += q + 1 if i <= r else q
+         ret.append(iter(seq[start:stop]))
+ 
+     return ret

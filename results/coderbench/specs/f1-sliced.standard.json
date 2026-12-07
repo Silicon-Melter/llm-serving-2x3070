@@ -1,0 +1,14 @@
+{
+ "ok": true,
+ "turns": 7,
+ "api_ms": 35297,
+ "cost_usd": 0.1534086,
+ "in_tokens": 10,
+ "out_tokens": 3763,
+ "cache_read": 36983,
+ "cache_write": 8839,
+ "tool_calls": 6,
+ "tool_errors": 0,
+ "outside_paths": [],
+ "wall_s": 36.4
+}

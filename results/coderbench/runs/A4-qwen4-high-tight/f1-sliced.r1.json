@@ -1,0 +1,43 @@
+{
+ "arm": "A4-qwen4-high-tight",
+ "task": "f1-sliced",
+ "kind": "feature",
+ "size": "small",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 360.0,
+ "coder_wall_s": 350.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 19,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 12,
+    "api_ms": 349216,
+    "cost_usd": 0.34118350000000003,
+    "in_tokens": 11104,
+    "out_tokens": 8994,
+    "cache_read": 121627,
+    "cache_write": 0,
+    "tool_calls": 11,
+    "tool_errors": 4,
+    "outside_paths": [
+     "/tmp/verify_sliced_test.py"
+    ],
+    "wall_s": 350.3,
+    "report_tail": "om the repo: **14 passed**, covering all spec EXAMPLEs plus laziness (result is an iterator, not a list), type preservation for tuple/str/range, strict mode raising on the third `next` with the exact message and *not* at call time, strict on an exactly-divisible seq and on an empty seq, and negative `n` raising at call time.\n\nNote that `sliced` raises on negative `n` unconditionally, whereas `chunked` guards with `if n is not None and n < 0` \u2014 the `None` case exists only because `chunked` accepts `n=None`. `sliced` has no `None` in its contract, so I followed the spec and used a plain `n < 0`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

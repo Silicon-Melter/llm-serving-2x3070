@@ -1,0 +1,81 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 4598237..bf746d4 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1070,8 +1070,10 @@ def windowed(seq, n, fillvalue=None, step=1):
+     yield tuple(window)
+ 
+     # Create the filler for the next windows. The padding ensures
+-    # we have just enough elements to fill the last window.
+-    padding = (fillvalue,) * (step - 1)
++    # we have just enough elements to fill the last window. It never
++    # needs more than n - 1 fill values; more would yield a window
++    # made only of fill values when step > n.
++    padding = (fillvalue,) * min(step - 1, n - 1)
+     filler = map(window.append, chain(iterator, padding))
+ 
+     # Generate the rest of the windows
+diff --git a/tests/test_more.py b/tests/test_more.py
+index c2ea24f..d4cf566 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -5017,6 +5017,59 @@ class CallbackIterTests(TestCase):
+                 it.result
+ 
+ 
++class WindowedTests(TestCase):
++    """Tests for ``windowed()``"""
++
++    def test_step_greater_than_n_no_filler_window(self):
++        actual = list(mi.windowed([1, 2, 3, 4, 5, 6], 2, step=3))
++        self.assertEqual(actual, [(1, 2), (4, 5)])
++
++    def test_step_greater_than_n_partial_window(self):
++        actual = list(mi.windowed([1, 2, 3, 4, 5, 6, 7], 2, step=3))
++        self.assertEqual(actual, [(1, 2), (4, 5), (7, None)])
++
++    def test_step_greater_than_n_exact_fit(self):
++        actual = list(mi.windowed([1, 2, 3, 4, 5, 6, 7, 8], 2, step=3))
++        self.assertEqual(actual, [(1, 2), (4, 5), (7, 8)])
++
++    def test_step_greater_than_n_short_tail(self):
++        actual = list(mi.windowed([1, 2, 3, 4, 5], 2, step=3))
++        self.assertEqual(actual, [(1, 2), (4, 5)])
++
++    def test_step_greater_than_n_custom_fillvalue(self):
++        actual = list(mi.windowed([1, 2, 3, 4, 5, 6], 2, '!', step=3))
++        self.assertEqual(actual, [(1, 2), (4, 5)])
++        actual = list(mi.windowed([1, 2, 3, 4, 5, 6, 7], 2, '!', step=3))
++        self.assertEqual(actual, [(1, 2), (4, 5), (7, '!')])
++
++    def test_step_equal_to_n(self):
++        actual = list(mi.windowed([1, 2, 3, 4, 5], 2, step=2))
++        self.assertEqual(actual, [(1, 2), (3, 4), (5, None)])
++
++    def test_step_less_than_n(self):
++        actual = list(mi.windowed([1, 2, 3, 4, 5, 6], 3, '!', step=2))
++        self.assertEqual(actual, [(1, 2, 3), (3, 4, 5), (5, 6, '!')])
++
++    def test_default_step(self):
++        actual = list(mi.windowed([1, 2, 3, 4, 5], 3))
++        self.assertEqual(actual, [(1, 2, 3), (2, 3, 4), (3, 4, 5)])
++
++    def test_window_larger_than_input(self):
++        actual = list(mi.windowed([1, 2, 3], 4))
++        self.assertEqual(actual, [(1, 2, 3, None)])
++
++    def test_empty_input(self):
++        self.assertEqual(list(mi.windowed([], 3)), [])
++
++    def test_invalid_n(self):
++        with self.assertRaises(ValueError):
++            list(mi.windowed([1, 2, 3], 0))
++
++    def test_invalid_step(self):
++        with self.assertRaises(ValueError):
++            list(mi.windowed([1, 2, 3], 3, step=0))
++
++
+ class WindowedCompleteTests(TestCase):
+     """Tests for ``windowed_complete()``"""
+ 

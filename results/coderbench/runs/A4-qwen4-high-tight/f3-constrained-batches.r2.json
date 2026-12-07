@@ -1,0 +1,41 @@
+{
+ "arm": "A4-qwen4-high-tight",
+ "task": "f3-constrained-batches",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 87.3,
+ "coder_wall_s": 77.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 32,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 4,
+    "api_ms": 76806,
+    "cost_usd": 0.090506,
+    "in_tokens": 7714,
+    "out_tokens": 1637,
+    "cache_read": 22022,
+    "cache_write": 0,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 77.5,
+    "report_tail": "uched.\n\n**Check command:**\n```\npython -m pytest more_itertools/more.py --doctest-modules -q -k constrained_batches\n```\n\n**Last line of output:** `1 passed, 113 deselected in 0.05s`\n\nI also hand-traced the non-doctest examples against the code and they all match: `max_count=2` gives `[(b'12345', b'123'), (b'12345678', b'1'), (b'1', b'12'), (b'1',)]`, `get_len=lambda x: x` gives `[(1, 2), (3,)]`, `strict=False` gives `[('12',), ('1234567',), ('1',)]`, empty input gives `[]`, and each of the three error cases raises `ValueError` at iteration time (inside `list(...)`), as expected for a generator."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

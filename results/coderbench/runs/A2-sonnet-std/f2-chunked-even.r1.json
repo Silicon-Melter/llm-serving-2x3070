@@ -1,0 +1,42 @@
+{
+ "arm": "A2-sonnet-std",
+ "task": "f2-chunked-even",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 63.2,
+ "coder_wall_s": 53.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 94,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 44513,
+    "cost_usd": 0.1368007,
+    "in_tokens": 14,
+    "out_tokens": 6666,
+    "cache_read": 100927,
+    "cache_write": 15005,
+    "tool_calls": 9,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 53.5,
+    "report_tail": "n the reserve is large.\n\n**Behaviour for `n <= 0`** (worked out from the code, not run, because my check command needed approval):\n- `n=0` with non-empty input raises `ZeroDivisionError`.\n- `n=0` with empty input yields nothing.\n- Negative `n` raises `ValueError` from `islice`.\n- None of these can loop forever, including on infinite input. I added no validation or tests for them.\n\n**Memory:** the reserve grows with the square of `n`, which follows from your design. For large `n` (say 10,000, about 100 million items), most inputs will be held entirely in memory before the first chunk comes out."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,92 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 721c4e7..d27a8de 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1549,7 +1549,21 @@ def sliced(seq, n, strict=False):
+     For non-sliceable iterables, see :func:`chunked`.
+ 
+     """
+-    raise NotImplementedError
++    if n < 0:
++        raise ValueError('n must be at least 0')
++
++    iterator = takewhile(len, (seq[i : i + n] for i in count(0, n)))
++    if strict:
++
++        def ret():
++            for _slice in iterator:
++                if len(_slice) != n:
++                    raise ValueError('seq is not divisible by n.')
++                yield _slice
++
++        return ret()
++    else:
++        return iterator
+ 
+ 
+ def split_at(iterable, pred, maxsplit=-1, keep_separator=False):
+diff --git a/scratch_sliced_test.py b/scratch_sliced_test.py
+new file mode 100644
+index 0000000..6842cd5
+--- /dev/null
++++ b/scratch_sliced_test.py
+@@ -0,0 +1,59 @@
++from collections.abc import Sequence
++
++import pytest
++
++from more_itertools import sliced
++
++
++class Arr:
++    def __init__(self, d):
++        self.d = d
++
++    def __len__(self):
++        return len(self.d)
++
++    def __bool__(self):
++        raise ValueError('ambiguous')
++
++
++class NP(Sequence):
++    def __init__(self, d):
++        self.d = d
++
++    def __len__(self):
++        return len(self.d)
++
++    def __getitem__(self, k):
++        if isinstance(k, slice):
++            return Arr(self.d[k])
++        return self.d[k]
++
++
++def test_all():
++    assert list(sliced((1, 2, 3, 4, 5, 6), 3)) == [(1, 2, 3), (4, 5, 6)]
++    assert list(sliced((1, 2, 3, 4, 5, 6, 7, 8), 3)) == [
++        (1, 2, 3),
++        (4, 5, 6),
++        (7, 8),
++    ]
++    r = list(sliced('abcde', 2))
++    assert r == ['ab', 'cd', 'e']
++    assert all(type(x) is str for x in r)
++    assert list(sliced([], 3)) == []
++    assert list(sliced((1, 2, 3, 4, 5, 6), 3, strict=True)) == [
++        (1, 2, 3),
++        (4, 5, 6),
++    ]
++    it = sliced((1, 2, 3, 4, 5, 6, 7, 8), 3, strict=True)
++    assert next(it) == (1, 2, 3)
++    assert next(it) == (4, 5, 6)
++    with pytest.raises(ValueError):
++        next(it)
++    with pytest.raises(ValueError, match='n must be at least 0'):
++        sliced('abc', -1)
++    assert list(sliced('abc', 0)) == []
++    assert list(sliced('abc', 0, strict=True)) == []
++    out = list(sliced(NP([1, 2, 3, 4, 5]), 2))
++    assert [o.d for o in out] == [[1, 2], [3, 4], [5]]
++    with pytest.raises(ValueError, match='divisible'):
++        list(sliced(NP([1, 2, 3, 4, 5]), 2, strict=True))

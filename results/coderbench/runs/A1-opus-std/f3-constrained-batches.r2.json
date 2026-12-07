@@ -1,0 +1,42 @@
+{
+ "arm": "A1-opus-std",
+ "task": "f3-constrained-batches",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 69.5,
+ "coder_wall_s": 60.0,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 116,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 9,
+    "api_ms": 45304,
+    "cost_usd": 0.21146979999999999,
+    "in_tokens": 16,
+    "out_tokens": 5459,
+    "cache_read": 86409,
+    "cache_write": 10618,
+    "tool_calls": 8,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 60.0,
+    "report_tail": "t tests -q\n771 passed, 21188 subtests passed in 8.88s\n```\nThe docstring examples run inside `tests/test_more.py` through `DocTestSuite`, so the second and third runs cover them. I also tried to run that doctest on its own, but the command needed approval, so I skipped it.\n\n**Behaviour I was unsure about**\n- `strict` is only checked as an item is processed. With `strict=True`, any batches before the oversized item have already been yielded when the `ValueError` is raised.\n- An item whose `get_len` is 0 still counts towards `max_count`. If the batch is empty, it goes in even when `strict=False`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}
