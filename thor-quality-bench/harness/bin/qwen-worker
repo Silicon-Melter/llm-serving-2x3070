@@ -1,0 +1,59 @@
+#!/usr/bin/python3 -I
+"""qwen-worker: run one Qwen worker (headless Claude Code on the local model server) in this run's repo copy.
+Brief from the arguments or stdin. Prints the worker's final answer and a one-line footer.
+The worker runs in a container (NGC PyTorch 26.03, no GPU): it can write only the repo copy and its own empty home;
+it talks only to 127.0.0.1 (dead HTTPS proxy, non-essential traffic off); its only credential is a dummy token."""
+import json, os, subprocess, sys, time, fcntl
+run = os.environ["QWEN_RUN_DIR"]; port = os.environ["QWEN_PORT"]; model = os.environ["QWEN_MODEL"]
+repo = os.path.join(run, "repo"); home = os.path.join(run, "worker_home"); os.makedirs(os.path.join(home, "tmp"), exist_ok=True)
+brief = " ".join(sys.argv[1:]).strip() or sys.stdin.read().strip()
+if not brief:
+    print("qwen-worker: empty brief"); sys.exit(2)
+with open(os.path.join(run, ".worker_seq"), "a+") as f:
+    fcntl.flock(f, fcntl.LOCK_EX); f.seek(0); n = len(f.read().split()) + 1; f.write(f"{n}\n")
+tag = f"worker_{n:02d}"; log = os.path.join(run, tag + ".jsonl")
+open(os.path.join(run, tag + ".brief.txt"), "w").write(brief)
+claude_bin = os.path.realpath(os.path.expanduser("~/.local/bin/claude"))
+settings = os.path.join(run, "worker_settings.json")
+name = f"qw-{os.path.basename(run)}-{n:02d}"
+env = {"HOME": "/home/w", "CLAUDE_CONFIG_DIR": "/home/w/.claude", "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{port}",
+       "ANTHROPIC_AUTH_TOKEN": "local-dummy", "HTTPS_PROXY": "http://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9",
+       "NO_PROXY": "127.0.0.1,localhost", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_AUTOUPDATER": "1",
+       "CLAUDE_CODE_MAX_OUTPUT_TOKENS": os.environ.get("QWEN_MAX_OUT", "8192"), "IS_SANDBOX": "1", "CLAUDE_CODE_TMPDIR": "/home/w/tmp"}
+cmd = ["docker", "run", "--rm", "-i", "--name", name, "--network", "host", "-u", "1000:1000", "--entrypoint", "claude",
+       "-v", f"{claude_bin}:/usr/local/bin/claude:ro", "-v", f"{repo}:{repo}", "-v", f"{home}:/home/w",
+       "-v", f"{settings}:/settings.json:ro", "-w", repo]
+if os.environ.get("QWEN_COMPACT_WINDOW"):  # amendment 19c: explicit auto-compact window for long-session runs
+    env["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] = os.environ["QWEN_COMPACT_WINDOW"]
+for k, v in env.items():
+    cmd += ["-e", f"{k}={v}"]
+allowed = ["Bash(python3 -m pytest:*)", "Bash(python -m pytest:*)", "Bash(pytest:*)", "Bash(git diff:*)",
+           "Bash(git status:*)", "Bash(ls:*)"]
+cmd += ["nvcr.io/nvidia/pytorch:26.03-py3", "-p", "--settings", "/settings.json", "--model", model,
+        "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--strict-mcp-config",
+        "--tools", "Read,Edit,Write,Grep,Glob,Bash", "--permission-mode", "acceptEdits", "--permission-prompts", "none",
+        "--allowedTools", *allowed]
+if os.environ.get("QWEN_CONTINUE") == "1":  # long-session runs: continue this run's most recent session (same home, same repo)
+    cmd.append("--continue")
+t0 = time.time(); result = None; turns = None; err = None
+with open(log, "w") as out:
+    out.write(json.dumps({"t": t0, "harness": "start", "cmd": cmd, "brief_chars": len(brief)}) + "\n")
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    p.stdin.write(brief); p.stdin.close()
+    try:
+        for line in p.stdout:
+            t = time.time(); line = line.rstrip("\n")
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                out.write(json.dumps({"t": t, "raw": line}) + "\n"); continue
+            out.write(json.dumps({"t": t, "ev": ev}) + "\n"); out.flush()
+            if ev.get("type") == "result":
+                result = ev.get("result"); turns = ev.get("num_turns"); err = ev.get("is_error")
+        p.wait(timeout=60)
+    except Exception as e:
+        err = repr(e); subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+    out.write(json.dumps({"t": time.time(), "harness": "end", "rc": p.returncode}) + "\n")
+dt = time.time() - t0
+print(result if result is not None else f"(worker produced no final answer; rc={p.returncode}; log {log})")
+print(f"\n[{tag}: {dt:.0f} s, {turns} turns, error={err}]")

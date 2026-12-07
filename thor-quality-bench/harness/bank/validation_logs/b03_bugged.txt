@@ -1,0 +1,123 @@
+Running 765 items in this shard
+........................................................................ [  9%]
+........................................................................ [ 18%]
+........................................................................ [ 28%]
+........................................................................ [ 37%]
+........................................................................ [ 47%]
+........................................................................ [ 56%]
+........................................................................ [ 65%]
+......................................F.F............................... [ 75%]
+........................................................................ [ 84%]
+........................................................................ [ 94%]
+.............................................                            [100%]
+=================================== FAILURES ===================================
+______________________ ConstrainedBatchesTests.test_basic ______________________
+
+self = <tests.test_more.ConstrainedBatchesTests testMethod=test_basic>
+
+    def test_basic(self):
+        zen = [
+            'Beautiful is better than ugly',
+            'Explicit is better than implicit',
+            'Simple is better than complex',
+            'Complex is better than complicated',
+            'Flat is better than nested',
+            'Sparse is better than dense',
+            'Readability counts',
+        ]
+        for size, expected in (
+            (
+                34,
+                [
+                    (zen[0],),
+                    (zen[1],),
+                    (zen[2],),
+                    (zen[3],),
+                    (zen[4],),
+                    (zen[5],),
+                    (zen[6],),
+                ],
+            ),
+            (
+                61,
+                [
+                    (zen[0], zen[1]),
+                    (zen[2],),
+                    (zen[3], zen[4]),
+                    (zen[5], zen[6]),
+                ],
+            ),
+            (
+                90,
+                [
+                    (zen[0], zen[1], zen[2]),
+                    (zen[3], zen[4], zen[5]),
+                    (zen[6],),
+                ],
+            ),
+            (
+                124,
+                [(zen[0], zen[1], zen[2], zen[3]), (zen[4], zen[5], zen[6])],
+            ),
+            (
+                150,
+                [(zen[0], zen[1], zen[2], zen[3], zen[4]), (zen[5], zen[6])],
+            ),
+            (
+                177,
+                [(zen[0], zen[1], zen[2], zen[3], zen[4], zen[5]), (zen[6],)],
+            ),
+        ):
+            with self.subTest(size=size):
+                actual = list(mi.constrained_batches(iter(zen), size))
+>               self.assertEqual(actual, expected)
+E               AssertionError: Lists differ: [('Be[24 chars]gly',), ('Explicit is better than implicit',),[156 chars]ts')] != [('Be[24 chars]gly', 'Explicit is better than implicit'), ('S[152 chars]ts')]
+E               
+E               First differing element 0:
+E               ('Beautiful is better than ugly',)
+E               ('Beautiful is better than ugly', 'Explicit is better than implicit')
+E               
+E               First list contains 1 additional elements.
+E               First extra element 4:
+E               ('Sparse is better than dense', 'Readability counts')
+E               
+E               + [('Beautiful is better than ugly', 'Explicit is better than implicit'),
+E               - [('Beautiful is better than ugly',),
+E               -  ('Explicit is better than implicit',),
+E                  ('Simple is better than complex',),
+E                  ('Complex is better than complicated', 'Flat is better than nested'),
+E                  ('Sparse is better than dense', 'Readability counts')]
+
+tests/test_more.py:6297: AssertionError
+____________________ ConstrainedBatchesTests.test_max_count ____________________
+
+self = <tests.test_more.ConstrainedBatchesTests testMethod=test_max_count>
+
+    def test_max_count(self):
+        iterable = ['1', '1', '12345678', '12345', '12345']
+        max_size = 10
+        max_count = 2
+        actual = list(mi.constrained_batches(iterable, max_size, max_count))
+        expected = [('1', '1'), ('12345678',), ('12345', '12345')]
+>       self.assertEqual(actual, expected)
+E       AssertionError: Lists differ: [('1', '1'), ('12345678',), ('12345',), ('12345',)] != [('1', '1'), ('12345678',), ('12345', '12345')]
+E       
+E       First differing element 2:
+E       ('12345',)
+E       ('12345', '12345')
+E       
+E       First list contains 1 additional elements.
+E       First extra element 3:
+E       ('12345',)
+E       
+E       - [('1', '1'), ('12345678',), ('12345',), ('12345',)]
+E       ?                                      ^^^^       -
+E       
+E       + [('1', '1'), ('12345678',), ('12345', '12345')]
+E       ?                                      ^
+
+tests/test_more.py:6305: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_more.py::ConstrainedBatchesTests::test_basic - AssertionErr...
+FAILED tests/test_more.py::ConstrainedBatchesTests::test_max_count - Assertio...
+2 failed, 763 passed in 22.55s

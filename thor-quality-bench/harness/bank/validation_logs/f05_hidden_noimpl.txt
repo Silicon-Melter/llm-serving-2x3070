@@ -1,0 +1,36 @@
+Running 3 items in this shard
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+________________________ NthOccurrenceHidden.test_cases ________________________
+
+self = <test_f05_hidden.NthOccurrenceHidden testMethod=test_cases>
+
+    def test_cases(self):
+>       self.assertEqual(mi.nth_occurrence('abcabc', 'b'), 1)
+E       AttributeError: module 'more_itertools' has no attribute 'nth_occurrence'
+
+/hidden/test_f05_hidden.py:8: AttributeError
+_______________________ NthOccurrenceHidden.test_errors ________________________
+
+self = <test_f05_hidden.NthOccurrenceHidden testMethod=test_errors>
+
+    def test_errors(self):
+        with self.assertRaises(ValueError):
+>           mi.nth_occurrence('abc', 'b', 2)
+E           AttributeError: module 'more_itertools' has no attribute 'nth_occurrence'
+
+/hidden/test_f05_hidden.py:18: AttributeError
+______________________ NthOccurrenceHidden.test_exported _______________________
+
+self = <test_f05_hidden.NthOccurrenceHidden testMethod=test_exported>
+
+    def test_exported(self):
+>       self.assertIn('nth_occurrence', mi.more.__all__)
+E       AssertionError: 'nth_occurrence' not found in ['AbortThread', 'SequenceView', 'adjacent', 'all_unique', 'always_iterable', 'always_reversible', 'argmax', 'argmin', 'bucket', 'callback_iter', 'chunked', 'chunked_even', 'circular_shifts', 'classify_unique', 'collapse', 'combination_index', 'combination_with_replacement_index', 'concurrent_tee', 'consecutive_groups', 'constrained_batches', 'consumer', 'count_cycle', 'countable', 'derangements', 'dft', 'difference', 'distinct_combinations', 'distinct_permutations', 'distribute', 'divide', 'doublestarmap', 'duplicates_everseen', 'duplicates_justseen', 'exactly_n', 'extract', 'filter_except', 'filter_map', 'first', 'gray_product', 'groupby_transform', 'ichunked', 'idft', 'iequals', 'ilen', 'interleave', 'interleave_evenly', 'interleave_longest', 'interleave_randomly', 'intersperse', 'is_sorted', 'islice_extended', 'iter_suppress', 'iterate', 'join_mappings', 'last', 'locate', 'longest_common_prefix', 'lstrip', 'make_decorator', 'map_except', 'map_if', 'map_reduce', 'mark_ends', 'minmax', 'nth_combination_with_replacement', 'nth_or_last', 'nth_permutation', 'nth_prime', 'nth_product', 'numeric_range', 'one', 'only', 'outer_product', 'padded', 'partial_product', 'partitions', 'peekable', 'permutation_index', 'powerset_of_sets', 'product_index', 'raise_', 'random_ordered_range', 'repeat_each', 'repeat_last', 'replace', 'rlocate', 'rstrip', 'run_length', 'sample', 'seekable', 'serialize', 'set_partitions', 'side_effect', 'sized_iterator', 'sliced', 'sort_together', 'split_after', 'split_at', 'split_before', 'split_into', 'split_when', 'spy', 'stagger', 'strictly_n', 'strip', 'subfactorial', 'substrings', 'substrings_indexes', 'synchronized', 'takewhile_inclusive', 'time_limited', 'unique_in_window', 'unique_to_each', 'unzip', 'value_chain', 'windowed', 'windowed_complete', 'with_iter', 'zip_broadcast', 'zip_offset']
+
+/hidden/test_f05_hidden.py:25: AssertionError
+=========================== short test summary info ============================
+FAILED ../../../../../../../../hidden/test_f05_hidden.py::NthOccurrenceHidden::test_cases
+FAILED ../../../../../../../../hidden/test_f05_hidden.py::NthOccurrenceHidden::test_errors
+FAILED ../../../../../../../../hidden/test_f05_hidden.py::NthOccurrenceHidden::test_exported
+3 failed in 0.55s

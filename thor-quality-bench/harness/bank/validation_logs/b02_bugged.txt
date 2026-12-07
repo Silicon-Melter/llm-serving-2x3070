@@ -1,0 +1,38 @@
+Running 765 items in this shard
+........................................................................ [  9%]
+........................................................................ [ 18%]
+........................................................................ [ 28%]
+........................................................................ [ 37%]
+............................FF.......................................... [ 47%]
+........................................................................ [ 56%]
+........................................................................ [ 65%]
+........................................................................ [ 75%]
+........................................................................ [ 84%]
+........................................................................ [ 94%]
+.............................................                            [100%]
+=================================== FAILURES ===================================
+___________________________ ExactlyNTests.test_false ___________________________
+
+self = <tests.test_more.ExactlyNTests testMethod=test_false>
+
+    def test_false(self):
+        """Iterable does not have ``n`` ``True`` elements"""
+        self.assertFalse(mi.exactly_n([True, False, False], 2))
+>       self.assertFalse(mi.exactly_n([True, True, False], 1))
+E       AssertionError: True is not false
+
+tests/test_more.py:3956: AssertionError
+___________________________ ExactlyNTests.test_true ____________________________
+
+self = <tests.test_more.ExactlyNTests testMethod=test_true>
+
+    def test_true(self):
+        """Iterable has ``n`` ``True`` elements"""
+>       self.assertTrue(mi.exactly_n([True, False, True], 2))
+E       AssertionError: False is not true
+
+tests/test_more.py:3946: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_more.py::ExactlyNTests::test_false - AssertionError: True i...
+FAILED tests/test_more.py::ExactlyNTests::test_true - AssertionError: False i...
+2 failed, 763 passed in 23.52s

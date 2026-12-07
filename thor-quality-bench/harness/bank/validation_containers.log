@@ -1,0 +1,43 @@
+# Wall time of every test container started for the bank (one at a time). Format: name rc start(epoch) sec
+# exploration (before validate.py):
+bankval-baseline rc=0 sec=26.4  # pristine copy, full suite: 765 passed
+bankval-probe rc=0 sec=2.0  # python/pytest version probe (approximate, not timed)
+bankval-screen rc=0 start=1796597003.8 sec=487.3  # 20 bug candidates, full suite each, sequential in one container
+bankval-symptoms rc=0 sec=2.3  # expected-vs-bugged outputs of the prompt calls
+# formal validation (validate.py):
+bankval-b01-bug rc=1 start=1796597548.7 sec=25.0
+bankval-b01-revert rc=0 start=1796597573.7 sec=24.7
+bankval-b02-bug rc=1 start=1796597598.5 sec=24.8
+bankval-b02-revert rc=0 start=1796597623.3 sec=23.2
+bankval-b03-bug rc=1 start=1796597646.5 sec=23.7
+bankval-b03-revert rc=0 start=1796597670.2 sec=24.1
+bankval-b04-bug rc=1 start=1796597694.3 sec=25.1
+bankval-b04-revert rc=0 start=1796597719.3 sec=23.3
+bankval-b05-bug rc=1 start=1796597742.6 sec=24.9
+bankval-b05-revert rc=0 start=1796597767.5 sec=23.9
+bankval-b06-bug rc=1 start=1796597791.4 sec=23.5
+bankval-b06-revert rc=0 start=1796597815.0 sec=23.3
+bankval-b07-bug rc=1 start=1796597838.3 sec=17.1
+bankval-b07-revert rc=0 start=1796597855.4 sec=23.8
+bankval-b08-bug rc=1 start=1796597879.3 sec=24.1
+bankval-b08-revert rc=0 start=1796597903.4 sec=22.8
+bankval-b09-bug rc=1 start=1796597926.2 sec=25.6
+bankval-b09-revert rc=0 start=1796597951.7 sec=24.2
+bankval-f01-noimpl rc=1 start=1796597976.0 sec=1.7
+bankval-f01-ref rc=0 start=1796597977.7 sec=1.6
+bankval-f01-suite rc=0 start=1796597979.3 sec=23.7
+bankval-f02-noimpl rc=1 start=1796598003.0 sec=1.7
+bankval-f02-ref rc=0 start=1796598004.8 sec=1.7
+bankval-f02-suite rc=0 start=1796598006.5 sec=23.3
+bankval-f03-noimpl rc=1 start=1796598029.8 sec=1.7
+bankval-f03-ref rc=0 start=1796598031.4 sec=1.7
+bankval-f03-suite rc=0 start=1796598033.1 sec=22.7
+bankval-f04-noimpl rc=1 start=1796598055.8 sec=1.7
+bankval-f04-ref rc=0 start=1796598057.5 sec=1.6
+bankval-f04-suite rc=0 start=1796598059.2 sec=23.5
+bankval-f05-noimpl rc=1 start=1796598082.7 sec=1.7
+bankval-f05-ref rc=0 start=1796598084.3 sec=1.7
+bankval-f05-suite rc=0 start=1796598086.0 sec=23.3
+# after validation:
+bankval-ref-doctest rc=0 sec=1.70  # doctests of the 5 references
+bankval-claims rc=0 sec=10.66  # doctest/subTest checks on bugged copies

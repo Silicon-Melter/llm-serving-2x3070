@@ -1,0 +1,170 @@
+[
+ {
+  "id": "b01",
+  "kind": "bug",
+  "file": "more_itertools/more.py",
+  "function": "divide",
+  "old": "        stop += q + 1 if i <= r else q\n",
+  "new": "        stop += q + 1 if i < r else q\n",
+  "prompt": "There's a bug: `[list(c) for c in divide(3, [1, 2, 3, 4, 5, 6, 7])]` should return `[[1, 2, 3], [4, 5], [6, 7]]` but returns `[[1, 2], [3, 4], [5, 6]]`, and two tests in tests/test_more.py fail. Find and fix the bug in the library code (don't change the tests), then run the test suite to confirm everything passes.",
+  "failing_tests": [
+   "tests/test_more.py::DivideTest::test_basic",
+   "tests/test_more.py::DivideTest::test_large_n"
+  ],
+  "n_failing": 2
+ },
+ {
+  "id": "b02",
+  "kind": "bug",
+  "file": "more_itertools/more.py",
+  "function": "exactly_n",
+  "old": "    iterator = islice(iterator, n - 1, None)\n",
+  "new": "    iterator = islice(iterator, n, None)\n",
+  "prompt": "There's a bug: `exactly_n([True, True, False], 2)` should return `True` but returns `False`, and two tests in tests/test_more.py fail. Find and fix the bug in the library code (don't change the tests), then run the test suite to confirm everything passes.",
+  "failing_tests": [
+   "tests/test_more.py::ExactlyNTests::test_false",
+   "tests/test_more.py::ExactlyNTests::test_true"
+  ],
+  "n_failing": 2
+ },
+ {
+  "id": "b03",
+  "kind": "bug",
+  "file": "more_itertools/more.py",
+  "function": "constrained_batches",
+  "old": "        reached_size = item_len + batch_size > max_size\n",
+  "new": "        reached_size = item_len + batch_size >= max_size\n",
+  "prompt": "There's a bug: `list(constrained_batches(['ab', 'cde', 'fg'], 5))` should return `[('ab', 'cde'), ('fg',)]` but returns `[('ab',), ('cde',), ('fg',)]`, and two tests in tests/test_more.py fail. Find and fix the bug in the library code (don't change the tests), then run the test suite to confirm everything passes.",
+  "failing_tests": [
+   "tests/test_more.py::ConstrainedBatchesTests::test_basic",
+   "tests/test_more.py::ConstrainedBatchesTests::test_max_count"
+  ],
+  "n_failing": 2
+ },
+ {
+  "id": "b04",
+  "kind": "bug",
+  "file": "more_itertools/more.py",
+  "function": "windowed",
+  "old": "    padding = (fillvalue,) * (n - 1 if step >= n else step - 1)\n",
+  "new": "    padding = (fillvalue,) * (step - 1)\n",
+  "prompt": "There's a bug: `list(windowed([1, 2, 3, 4, 5, 6, 7], 3, step=7))` should return `[(1, 2, 3)]` but returns `[(1, 2, 3), (None, None, None)]`, and one test in tests/test_more.py fails. Find and fix the bug in the library code (don't change the tests), then run the test suite to confirm everything passes.",
+  "failing_tests": [
+   "tests/test_more.py::WindowedTests::test_step"
+  ],
+  "n_failing": 1
+ },
+ {
+  "id": "b05",
+  "kind": "bug",
+  "file": "more_itertools/more.py",
+  "function": "chunked_even",
+  "old": "    num_lists = q + (1 if r > 0 else 0)\n",
+  "new": "    num_lists = q + 1\n",
+  "prompt": "There's a bug: `list(chunked_even('ABCDEF', 3))` should return `[['A', 'B', 'C'], ['D', 'E', 'F']]` but returns `[['A', 'B', 'C'], ['D', 'E'], ['F']]`, and two tests in tests/test_more.py fail. Find and fix the bug in the library code (don't change the tests), then run the test suite to confirm everything passes.",
+  "failing_tests": [
+   "tests/test_more.py::ChunkedEvenTests::test_6",
+   "tests/test_more.py::ChunkedEvenTests::test_evenness"
+  ],
+  "n_failing": 2
+ },
+ {
+  "id": "b06",
+  "kind": "bug",
+  "file": "more_itertools/recipes.py",
+  "function": "totient",
+  "old": "    for prime in set(factor(n)):\n",
+  "new": "    for prime in factor(n):\n",
+  "prompt": "There's a bug: `totient(12)` should return `4` but returns `2`, and one test in tests/test_recipes.py fails. Find and fix the bug in the library code (don't change the tests), then run the test suite to confirm everything passes.",
+  "failing_tests": [
+   "tests/test_recipes.py::TotientTests::test_basic"
+  ],
+  "n_failing": 1
+ },
+ {
+  "id": "b07",
+  "kind": "bug",
+  "file": "more_itertools/recipes.py",
+  "function": "sieve",
+  "old": "    for p in iter_index(data, 1, start, stop=isqrt(n) + 1):\n",
+  "new": "    for p in iter_index(data, 1, start, stop=isqrt(n)):\n",
+  "prompt": "There's a bug: `list(sieve(30))` should return `[2, 3, 5, 7, 11, 13, 17, 19, 23, 29]` but returns `[2, 3, 5, 7, 11, 13, 17, 19, 23, 25, 29]`, and two tests in tests/test_recipes.py fail. Find and fix the bug in the library code (don't change the tests), then run the test suite to confirm everything passes.",
+  "failing_tests": [
+   "tests/test_recipes.py::PrimeFunctionTests::test_primes",
+   "tests/test_recipes.py::SieveTests::test_prime_counts"
+  ],
+  "n_failing": 2
+ },
+ {
+  "id": "b08",
+  "kind": "bug",
+  "file": "more_itertools/recipes.py",
+  "function": "polynomial_eval",
+  "old": "    powers = map(pow, repeat(x), reversed(range(n)))\n",
+  "new": "    powers = map(pow, reversed(range(n)), repeat(x))\n",
+  "prompt": "There's a bug: `polynomial_eval([1, -4, -17, 60], 2)` should return `18` but returns `-24`, and one test in tests/test_recipes.py fails. Find and fix the bug in the library code (don't change the tests), then run the test suite to confirm everything passes.",
+  "failing_tests": [
+   "tests/test_recipes.py::PolynomialEvalTests::test_basic"
+  ],
+  "n_failing": 1
+ },
+ {
+  "id": "b09",
+  "kind": "bug",
+  "file": "more_itertools/recipes.py",
+  "function": "running_min",
+  "old": "        while s and value < s[-1][1]:\n",
+  "new": "        while s and value > s[-1][1]:\n",
+  "prompt": "There's a bug: `list(running_min([4, 3, 7, 0, 8, 1, 6, 2, 9, 5], maxlen=3))` should return `[4, 3, 3, 0, 0, 0, 1, 1, 2, 2]` but returns `[4, 4, 7, 7, 8, 8, 8, 6, 9, 9]`, and two tests in tests/test_more.py fail. Find and fix the bug in the library code (don't change the tests), then run the test suite to confirm everything passes.",
+  "failing_tests": [
+   "tests/test_more.py::TestRunningMin::test_maxlen",
+   "tests/test_more.py::TestRunningStats::test_single_example"
+  ],
+  "n_failing": 2
+ },
+ {
+  "id": "f01",
+  "kind": "feature",
+  "file": "more_itertools/more.py",
+  "function": "drop_last",
+  "prompt": "Add a new function `drop_last(iterable, n=1)` to more_itertools (in more_itertools/more.py) that yields every item of `iterable` except the last `n`, in order: `list(drop_last('ABCDE', 2))` is `['A', 'B', 'C']`. If the iterable has `n` or fewer items (including an empty iterable) it yields nothing, and `n=0` yields every item. A negative `n` raises `ValueError` (raising it when the function is called or when iteration starts are both fine). It must accept any iterable, including iterators, and be lazy: it yields each item as soon as `n` later items have been read, never reads further ahead than that, and never holds more than `n + 1` items. Export it like the other functions (`__all__` and the type stub more_itertools/more.pyi), add tests for it in tests/test_more.py, and run the full test suite to confirm everything passes.",
+  "hidden_test": "bank/hidden/test_f01_hidden.py",
+  "reference": "bank/ref/f01.py"
+ },
+ {
+  "id": "f02",
+  "kind": "feature",
+  "file": "more_itertools/more.py",
+  "function": "run_spans",
+  "prompt": "Add a new function `run_spans(iterable, key=None)` to more_itertools (in more_itertools/more.py) that yields one tuple `(k, start, stop)` for each maximal run of consecutive items with equal keys, in order. `k` is the run's key, `key(item)` (when `key` is None, the run's first item); `start` is the 0-based index of the run's first item and `stop` is one past the index of its last item, so `list(run_spans('aaabcc'))` is `[('a', 0, 3), ('b', 3, 4), ('c', 4, 6)]`. Keys are compared with `==`, like `itertools.groupby`. An empty iterable yields nothing. It must accept any iterable, including iterators. Export it like the other functions (`__all__` and the type stub more_itertools/more.pyi), add tests for it in tests/test_more.py, and run the full test suite to confirm everything passes.",
+  "hidden_test": "bank/hidden/test_f02_hidden.py",
+  "reference": "bank/ref/f02.py"
+ },
+ {
+  "id": "f03",
+  "kind": "feature",
+  "file": "more_itertools/more.py",
+  "function": "merge_intervals",
+  "prompt": "Add a new function `merge_intervals(intervals)` to more_itertools (in more_itertools/more.py). `intervals` is any iterable (including an iterator) of `(start, end)` pairs, given as tuples or lists, with `start <= end`, in any order. It returns a new list of `(start, end)` tuples sorted by start in which overlapping or touching intervals are merged: an interval joins the current merged interval when its start is less than or equal to the current end, so `(1, 3)` and `(3, 5)` become `(1, 5)` while `(1, 2)` and `(3, 4)` stay separate, and an interval inside another one disappears into it. An empty input returns `[]`. If any pair has `start > end`, it raises `ValueError`. Export it like the other functions (`__all__` and the type stub more_itertools/more.pyi), add tests for it in tests/test_more.py, and run the full test suite to confirm everything passes.",
+  "hidden_test": "bank/hidden/test_f03_hidden.py",
+  "reference": "bank/ref/f03.py"
+ },
+ {
+  "id": "f04",
+  "kind": "feature",
+  "file": "more_itertools/more.py",
+  "function": "peaks",
+  "prompt": "Add a new function `peaks(iterable)` to more_itertools (in more_itertools/more.py) that yields, in increasing order, the 0-based index of every item that is strictly greater than both the item just before it and the item just after it: `list(peaks([1, 3, 2, 4, 1, 5]))` is `[1, 3]`. The first and last items are never peaks (so fewer than three items yield nothing), and equal neighbours do not count, so `[1, 2, 2, 1]` has no peak. Items only need to support `<` and `>`. It must accept any iterable, including iterators, and be lazy: to report a peak at index `i` it may read the input only up to index `i + 1`. Export it like the other functions (`__all__` and the type stub more_itertools/more.pyi), add tests for it in tests/test_more.py, and run the full test suite to confirm everything passes.",
+  "hidden_test": "bank/hidden/test_f04_hidden.py",
+  "reference": "bank/ref/f04.py"
+ },
+ {
+  "id": "f05",
+  "kind": "feature",
+  "file": "more_itertools/more.py",
+  "function": "nth_occurrence",
+  "prompt": "Add a new function `nth_occurrence(iterable, value, n=1, default=_marker)` to more_itertools (in more_itertools/more.py), where `_marker` is the sentinel more.py already uses to mean \"no default given\" (as in `first()`). It returns the 0-based index of the `n`-th occurrence (counting from 1) of `value` in `iterable`, where an item is an occurrence when `item == value`: `nth_occurrence('abcabc', 'b', 2)` is `4`. If there are fewer than `n` occurrences it returns `default` when one was given and raises `ValueError` otherwise. `n` must be at least 1: `n < 1` raises `ValueError` even when a default is given. It must accept any iterable, including iterators, and stop reading as soon as it finds the `n`-th occurrence, leaving the rest of an iterator unconsumed. Export it like the other functions (`__all__` and the type stub more_itertools/more.pyi), add tests for it in tests/test_more.py, and run the full test suite to confirm everything passes.",
+  "hidden_test": "bank/hidden/test_f05_hidden.py",
+  "reference": "bank/ref/f05.py"
+ }
+]

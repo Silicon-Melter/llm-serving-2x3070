@@ -1,0 +1,436 @@
+{
+ "b01": {
+  "id": "b01",
+  "kind": "bug",
+  "function": "divide",
+  "old_count": 1,
+  "bugged": {
+   "line": "2 failed, 763 passed in 23.86s",
+   "passed": 763,
+   "failed": 2,
+   "errors": 0,
+   "rc": 1,
+   "sec": 25.0,
+   "failing": [
+    "tests/test_more.py::DivideTest::test_basic",
+    "tests/test_more.py::DivideTest::test_large_n"
+   ]
+  },
+  "reverted": {
+   "line": "765 passed in 23.53s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 24.7,
+   "failing": []
+  },
+  "ok": true
+ },
+ "b02": {
+  "id": "b02",
+  "kind": "bug",
+  "function": "exactly_n",
+  "old_count": 1,
+  "bugged": {
+   "line": "2 failed, 763 passed in 23.52s",
+   "passed": 763,
+   "failed": 2,
+   "errors": 0,
+   "rc": 1,
+   "sec": 24.8,
+   "failing": [
+    "tests/test_more.py::ExactlyNTests::test_false",
+    "tests/test_more.py::ExactlyNTests::test_true"
+   ]
+  },
+  "reverted": {
+   "line": "765 passed in 21.99s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 23.2,
+   "failing": []
+  },
+  "ok": true
+ },
+ "b03": {
+  "id": "b03",
+  "kind": "bug",
+  "function": "constrained_batches",
+  "old_count": 1,
+  "bugged": {
+   "line": "2 failed, 763 passed in 22.55s",
+   "passed": 763,
+   "failed": 2,
+   "errors": 0,
+   "rc": 1,
+   "sec": 23.7,
+   "failing": [
+    "tests/test_more.py::ConstrainedBatchesTests::test_basic",
+    "tests/test_more.py::ConstrainedBatchesTests::test_max_count"
+   ]
+  },
+  "reverted": {
+   "line": "765 passed in 22.86s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 24.1,
+   "failing": []
+  },
+  "ok": true
+ },
+ "b04": {
+  "id": "b04",
+  "kind": "bug",
+  "function": "windowed",
+  "old_count": 1,
+  "bugged": {
+   "line": "1 failed, 764 passed in 23.92s",
+   "passed": 764,
+   "failed": 1,
+   "errors": 0,
+   "rc": 1,
+   "sec": 25.1,
+   "failing": [
+    "tests/test_more.py::WindowedTests::test_step"
+   ]
+  },
+  "reverted": {
+   "line": "765 passed in 22.07s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 23.3,
+   "failing": []
+  },
+  "ok": true
+ },
+ "b05": {
+  "id": "b05",
+  "kind": "bug",
+  "function": "chunked_even",
+  "old_count": 1,
+  "bugged": {
+   "line": "2 failed, 763 passed in 23.56s",
+   "passed": 763,
+   "failed": 2,
+   "errors": 0,
+   "rc": 1,
+   "sec": 24.9,
+   "failing": [
+    "tests/test_more.py::ChunkedEvenTests::test_6",
+    "tests/test_more.py::ChunkedEvenTests::test_evenness"
+   ]
+  },
+  "reverted": {
+   "line": "765 passed in 22.73s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 23.9,
+   "failing": []
+  },
+  "ok": true
+ },
+ "b06": {
+  "id": "b06",
+  "kind": "bug",
+  "function": "totient",
+  "old_count": 1,
+  "bugged": {
+   "line": "1 failed, 764 passed in 22.36s",
+   "passed": 764,
+   "failed": 1,
+   "errors": 0,
+   "rc": 1,
+   "sec": 23.5,
+   "failing": [
+    "tests/test_recipes.py::TotientTests::test_basic"
+   ]
+  },
+  "reverted": {
+   "line": "765 passed in 22.15s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 23.3,
+   "failing": []
+  },
+  "ok": true
+ },
+ "b07": {
+  "id": "b07",
+  "kind": "bug",
+  "function": "sieve",
+  "old_count": 1,
+  "bugged": {
+   "line": "2 failed, 763 passed in 15.82s",
+   "passed": 763,
+   "failed": 2,
+   "errors": 0,
+   "rc": 1,
+   "sec": 17.1,
+   "failing": [
+    "tests/test_recipes.py::PrimeFunctionTests::test_primes",
+    "tests/test_recipes.py::SieveTests::test_prime_counts"
+   ]
+  },
+  "reverted": {
+   "line": "765 passed in 22.70s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 23.8,
+   "failing": []
+  },
+  "ok": true
+ },
+ "b08": {
+  "id": "b08",
+  "kind": "bug",
+  "function": "polynomial_eval",
+  "old_count": 1,
+  "bugged": {
+   "line": "1 failed, 764 passed in 22.84s",
+   "passed": 764,
+   "failed": 1,
+   "errors": 0,
+   "rc": 1,
+   "sec": 24.1,
+   "failing": [
+    "tests/test_recipes.py::PolynomialEvalTests::test_basic"
+   ]
+  },
+  "reverted": {
+   "line": "765 passed in 21.63s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 22.8,
+   "failing": []
+  },
+  "ok": true
+ },
+ "b09": {
+  "id": "b09",
+  "kind": "bug",
+  "function": "running_min",
+  "old_count": 1,
+  "bugged": {
+   "line": "2 failed, 763 passed in 24.35s",
+   "passed": 763,
+   "failed": 2,
+   "errors": 0,
+   "rc": 1,
+   "sec": 25.6,
+   "failing": [
+    "tests/test_more.py::TestRunningMin::test_maxlen",
+    "tests/test_more.py::TestRunningStats::test_single_example"
+   ]
+  },
+  "reverted": {
+   "line": "765 passed in 23.07s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 24.2,
+   "failing": []
+  },
+  "ok": true
+ },
+ "f01": {
+  "id": "f01",
+  "kind": "feature",
+  "function": "drop_last",
+  "hidden_noimpl": {
+   "line": "4 failed in 0.56s",
+   "passed": 0,
+   "failed": 4,
+   "errors": 0,
+   "rc": 1,
+   "sec": 1.7,
+   "failing": [
+    "../../../../../../../../hidden/test_f01_hidden.py::DropLastHidden::test_cases",
+    "../../../../../../../../hidden/test_f01_hidden.py::DropLastHidden::test_exported",
+    "../../../../../../../../hidden/test_f01_hidden.py::DropLastHidden::test_lazy",
+    "../../../../../../../../hidden/test_f01_hidden.py::DropLastHidden::test_negative_n"
+   ]
+  },
+  "hidden_ref": {
+   "line": "4 passed in 0.52s",
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 1.6,
+   "failing": []
+  },
+  "suite_ref": {
+   "line": "765 passed in 22.52s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 23.7,
+   "failing": []
+  },
+  "ok": true
+ },
+ "f02": {
+  "id": "f02",
+  "kind": "feature",
+  "function": "run_spans",
+  "hidden_noimpl": {
+   "line": "2 failed in 0.56s",
+   "passed": 0,
+   "failed": 2,
+   "errors": 0,
+   "rc": 1,
+   "sec": 1.7,
+   "failing": [
+    "../../../../../../../../hidden/test_f02_hidden.py::RunSpansHidden::test_cases",
+    "../../../../../../../../hidden/test_f02_hidden.py::RunSpansHidden::test_exported"
+   ]
+  },
+  "hidden_ref": {
+   "line": "2 passed in 0.55s",
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 1.7,
+   "failing": []
+  },
+  "suite_ref": {
+   "line": "765 passed in 22.02s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 23.3,
+   "failing": []
+  },
+  "ok": true
+ },
+ "f03": {
+  "id": "f03",
+  "kind": "feature",
+  "function": "merge_intervals",
+  "hidden_noimpl": {
+   "line": "3 failed in 0.54s",
+   "passed": 0,
+   "failed": 3,
+   "errors": 0,
+   "rc": 1,
+   "sec": 1.7,
+   "failing": [
+    "../../../../../../../../hidden/test_f03_hidden.py::MergeIntervalsHidden::test_bad_interval",
+    "../../../../../../../../hidden/test_f03_hidden.py::MergeIntervalsHidden::test_cases",
+    "../../../../../../../../hidden/test_f03_hidden.py::MergeIntervalsHidden::test_exported"
+   ]
+  },
+  "hidden_ref": {
+   "line": "3 passed in 0.51s",
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 1.7,
+   "failing": []
+  },
+  "suite_ref": {
+   "line": "765 passed in 21.45s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 22.7,
+   "failing": []
+  },
+  "ok": true
+ },
+ "f04": {
+  "id": "f04",
+  "kind": "feature",
+  "function": "peaks",
+  "hidden_noimpl": {
+   "line": "3 failed in 0.55s",
+   "passed": 0,
+   "failed": 3,
+   "errors": 0,
+   "rc": 1,
+   "sec": 1.7,
+   "failing": [
+    "../../../../../../../../hidden/test_f04_hidden.py::PeaksHidden::test_cases",
+    "../../../../../../../../hidden/test_f04_hidden.py::PeaksHidden::test_exported",
+    "../../../../../../../../hidden/test_f04_hidden.py::PeaksHidden::test_lazy"
+   ]
+  },
+  "hidden_ref": {
+   "line": "3 passed in 0.52s",
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 1.6,
+   "failing": []
+  },
+  "suite_ref": {
+   "line": "765 passed in 22.26s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 23.5,
+   "failing": []
+  },
+  "ok": true
+ },
+ "f05": {
+  "id": "f05",
+  "kind": "feature",
+  "function": "nth_occurrence",
+  "hidden_noimpl": {
+   "line": "3 failed in 0.55s",
+   "passed": 0,
+   "failed": 3,
+   "errors": 0,
+   "rc": 1,
+   "sec": 1.7,
+   "failing": [
+    "../../../../../../../../hidden/test_f05_hidden.py::NthOccurrenceHidden::test_cases",
+    "../../../../../../../../hidden/test_f05_hidden.py::NthOccurrenceHidden::test_errors",
+    "../../../../../../../../hidden/test_f05_hidden.py::NthOccurrenceHidden::test_exported"
+   ]
+  },
+  "hidden_ref": {
+   "line": "3 passed in 0.54s",
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 1.7,
+   "failing": []
+  },
+  "suite_ref": {
+   "line": "765 passed in 22.10s",
+   "passed": 765,
+   "failed": 0,
+   "errors": 0,
+   "rc": 0,
+   "sec": 23.3,
+   "failing": []
+  },
+  "ok": true
+ }
+}

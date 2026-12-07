@@ -1,0 +1,59 @@
+#!/usr/bin/python3 -I
+"""sonnet-worker: Claude baseline for ROADMAP 6F (PLAN.md amendment 21). Same interface as qwen-worker: one headless
+Claude Code session in this run's repo copy, prompt on stdin. It writes worker_NN.jsonl in the same format.
+
+Differences from qwen-worker, by earth's OK of 2026-12-07 ("add the baseline but run it now"):
+- The model is Claude Sonnet 5.5 via the Anthropic API.
+- It runs on the host, under earth's existing Claude Code login. No token is passed, copied or written by this script.
+- The rest is as in qwen-worker: the same Claude Code binary and flags (tools, acceptEdits, no permission prompts,
+  allowlist, output cap, no MCP) and the run's worker_settings.json.
+- Isolation is by rules, not by a container. User settings, hooks and plugins are not loaded
+  (--setting-sources project,local), and deny rules in worker_settings.json block reads of the study's hidden tests,
+  reference solutions, other runs and notes. analyse checks each transcript for any access to those paths."""
+import json, os, subprocess, sys, time, fcntl
+run = os.environ["QWEN_RUN_DIR"]; model = os.environ.get("SONNET_MODEL", "claude-sonnet-5-5")
+repo = os.path.join(run, "repo"); tmp = os.path.join(run, "worker_home", "tmp"); os.makedirs(tmp, exist_ok=True)
+brief = " ".join(sys.argv[1:]).strip() or sys.stdin.read().strip()
+if not brief:
+    print("sonnet-worker: empty brief"); sys.exit(2)
+with open(os.path.join(run, ".worker_seq"), "a+") as f:
+    fcntl.flock(f, fcntl.LOCK_EX); f.seek(0); n = len(f.read().split()) + 1; f.write(f"{n}\n")
+tag = f"worker_{n:02d}"; log = os.path.join(run, tag + ".jsonl")
+open(os.path.join(run, tag + ".brief.txt"), "w").write(brief)
+claude_bin = os.path.realpath(os.path.expanduser("~/.local/bin/claude"))
+settings = os.path.join(run, "worker_settings.json")
+home = os.environ["HOME"]
+env = {"HOME": home, "USER": os.environ.get("USER", ""), "LANG": "C.UTF-8", "TERM": "dumb",
+       "PATH": f"{home}/.local/bin:/usr/local/bin:/usr/bin:/bin",
+       "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_AUTOUPDATER": "1",
+       "CLAUDE_CODE_MAX_OUTPUT_TOKENS": os.environ.get("QWEN_MAX_OUT", "8192"), "CLAUDE_CODE_TMPDIR": tmp,
+       "BASH_DEFAULT_TIMEOUT_MS": "1800000", "BASH_MAX_TIMEOUT_MS": "1800000"}
+allowed = ["Bash(python3 -m pytest:*)", "Bash(python -m pytest:*)", "Bash(pytest:*)", "Bash(git diff:*)",
+           "Bash(git status:*)", "Bash(ls:*)"]
+cmd = [claude_bin, "-p", "--settings", settings, "--setting-sources", "project,local", "--model", model,
+       "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--strict-mcp-config",
+       "--tools", "Read,Edit,Write,Grep,Glob,Bash", "--permission-mode", "acceptEdits", "--permission-prompts", "none",
+       "--allowedTools", *allowed]
+t0 = time.time(); result = None; turns = None; err = None
+with open(log, "w") as out:
+    out.write(json.dumps({"t": t0, "harness": "start", "cmd": cmd, "brief_chars": len(brief), "where": "host"}) + "\n")
+    p = subprocess.Popen(cmd, cwd=repo, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True, bufsize=1)
+    p.stdin.write(brief); p.stdin.close()
+    try:
+        for line in p.stdout:
+            t = time.time(); line = line.rstrip("\n")
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                out.write(json.dumps({"t": t, "raw": line}) + "\n"); continue
+            out.write(json.dumps({"t": t, "ev": ev}) + "\n"); out.flush()
+            if ev.get("type") == "result":
+                result = ev.get("result"); turns = ev.get("num_turns"); err = ev.get("is_error")
+        p.wait(timeout=60)
+    except Exception as e:
+        err = repr(e); p.kill()
+    out.write(json.dumps({"t": time.time(), "harness": "end", "rc": p.returncode}) + "\n")
+dt = time.time() - t0
+print(result if result is not None else f"(worker produced no final answer; rc={p.returncode}; log {log})")
+print(f"\n[{tag}: {dt:.0f} s, {turns} turns, error={err}]")

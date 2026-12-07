@@ -1,0 +1,46 @@
+Running 765 items in this shard
+........................................................................ [  9%]
+........................................................................ [ 18%]
+........................................................................ [ 28%]
+........................................................................ [ 37%]
+........................................................................ [ 47%]
+........................................................................ [ 56%]
+........................................................................ [ 65%]
+........................................................................ [ 75%]
+........................................................................ [ 84%]
+........................................................................ [ 94%]
+............F....................F...........                            [100%]
+=================================== FAILURES ===================================
+_________________________ SieveTests.test_prime_counts _________________________
+
+self = <tests.test_recipes.SieveTests testMethod=test_prime_counts>
+
+    def test_prime_counts(self):
+        for n, expected in (
+            (100, 25),
+            (1_000, 168),
+            (10_000, 1229),
+            (100_000, 9592),
+            (1_000_000, 78498),
+        ):
+            with self.subTest(n=n):
+>               self.assertEqual(mi.ilen(mi.sieve(n)), expected)
+E               AssertionError: 169 != 168
+
+tests/test_recipes.py:1066: AssertionError
+________________________ PrimeFunctionTests.test_primes ________________________
+
+self = <tests.test_recipes.PrimeFunctionTests testMethod=test_primes>
+
+    def test_primes(self):
+        for i, n in enumerate(mi.sieve(10**5)):
+            with self.subTest(n=n):
+                self.assertTrue(mi.is_prime(n))
+>               self.assertEqual(mi.nth_prime(i), n)
+E               AssertionError: 9 != 11
+
+tests/test_recipes.py:1436: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_recipes.py::SieveTests::test_prime_counts - AssertionError:...
+FAILED tests/test_recipes.py::PrimeFunctionTests::test_primes - AssertionErro...
+2 failed, 763 passed in 15.82s

@@ -1,0 +1,62 @@
+Running 765 items in this shard
+........................................................................ [  9%]
+........................................................................ [ 18%]
+........................................................................ [ 28%]
+........................................................................ [ 37%]
+........................................................................ [ 47%]
+........................................................................ [ 56%]
+................................................F.F..................... [ 65%]
+........................................................................ [ 75%]
+........................................................................ [ 84%]
+........................................................................ [ 94%]
+.............................................                            [100%]
+=================================== FAILURES ===================================
+___________________________ ChunkedEvenTests.test_6 ____________________________
+
+self = <tests.test_more.ChunkedEvenTests testMethod=test_6>
+
+    def test_6(self):
+>       self._test_finite('ABCDEF', 3, [['A', 'B', 'C'], ['D', 'E', 'F']])
+
+tests/test_more.py:5567: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_more.py:5576: in _test_finite
+    self.assertEqual(list(mi.chunked_even(seq, n)), expected)
+E   AssertionError: Lists differ: [['A', 'B', 'C'], ['D', 'E'], ['F']] != [['A', 'B', 'C'], ['D', 'E', 'F']]
+E   
+E   First differing element 1:
+E   ['D', 'E']
+E   ['D', 'E', 'F']
+E   
+E   First list contains 1 additional elements.
+E   First extra element 2:
+E   ['F']
+E   
+E   - [['A', 'B', 'C'], ['D', 'E'], ['F']]
+E   ?                            -  -
+E   
+E   + [['A', 'B', 'C'], ['D', 'E', 'F']]
+________________________ ChunkedEvenTests.test_evenness ________________________
+
+self = <tests.test_more.ChunkedEvenTests testMethod=test_evenness>
+
+    def test_evenness(self):
+        for N in range(1, 50):
+            for n in range(1, N + 2):
+                lengths = []
+                items = []
+                for l in mi.chunked_even(range(N), n):
+                    L = len(l)
+                    self.assertLessEqual(L, n)
+                    self.assertGreaterEqual(L, 1)
+                    lengths.append(L)
+                    items.extend(l)
+                self.assertEqual(items, list(range(N)))
+>               self.assertLessEqual(max(lengths) - min(lengths), 1)
+E               AssertionError: 2 not less than or equal to 1
+
+tests/test_more.py:5606: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_more.py::ChunkedEvenTests::test_6 - AssertionError: Lists d...
+FAILED tests/test_more.py::ChunkedEvenTests::test_evenness - AssertionError: ...
+2 failed, 763 passed in 23.56s
