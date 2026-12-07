@@ -1,0 +1,176 @@
+[
+ {
+  "id": "h1-seekable",
+  "kind": "feature",
+  "size": "hard",
+  "edits": [
+   {
+    "file": "more_itertools/more.py",
+    "target": "seekable",
+    "op": "stub"
+   }
+  ],
+  "hidden": [
+   {
+    "test_file": "tests/test_more.py",
+    "test_class": "SeekableTest"
+   }
+  ],
+  "statement": "The class `seekable` in `more_itertools/more.py` is not implemented yet: only its docstring and an `__init__` that raises NotImplementedError are there. Implement it so that it behaves exactly as its docstring describes, including the error cases and edge cases the docstring mentions."
+ },
+ {
+  "id": "h2-bucket",
+  "kind": "feature",
+  "size": "hard",
+  "edits": [
+   {
+    "file": "more_itertools/more.py",
+    "target": "bucket",
+    "op": "stub"
+   }
+  ],
+  "hidden": [
+   {
+    "test_file": "tests/test_more.py",
+    "test_class": "BucketTests"
+   }
+  ],
+  "statement": "The class `bucket` in `more_itertools/more.py` is not implemented yet: only its docstring and an `__init__` that raises NotImplementedError are there. Implement it so that it behaves exactly as its docstring describes, including the error cases and edge cases the docstring mentions."
+ },
+ {
+  "id": "h3-distinct-permutations",
+  "kind": "feature",
+  "size": "hard",
+  "edits": [
+   {
+    "file": "more_itertools/more.py",
+    "target": "distinct_permutations",
+    "op": "stub"
+   }
+  ],
+  "hidden": [
+   {
+    "test_file": "tests/test_more.py",
+    "test_class": "DistinctPermutationsTests"
+   }
+  ],
+  "statement": "`distinct_permutations` in `more_itertools/more.py` is not implemented yet: its body only raises NotImplementedError. Implement it so that it behaves exactly as its docstring describes, including the error cases and edge cases the docstring mentions. It must not generate duplicates and then filter them, and it must work for items that are not hashable or not sortable."
+ },
+ {
+  "id": "h4-islice-extended",
+  "kind": "feature",
+  "size": "hard",
+  "edits": [
+   {
+    "file": "more_itertools/more.py",
+    "target": "islice_extended",
+    "op": "stub"
+   },
+   {
+    "file": "more_itertools/more.py",
+    "target": "_islice_helper",
+    "op": "stub"
+   }
+  ],
+  "hidden": [
+   {
+    "test_file": "tests/test_more.py",
+    "test_class": "IsliceExtendedTests"
+   }
+  ],
+  "statement": "The class `islice_extended` and its helper `_islice_helper(it, s)` in `more_itertools/more.py` are not implemented yet (both only raise NotImplementedError). Implement both so that `islice_extended` behaves exactly as its docstring describes: slicing with negative start, stop and step, without reading more of the iterable into memory than needed, and usable both as `islice_extended(it, start, stop, step)` and as `islice_extended(it)[start:stop:step]`."
+ },
+ {
+  "id": "h5-numeric-range",
+  "kind": "feature",
+  "size": "hard",
+  "edits": [
+   {
+    "file": "more_itertools/more.py",
+    "target": "numeric_range",
+    "op": "stub"
+   }
+  ],
+  "hidden": [
+   {
+    "test_file": "tests/test_more.py",
+    "test_class": "NumericRangeTests"
+   }
+  ],
+  "statement": "The class `numeric_range` in `more_itertools/more.py` is not implemented yet: only its docstring and an `__init__` that raises NotImplementedError are there. Implement it so that it behaves exactly as its docstring describes, including the error cases and edge cases the docstring mentions. It must behave like the built-in `range` as a sequence (len, indexing, slicing, containment, count, index, equality, hash, reversed, repr, bool) for any numeric-like types the docstring mentions."
+ },
+ {
+  "id": "h6-replace-crossfile",
+  "kind": "bugfix",
+  "size": "hard",
+  "edits": [
+   {
+    "file": "more_itertools/recipes.py",
+    "target": "consume",
+    "op": "bug",
+    "old": "next(islice(iterator, n, n), None)",
+    "new": "next(islice(iterator, n, n + 1), None)"
+   }
+  ],
+  "hidden": [
+   {
+    "test_file": "tests/test_more.py",
+    "test_class": "ReplaceTests"
+   },
+   {
+    "test_file": "tests/test_recipes.py",
+    "test_class": "ConsumeTests"
+   }
+  ],
+  "statement": "Bug report: `more_itertools.replace` loses items after a match when `window_size` is larger than 1. `list(replace([0, 1, 2, 5, 0, 1, 2, 5], lambda *a: a == (0, 1, 2), [3, 4], window_size=3))` returns `[3, 4, 3, 4]`; expected `[3, 4, 5, 3, 4, 5]`. Other functions may be affected by the same cause. Find the root cause in the library and fix it there."
+ },
+ {
+  "id": "h7-minmax-two-bugs",
+  "kind": "bugfix",
+  "size": "hard",
+  "edits": [
+   {
+    "file": "more_itertools/more.py",
+    "target": "minmax",
+    "op": "bug",
+    "old": "                if x < lo:\n                    lo = x\n",
+    "new": "                if x < hi:\n                    lo = x\n"
+   },
+   {
+    "file": "more_itertools/more.py",
+    "target": "minmax",
+    "op": "bug",
+    "old": "hi, hi_key = x, x_key",
+    "new": "hi, hi_key = x, y_key"
+   }
+  ],
+  "hidden": [
+   {
+    "test_file": "tests/test_more.py",
+    "test_class": "MinMaxTests"
+   }
+  ],
+  "statement": "Bug report: `more_itertools.minmax` returns a wrong minimum for some inputs. `minmax([5, 2, 3, 3, 4])` returns `(3, 5)`; expected `(2, 5)`. A user also says results with `key=` looked wrong once but gave no example. Review the whole function and fix everything that is wrong in it."
+ },
+ {
+  "id": "h8-islice-helper",
+  "kind": "bugfix",
+  "size": "hard",
+  "edits": [
+   {
+    "file": "more_itertools/more.py",
+    "target": "_islice_helper",
+    "op": "bug",
+    "old": "                j = max(len_iter + stop, 0)\n\n            # Slice the cache",
+    "new": "                j = max(len_iter - stop, 0)\n\n            # Slice the cache"
+   }
+  ],
+  "hidden": [
+   {
+    "test_file": "tests/test_more.py",
+    "test_class": "IsliceExtendedTests"
+   }
+  ],
+  "statement": "Bug report: `more_itertools.islice_extended` crashes on some slices with a negative start and a negative stop. `list(islice_extended(range(10))[-5:-2])` raises `IndexError: pop from an empty deque`; expected `[5, 6, 7]`. Find and fix the cause."
+ }
+]

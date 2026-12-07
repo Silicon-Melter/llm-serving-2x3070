@@ -186,3 +186,52 @@ def test_score_survives_an_implementation_that_eats_memory(src, tmp_path, monkey
     monkeypatch.setenv("CODERBENCH_MEM", "2G")
     (wt / "lib.py").write_text(LIB)
     assert mt.score(FEATURE, src, wt)["passed"] is True                       # the cap does not break a normal run
+
+
+CLS = '''class Box:
+    """Hold one value."""
+
+    def __init__(self, v):
+        self.v = v
+
+    def get(self):
+        return self.v
+
+
+def after():
+    return 1
+'''
+
+
+def test_stub_of_a_class_keeps_docstring_and_drops_methods():
+    out = mt.stub_function(CLS, "Box")
+    assert '"""Hold one value."""\n\n    def __init__(self, *args, **kwargs):\n        raise NotImplementedError\n' in out
+    assert "def get" not in out and "def after():\n    return 1" in out
+    compile(out, "x", "exec")
+
+
+MULTI = {"id": "m", "kind": "bugfix", "size": "hard", "statement": "two bugs",
+         "edits": [{"file": "lib.py", "target": "add", "op": "bug", "old": "a + b", "new": "a - b"},
+                   {"file": "lib.py", "target": "double", "op": "stub"}],
+         "hidden": [{"test_file": "tests/test_lib.py", "test_class": "AddTests"},
+                    {"test_file": "tests/test_lib.py", "test_class": "DoubleTests"}]}
+
+
+def test_multi_edit_task_needs_every_edit_undone(src, tmp_path):
+    wt = mt.prepare(MULTI, src, tmp_path / "wt")
+    code = (wt / "lib.py").read_text()
+    assert "a - b" in code and "raise NotImplementedError" in code
+    assert "class" not in (wt / "tests" / "test_lib.py").read_text()          # both test classes are hidden
+    (wt / "lib.py").write_text(code.replace("a - b", "a + b"))                # only one of the two repaired
+    assert mt.score(MULTI, src, wt)["hidden"] is False
+    (wt / "lib.py").write_text(LIB)
+    assert mt.score(MULTI, src, wt)["passed"] is True
+    assert mt.allowed_files(MULTI) == ["lib.py", "tests/test_lib.py"]
+    assert mt.allowed_files(FEATURE) == ["lib.py", "tests/test_lib.py"]       # the one-edit shape still works
+
+
+def test_raw_spec_is_the_statement_and_never_calls_the_lead(src, tmp_path):
+    def boom(*a, **k):
+        raise AssertionError("the lead must not be called for a raw spec")
+    text = run.write_spec(FEATURE, "raw", src, tmp_path / "out", tmp_path / "work", boom)
+    assert "implement double" in text and (tmp_path / "out" / "specs" / "f.raw.md").read_text() == text

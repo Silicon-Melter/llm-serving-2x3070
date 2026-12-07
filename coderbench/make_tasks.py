@@ -27,20 +27,46 @@ def _node(source, name, kinds):
 
 
 def stub_function(source, name):
-    """Keep the signature and docstring of `name`; the body becomes `raise NotImplementedError`."""
-    n = _node(source, name, (ast.FunctionDef,))
+    """Keep the signature and docstring of function or class `name`. A function body becomes
+    `raise NotImplementedError`; a class body becomes an `__init__` that raises it."""
+    n = _node(source, name, (ast.FunctionDef, ast.ClassDef))
     lines = source.splitlines(keepends=True)
     first = n.body[0]
     has_doc = isinstance(first, ast.Expr) and isinstance(getattr(first, "value", None), ast.Constant) \
         and isinstance(first.value.value, str)
     keep_to = first.end_lineno if has_doc else first.lineno - 1
     indent = " " * first.col_offset
-    return "".join(lines[:keep_to]) + f"{indent}raise NotImplementedError\n" + "".join(lines[n.end_lineno:])
+    if isinstance(n, ast.ClassDef):
+        body = f"\n{indent}def __init__(self, *args, **kwargs):\n{indent}    raise NotImplementedError\n"
+    else:
+        body = f"{indent}raise NotImplementedError\n"
+    return "".join(lines[:keep_to]) + body + "".join(lines[n.end_lineno:])
+
+
+def normalise(task):
+    """Tasks come in two shapes: one edit and one hidden class (file/func/test_file/test_class[/bug]), or lists
+    under `edits` ({file, target, op: stub|bug[, old, new]}) and `hidden` ({test_file, test_class})."""
+    t = dict(task)
+    if "edits" not in t:
+        e = {"file": t["file"], "target": t["func"], "op": "stub" if t["kind"] == "feature" else "bug"}
+        if t["kind"] not in ("feature", "bugfix"):
+            raise ValueError(t["kind"])
+        e.update(t.get("bug") or {})
+        t["edits"] = [e]
+    if "hidden" not in t:
+        t["hidden"] = [{"test_file": t["test_file"], "test_class": t["test_class"]}]
+    return t
+
+
+def allowed_files(task):
+    """Files a coder is expected to touch: the edited sources and the test files."""
+    t = normalise(task)
+    return sorted({e["file"] for e in t["edits"]} | {h["test_file"] for h in t["hidden"]})
 
 
 def inject_bug(source, name, old, new):
     """Replace `old` by `new` inside function `name`; `old` must occur exactly once there."""
-    n = _node(source, name, (ast.FunctionDef,))
+    n = _node(source, name, (ast.FunctionDef, ast.ClassDef))
     lines = source.splitlines(keepends=True)
     body = "".join(lines[n.lineno - 1:n.end_lineno])
     if body.count(old) != 1:
@@ -66,17 +92,18 @@ def prepare(task, src, dest):
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(src, dest, ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache"))
-    f = dest / task["file"]
-    code = f.read_text()
-    if task["kind"] == "feature":
-        code = stub_function(code, task["func"])
-    elif task["kind"] == "bugfix":
-        code = inject_bug(code, task["func"], task["bug"]["old"], task["bug"]["new"])
-    else:
-        raise ValueError(task["kind"])
-    f.write_text(code)
-    t = dest / task["test_file"]
-    t.write_text(remove_class(t.read_text(), task["test_class"]))
+    task = normalise(task)
+    for e in task["edits"]:
+        f = dest / e["file"]
+        if e["op"] == "stub":
+            f.write_text(stub_function(f.read_text(), e["target"]))
+        elif e["op"] == "bug":
+            f.write_text(inject_bug(f.read_text(), e["target"], e["old"], e["new"]))
+        else:
+            raise ValueError(e["op"])
+    for h in task["hidden"]:
+        t = dest / h["test_file"]
+        t.write_text(remove_class(t.read_text(), h["test_class"]))
     _git(dest, "init", "-q")
     _git(dest, "add", "-A")
     _git(dest, "commit", "-q", "-m", "base")
@@ -105,11 +132,12 @@ def _pytest(args, pkg_root, tests_from, timeout):
             return False, f"TIMEOUT after {timeout} s"
 
 
-def score(task, src, dest, timeout=300):
+def score(task, src, dest, timeout=120):
     """hidden = the task's own test class; full = every test of the library (no regressions)."""
-    tests = Path(src) / Path(task["test_file"]).parent
-    name = Path(task["test_file"]).name
-    hidden, hout = _pytest([f"tests/{name}::{task['test_class']}"], dest, tests, timeout)
+    task = normalise(task)
+    tests = Path(src) / Path(task["hidden"][0]["test_file"]).parent
+    ids = [f"tests/{Path(h['test_file']).name}::{h['test_class']}" for h in task["hidden"]]
+    hidden, hout = _pytest(ids, dest, tests, timeout)
     full, fout = _pytest(["tests"], dest, tests, timeout)
     return {"hidden": hidden, "full": full, "passed": hidden and full,
             "hidden_out": hout, "full_out": fout[-1500:]}
@@ -120,7 +148,8 @@ def selfcheck(src, tasks):
     for t in tasks:
         with tempfile.TemporaryDirectory() as tmp:
             base = score(t, src, prepare(t, src, Path(tmp) / "wt"))
-            shutil.copy(Path(src) / t["file"], Path(tmp) / "wt" / t["file"])
+            for f in {e["file"] for e in normalise(t)["edits"]}:
+                shutil.copy(Path(src) / f, Path(tmp) / "wt" / f)
             ref = score(t, src, Path(tmp) / "wt")
         good = (not base["hidden"]) and ref["passed"]
         ok &= good

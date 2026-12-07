@@ -39,6 +39,16 @@ Write a short correction for the same coder: what is wrong, where (file and func
 Keep the style of the original spec. Do not paste full solution code. Output the correction only."""
 
 
+RAW = """ROLE: You are the coder for this task. Work only in the current directory (a Python library). Do not use git.
+You may run only `python -m pytest ...`; no other shell commands.
+
+TASK
+{statement}
+
+DONE WHEN: the behaviour is correct, including edge cases, and the library's existing tests still pass.
+REPORT: files changed, the test command you ran and its last line of output."""
+
+
 def parse_stream(text, root):
     """Summarise a `--output-format stream-json` transcript: final result, tool calls, tool errors, reads outside root."""
     res, calls, errors, outside = {}, 0, 0, []
@@ -104,6 +114,10 @@ def write_spec(task, style, src, out=OUT, work=WORK, call=claude):
     f = Path(out) / "specs" / f"{task['id']}.{style}.md"
     if f.exists():
         return f.read_text()
+    if style == "raw":                 # no lead: the coder gets the task statement itself
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(RAW.format(statement=task["statement"]))
+        return f.read_text()
     wt = mt.prepare(task, src, Path(work) / "wt" / "spec" / task["id"])
     prompt = (HERE / "briefs" / f"{style}.md").read_text().replace("{statement}", task["statement"])
     r = call(prompt, wt, LEAD_MODEL, LEAD_TOOLS, LEAD_TOOLS, log=Path(work) / "logs" / "spec" / f"{task['id']}.{style}.jsonl")
@@ -154,7 +168,7 @@ def run_one(arm_name, arm, task, rep, src, out=OUT, work=WORK, call=claude):
            "rounds": len(attempts) - 1, "total_wall_s": round(time.time() - t0, 1),
            "coder_wall_s": round(sum(a["coder"]["wall_s"] for a in attempts), 1),
            "lead_wall_s": round(sum(x["wall_s"] for x in corrections), 1),
-           "files_changed": changed, "out_of_scope": [p for p in changed if p not in (task["file"], task["test_file"])],
+           "files_changed": changed, "out_of_scope": [p for p in changed if p not in mt.allowed_files(task)],
            "diff_lines": sum(1 for l in diff.splitlines() if l[:1] in "+-" and l[:3] not in ("+++", "---")),
            "attempts": attempts, "corrections": corrections}
     f.parent.mkdir(parents=True, exist_ok=True)
@@ -169,13 +183,15 @@ def main():
     ap.add_argument("--arm")
     ap.add_argument("--tasks", default="")
     ap.add_argument("--reps", type=int, default=2)
+    ap.add_argument("--taskfile", default=None, help="task list (default coderbench/tasks.json)")
+    ap.add_argument("--styles", default="standard,tight")
     a = ap.parse_args()
     src = WORK / "src"
-    tasks = [t for t in mt.load_tasks() if not a.tasks or t["id"] in a.tasks.split(",")]
+    tasks = [t for t in mt.load_tasks(a.taskfile) if not a.tasks or t["id"] in a.tasks.split(",")]
     arms = json.loads((HERE / "arms.json").read_text())
     if a.cmd == "spec":
         for t in tasks:
-            for style in ("standard", "tight"):
+            for style in a.styles.split(","):
                 print(t["id"], style, len(write_spec(t, style, src)), "chars", flush=True)
         return
     arm = arms[a.arm]
