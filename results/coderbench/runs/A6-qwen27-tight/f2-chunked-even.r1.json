@@ -1,0 +1,44 @@
+{
+ "arm": "A6-qwen27-tight",
+ "task": "f2-chunked-even",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 260.5,
+ "coder_wall_s": 250.7,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "check_chunked_even_examples.py",
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [
+  "check_chunked_even_examples.py"
+ ],
+ "diff_lines": 52,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 21,
+    "api_ms": 249254,
+    "cost_usd": 0.2942865,
+    "in_tokens": 9739,
+    "out_tokens": 6220,
+    "cache_read": 180183,
+    "cache_write": 0,
+    "tool_calls": 20,
+    "tool_errors": 9,
+    "outside_paths": [],
+    "wall_s": 250.7,
+    "report_tail": "st(chunked_even([1,2], 0))` \u2192 raises `ValueError('n must be at least 1')`\n- Sanity extras: `n=1` and `n=2` cases correct\n\n## One caveat\nI created a temporary verification script `check_chunked_even_examples.py` at the repo root (the sandbox blocked inline `python -c` execution). All its assertions passed (`1 passed in 0.01s`), but my attempts to `rm` it required an approval that wasn't granted, so the file is still on disk. It is untracked and outside `more_itertools/`; if the lead collects untracked files as well, please discard it \u2014 only `more_itertools/more.py` contains the intended change."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

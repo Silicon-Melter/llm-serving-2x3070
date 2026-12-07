@@ -1,0 +1,41 @@
+{
+ "arm": "A6-qwen27-tight",
+ "task": "f4-set-partitions",
+ "kind": "feature",
+ "size": "large",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 113.0,
+ "coder_wall_s": 103.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 43,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 5,
+    "api_ms": 102589,
+    "cost_usd": 0.122375,
+    "in_tokens": 8665,
+    "out_tokens": 2518,
+    "cache_read": 32200,
+    "cache_write": 0,
+    "tool_calls": 4,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 103.3,
+    "report_tail": "ps `kk` over `1..n` (empty input yields nothing); else yields filtered `helper(L, k)`. All control flow uses `yield`, so it stays a generator and the `ValueError` surfaces on iteration start.\n\nThe passing doctests verify the docstring output order (`['a','bc']`, `['ab','c']`, `['b','ac']` for `k=2`; the five full partitions; the `max_size=2` set). The edge cases (`k>n` \u2192 `[]`, empty input \u2192 `[]`, `min_size > max_size` \u2192 `[]`, `ValueError` for `k <= 0`) are implemented exactly per the spec's steps; I attempted one extra runtime check of them but that command was declined, so it wasn't executed."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

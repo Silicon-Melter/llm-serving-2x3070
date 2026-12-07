@@ -1,0 +1,42 @@
+{
+ "arm": "A3-qwen4-high-std",
+ "task": "b4-interleave-evenly",
+ "kind": "bugfix",
+ "size": "large",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 172.0,
+ "coder_wall_s": 162.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 37,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 19,
+    "api_ms": 152523,
+    "cost_usd": 0.23361449999999997,
+    "in_tokens": 11382,
+    "out_tokens": 3703,
+    "cache_read": 168259,
+    "cache_write": 0,
+    "tool_calls": 18,
+    "tool_errors": 5,
+    "outside_paths": [],
+    "wall_s": 162.3,
+    "report_tail": "ing worth flagging: the task description says `tests/test_more.py` runs the module doctests through `load_tests`, but pytest does not honour the `unittest` `load_tests` protocol \u2014 collecting the file shows no doctest items (`--collect-only -q | grep -ci interleave_evenly` \u2192 `0`). So the doctests were not actually exercised by that command. I ran them separately to confirm the docstring examples still pass:\n\n```\npython -m pytest --doctest-modules more_itertools/more.py -q\n113 passed, 1 skipped in 0.31s\n```\n\n(The skip is the pre-existing `# doctest: +SKIP` on `interleave_randomly`.) No failures."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

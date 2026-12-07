@@ -1,0 +1,28 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 243af8d..64ca52e 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1588,6 +1588,9 @@ def split_at(iterable, pred, maxsplit=-1, keep_separator=False):
+         >>> list(split_at('abcdcba', lambda x: x == 'b', keep_separator=True))
+         [['a'], ['b'], ['c', 'd', 'c'], ['b'], ['a']]
+ 
++        >>> list(split_at('abcde', lambda x: x == 'c', maxsplit=1, keep_separator=True))
++        [['a', 'b'], ['c'], ['d', 'e']]
++
+     """
+     if maxsplit == 0:
+         yield list(iterable)
+@@ -1598,11 +1601,11 @@ def split_at(iterable, pred, maxsplit=-1, keep_separator=False):
+     for item in it:
+         if pred(item):
+             yield buf
++            if keep_separator:
++                yield [item]
+             if maxsplit == 1:
+                 yield list(it)
+                 return
+-            if keep_separator:
+-                yield [item]
+             buf = []
+             maxsplit -= 1
+         else:

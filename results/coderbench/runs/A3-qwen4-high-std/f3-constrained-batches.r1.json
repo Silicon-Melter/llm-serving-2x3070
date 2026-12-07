@@ -1,0 +1,77 @@
+{
+ "arm": "A3-qwen4-high-std",
+ "task": "f3-constrained-batches",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 533.1,
+ "coder_wall_s": 501.0,
+ "lead_wall_s": 11.9,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 133,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 33,
+    "api_ms": 354411,
+    "cost_usd": 0.5635600000000001,
+    "in_tokens": 19253,
+    "out_tokens": 8639,
+    "cache_read": 502640,
+    "cache_write": 0,
+    "tool_calls": 32,
+    "tool_errors": 6,
+    "outside_paths": [],
+    "wall_s": 382.8,
+    "report_tail": " (it raises even when the current batch is non-empty and would just be flushed). That follows the spec as written and matches the semantics that an oversized item can never fit any batch, but it does mean the error fires before the pending batch is yielded \u2014 i.e. a partially-consumed generator discards its in-progress batch rather than emitting it. I think that's right for a strict mode, but flagging it as a judgement call.\n- Error messages are my own wording (`'max_size must be positive'`, `'max_count must be positive'`, `'item is larger than max_size'`); the docstring doesn't prescribe them."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 11,
+    "api_ms": 108112,
+    "cost_usd": 0.14942650000000002,
+    "in_tokens": 6592,
+    "out_tokens": 2860,
+    "cache_read": 89933,
+    "cache_write": 0,
+    "tool_calls": 10,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 118.2,
+    "report_tail": " 8.93s\n```\n\nZero failures. The two docstring examples are covered by the module `DocTestSuite` in this run and pass.\n\n## Behaviour I was unsure about\n\n- The `strict=True` oversized-item message is still `'item is larger than max_size'`. Per your report only `test_nonpositive_max_count` was failing, so I left it alone rather than guess at an expected wording. If the acceptance test regex-matches that message too, it's a one-line change at `more.py:4977`.\n- I did not add an `assertRaisesRegex` for the strict message in `test_strict_rejects_oversized_item`, to stay within the scope you specified."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 10694,
+   "cost_usd": 0.0873546,
+   "in_tokens": 4,
+   "out_tokens": 1101,
+   "cache_read": 13753,
+   "cache_write": 7821,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 11.9
+  }
+ ]
+}

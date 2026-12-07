@@ -1,0 +1,41 @@
+{
+ "arm": "A6-qwen27-tight",
+ "task": "b3-split-at",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 78.4,
+ "coder_wall_s": 68.7,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 7,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 67963,
+    "cost_usd": 0.09947199999999999,
+    "in_tokens": 8063,
+    "out_tokens": 1590,
+    "cache_read": 38814,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 68.7,
+    "report_tail": "ck, the `keep_separator` yield now comes right after `yield buf` and before the `maxsplit == 1` check (new order: a, c, b, d, e). No other lines changed.\n2. **Docstring** \u2014 added the doctest example after the existing `keep_separator=True` example, 8-space indented, with a blank line before the closing `\"\"\"`:\n   ```\n   >>> list(split_at('abcde', lambda x: x == 'c', maxsplit=1, keep_separator=True))\n   [['a', 'b'], ['c'], ['d', 'e']]\n   ```\n\n**CHECK command:** `python -m pytest --doctest-modules more_itertools/more.py -q -k split_at`\n\n**Last line of output:** `1 passed, 113 deselected in 0.05s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

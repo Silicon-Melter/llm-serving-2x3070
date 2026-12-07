@@ -1,0 +1,41 @@
+{
+ "arm": "A6-qwen27-tight",
+ "task": "b2-windowed",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 89.9,
+ "coder_wall_s": 80.1,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 10,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 79393,
+    "cost_usd": 0.1079965,
+    "in_tokens": 8814,
+    "out_tokens": 1901,
+    "cache_read": 32803,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 80.1,
+    "report_tail": "list(windowed([1, 2, 3, 4, 5, 6], 2, step=3))\n       [(1, 2), (4, 5)]\n   ```\n   Signature, `ValueError` checks, first-window logic, and the `filler`/`islice` loop are unchanged.\n\n**CHECK command run:**\n```\npython -m pytest --doctest-modules more_itertools/more.py -q -k windowed\n```\nLast line of output:\n```\n2 passed, 112 deselected in 0.05s\n```\n\nNote: an extra ad-hoc sanity script I attempted for the remaining EXAMPLES cases was not approved, so it didn't run; the required doctest check (covering the bug case and the `step < n` case via `windowed`/`windowed_complete` doctests) reports 0 failed."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

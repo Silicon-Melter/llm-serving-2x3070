@@ -1,0 +1,42 @@
+{
+ "arm": "A5-qwen4-low-tight",
+ "task": "b4-interleave-evenly",
+ "kind": "bugfix",
+ "size": "large",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 105.1,
+ "coder_wall_s": 95.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 37,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 94618,
+    "cost_usd": 0.11040750000000002,
+    "in_tokens": 9961,
+    "out_tokens": 1910,
+    "cache_read": 25705,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 95.4,
+    "report_tail": "(unchanged behaviour), mixed lengths, the empty input, mismatched `lengths`, and an iterator without `__len__`. No existing tests were modified, and no imports were added.\n\n**CHECK**\n\n```\npython -m pytest tests/test_more.py -q -k InterleaveEvenly\n```\n\nLast line of output:\n\n```\n7 passed, 609 deselected in 0.17s\n```\n\nAll 7 passed, 0 failed. One note worth flagging: with 2 iterables the fix is a no-op (`dims == 2`), which matches the statement that the 2-iterable path was already correct \u2014 but it also means the 2-iterable test only guards against regression, it does not exercise the changed line."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

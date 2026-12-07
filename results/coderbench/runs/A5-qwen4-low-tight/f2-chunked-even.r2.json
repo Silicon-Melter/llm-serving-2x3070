@@ -1,0 +1,45 @@
+{
+ "arm": "A5-qwen4-low-tight",
+ "task": "f2-chunked-even",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 338.6,
+ "coder_wall_s": 329.0,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 38,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 20,
+    "api_ms": 327413,
+    "cost_usd": 0.38963949999999997,
+    "in_tokens": 11851,
+    "out_tokens": 9107,
+    "cache_read": 205419,
+    "cache_write": 0,
+    "tool_calls": 19,
+    "tool_errors": 8,
+    "outside_paths": [
+     "/tmp/ce_verify.py",
+     "/tmp/ce_scratch/test_chunked_even_scratch.py",
+     "/tmp/ce_scratch/test_chunked_even_scratch.py"
+    ],
+    "wall_s": 329.0,
+    "report_tail": " raises `ValueError`.\n- Exhaustive property check over `n = 1..11` \u00d7 `total = 0..299`: order preserved, every chunk `<= n`, lengths differ by at most 1 with longer first, exactly `ceil(total / n)` lists, and mutating a returned list does not affect the source.\n\nOne note on my own test harness rather than the code: my first property check crashed with `ValueError: max() iterable argument is empty` on the `total=0` case. That was a bug in the scratch test (calling `max()` on an empty list of chunk lengths), not in `chunked_even` \u2014 `total=0` correctly returns `[]`. I fixed the test and it passed."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

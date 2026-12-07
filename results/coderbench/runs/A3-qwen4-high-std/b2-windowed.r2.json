@@ -1,0 +1,42 @@
+{
+ "arm": "A3-qwen4-high-std",
+ "task": "b2-windowed",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 274.4,
+ "coder_wall_s": 264.8,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 87,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 12,
+    "api_ms": 250665,
+    "cost_usd": 0.270947,
+    "in_tokens": 14158,
+    "out_tokens": 6142,
+    "cache_read": 93214,
+    "cache_write": 0,
+    "tool_calls": 11,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 264.8,
+    "report_tail": " `n=4, step=5` and `n=3, step=4` with `'!'`; no all-filler window\n- `test_invalid_n` \u2014 `ValueError` for `n=0`\n- `test_invalid_step` \u2014 `ValueError` for `step=0`\n\n## Commands run\n\n| Command | Final summary line |\n|---|---|\n| `python -m pytest tests/test_more.py -q -k \"Windowed\"` | `15 passed, 609 deselected, 4 subtests passed in 0.17s` |\n| `python -m pytest tests/test_more.py -q` | `624 passed, 11305 subtests passed in 3.64s` |\n| `python -m pytest tests -q` | `769 passed, 21181 subtests passed in 8.95s` |\n\nNo failures. `list(mi.windowed([1, 2, 3, 4, 5, 6], 2, step=3)) == [(1, 2), (4, 5)]` holds."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

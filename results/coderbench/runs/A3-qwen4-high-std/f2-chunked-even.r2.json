@@ -1,0 +1,81 @@
+{
+ "arm": "A3-qwen4-high-std",
+ "task": "f2-chunked-even",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 2832.9,
+ "coder_wall_s": 2797.8,
+ "lead_wall_s": 13.4,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 138,
+ "attempts": [
+  {
+   "coder": {
+    "ok": false,
+    "turns": 11,
+    "api_ms": 1241210,
+    "cost_usd": 0.9243505,
+    "in_tokens": 10516,
+    "out_tokens": 33570,
+    "cache_read": 65041,
+    "cache_write": 0,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 1241.7,
+    "error": "[claude-code:unrecognized_model] {\"model\":\"qwen-local\",\"query_source\":\"sdk\"}\n",
+    "report_tail": "API Error: Claude's response exceeded the 8192 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 46,
+    "api_ms": 1483861,
+    "cost_usd": 1.7687145000000002,
+    "in_tokens": 23380,
+    "out_tokens": 41056,
+    "cache_read": 1250829,
+    "cache_write": 0,
+    "tool_calls": 44,
+    "tool_errors": 11,
+    "outside_paths": [
+     "/tmp/ce_check.py",
+     "/tmp/ce_check_test.py"
+    ],
+    "wall_s": 1556.1,
+    "report_tail": " and `chunked` in this same module already raises `ValueError('n must be at least 0')` for negative `n`. If you'd rather have no guard, say so and I'll drop it (the acceptance suite's 8 tests appear not to cover `n <= 0`).\n\n### Other notes\n\n- `n=None` raises `TypeError` either way (with or without the guard), same as before.\n- `.pytest_cache/` was created in the repo root by the test runs; it is listed in `.gitignore`, so it won't appear in the diff.\n- I could not run `flake8` (command not permitted in this session); I checked line lengths manually instead \u2014 no line I added exceeds 79 columns."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 12199,
+   "cost_usd": 0.088938,
+   "in_tokens": 4,
+   "out_tokens": 1321,
+   "cache_read": 13390,
+   "cache_write": 7478,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 13.4
+  }
+ ]
+}

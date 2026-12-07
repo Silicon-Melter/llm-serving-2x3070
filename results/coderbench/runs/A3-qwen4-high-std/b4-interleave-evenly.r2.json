@@ -1,0 +1,42 @@
+{
+ "arm": "A3-qwen4-high-std",
+ "task": "b4-interleave-evenly",
+ "kind": "bugfix",
+ "size": "large",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 236.7,
+ "coder_wall_s": 226.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 41,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 11,
+    "api_ms": 221581,
+    "cost_usd": 0.27137349999999993,
+    "in_tokens": 11399,
+    "out_tokens": 6274,
+    "cache_read": 115057,
+    "cache_write": 0,
+    "tool_calls": 10,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 226.9,
+    "report_tail": "yTests.test_lengths_undeterminable` \u2014 `ValueError` with a `count()` in the input\n- `InterleaveEvenlyTests.test_mismatching_lengths` \u2014 `ValueError` when `len(lengths) != len(iterables)`\n- `InterleaveEvenlyTests.test_empty` \u2014 `list(interleave_evenly([])) == []`\n\n## Test run\n\n```\npython -m pytest tests/test_more.py -q\n615 passed, 11318 subtests passed in 3.74s\n```\n\nNothing failed. I also ran `python -m pytest --doctest-modules more_itertools/more.py -q` separately (113 passed, 1 skipped) as a cross-check, and `git diff` only to confirm the scope of the change \u2014 no git operations that alter state."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,44 @@
+{
+ "arm": "A5-qwen4-low-tight",
+ "task": "f1-sliced",
+ "kind": "feature",
+ "size": "small",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 139.0,
+ "coder_wall_s": 129.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 16,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 13,
+    "api_ms": 128070,
+    "cost_usd": 0.16621799999999998,
+    "in_tokens": 8759,
+    "out_tokens": 3242,
+    "cache_read": 82746,
+    "cache_write": 0,
+    "tool_calls": 12,
+    "tool_errors": 3,
+    "outside_paths": [
+     "/tmp/claude-1000/home-eric-projects-webapp/b7ebe255-8a26-4e63-afda-5e1a346711b7/scratchpad/check_sliced.py",
+     "/tmp/claude-1000/home-eric-projects-webapp/b7ebe255-8a26-4e63-afda-5e1a346711b7/scratchpad/check_sliced.py"
+    ],
+    "wall_s": 129.2,
+    "report_tail": "pytest tests/ -q -k \"sliced\"` deselected all 759 tests \u2014 the repo has no tests named for `sliced`, so the doctest was the only automated coverage.\n- My two attempts to run an ad-hoc script exercising the EXAMPLE list (strict-mode error timing, negative-`n` immediacy, `n == 0` / empty-seq edge cases) were both denied by the permission prompt, so those behaviours are reasoned from the code, not observed at runtime. The code path mirrors `chunked` at lines 234\u2013248 exactly: the `n < 0` raise happens at call time, and the strict `ValueError` fires during iteration after the full slices are yielded."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

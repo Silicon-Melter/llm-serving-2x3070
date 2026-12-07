@@ -1,0 +1,42 @@
+{
+ "arm": "A5-qwen4-low-tight",
+ "task": "b4-interleave-evenly",
+ "kind": "bugfix",
+ "size": "large",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 101.7,
+ "coder_wall_s": 91.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 35,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 91112,
+    "cost_usd": 0.116705,
+    "in_tokens": 10055,
+    "out_tokens": 1970,
+    "cache_read": 34360,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 91.9,
+    "report_tail": " `InterleaveRandomlyTests`, with two blank lines on each side. Seven test methods, one per example: three-iterable bug case, decreasing lengths, two-iterable (unchanged behavior), mixed lengths, empty input, mismatching-lengths `ValueError`, undeterminable-length `ValueError`. Both error cases call `list(...)` inside `assertRaises`, since the function is a generator.\n\n**CHECK**\n\n```\npython -m pytest tests/test_more.py -q -k InterleaveEvenly\n```\n\nLast line: `7 passed, 609 deselected in 0.17s`\n\nThe expected values in the tests were the ones from the spec; no failures meant none needed adjusting."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

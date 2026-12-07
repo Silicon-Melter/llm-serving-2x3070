@@ -1,0 +1,42 @@
+{
+ "arm": "A6-qwen27-tight",
+ "task": "b4-interleave-evenly",
+ "kind": "bugfix",
+ "size": "large",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 407.6,
+ "coder_wall_s": 397.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 37,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 9,
+    "api_ms": 396554,
+    "cost_usd": 0.33799,
+    "in_tokens": 12043,
+    "out_tokens": 10043,
+    "cache_read": 53400,
+    "cache_write": 0,
+    "tool_calls": 7,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 397.9,
+    "report_tail": "rrors = [delta_primary // dims] * len(deltas_secondary)` (was `delta_primary // 2`). Nothing else in the file changed.\n- `tests/test_more.py:1244-1276` \u2014 new `class InterleaveEvenlyTests(TestCase)` with 7 tests covering every EXAMPLE (three-iterable bug case, mixed lengths, two-iterable unchanged behavior, docstring example, empty input, and both `ValueError` cases \u2014 each wrapped in `list(...)` inside `assertRaises`, since the validation runs in the generator body).\n\n**CHECK:** `python -m pytest tests/test_more.py -q -k InterleaveEvenly`\nLast line of output: `7 passed, 609 deselected in 0.15s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

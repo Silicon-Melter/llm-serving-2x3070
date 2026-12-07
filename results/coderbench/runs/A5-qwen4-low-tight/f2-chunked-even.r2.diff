@@ -1,0 +1,49 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 5fc3819..3cbfb58 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4627,7 +4627,43 @@ def chunked_even(iterable, n):
+     [[1, 2, 3], [4, 5, 6], [7]]
+ 
+     """
+-    raise NotImplementedError
++    if n < 1:
++        raise ValueError('n must be at least 1')
++
++    iterator = iter(iterable)
++
++    # Items held back so the final tail can always be split evenly.
++    min_buffer = (n - 1) * (n - 2)
++    buffer = list(islice(iterator, min_buffer))
++    threshold = min_buffer + n + 1
++
++    # Streaming phase: take one item at a time to stay lazy on infinite
++    # iterators, emitting a full-size list as soon as the buffer fills up.
++    for item in iterator:
++        buffer.append(item)
++        if len(buffer) == threshold:
++            yield buffer[:n]
++            del buffer[:n]
++
++    length = len(buffer)
++    if length == 0:
++        return
++
++    # Tail phase: distribute the remaining items as evenly as possible.
++    num_lists = -(-length // n)
++    full_size = -(-length // num_lists)
++    partial_size = full_size - 1
++    num_full = length - partial_size * num_lists
++
++    for i in range(num_full):
++        start = i * full_size
++        yield buffer[start:start + full_size]
++
++    if partial_size > 0:
++        start = num_full * full_size
++        while start < length:
++            yield buffer[start:start + partial_size]
++            start += partial_size
+ 
+ 
+ def zip_broadcast(*objects, scalar_types=(str, bytes), strict=False):

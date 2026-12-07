@@ -1,0 +1,44 @@
+{
+ "arm": "A3-qwen4-high-std",
+ "task": "f4-set-partitions",
+ "kind": "feature",
+ "size": "large",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 1006.6,
+ "coder_wall_s": 996.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 136,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 40,
+    "api_ms": 982593,
+    "cost_usd": 1.2655894999999997,
+    "in_tokens": 30278,
+    "out_tokens": 27965,
+    "cache_read": 830149,
+    "cache_write": 0,
+    "tool_calls": 39,
+    "tool_errors": 7,
+    "outside_paths": [
+     "/tmp/sp_check.py"
+    ],
+    "wall_s": 996.9,
+    "report_tail": "artitions_are_independent`.\n- **Order of operations.** `list(iterable)` is consumed before the `k` check, following the numbered steps in the spec; both still only fire on the first `next()` because the function is a generator.\n- **Quoting.** The error message uses double quotes because it contains an apostrophe (`Can't`), so single quotes weren't practical.\n- **Tooling.** `ruff format --check` was blocked by the sandbox, so I checked line lengths (\u226479) with a content search and hand-matched black/ruff conventions (split calls, no slice-space nitpicks) rather than verifying with the formatter."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

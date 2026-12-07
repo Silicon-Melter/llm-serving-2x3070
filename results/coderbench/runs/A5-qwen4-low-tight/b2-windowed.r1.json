@@ -1,0 +1,41 @@
+{
+ "arm": "A5-qwen4-low-tight",
+ "task": "b2-windowed",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 78.4,
+ "coder_wall_s": 68.8,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 10,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 68112,
+    "cost_usd": 0.08686749999999999,
+    "in_tokens": 8196,
+    "out_tokens": 1210,
+    "cache_read": 31275,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 68.8,
+    "report_tail": "window, never enough for an all-fill window.\n- New doctest added after the `step=2` example: `list(windowed([1, 2, 3, 4, 5, 6], 2, step=3))` \u2192 `[(1, 2), (4, 5)]`.\n\n**CHECK command:**\n```\npython -m pytest --doctest-modules more_itertools/more.py -q -k windowed\n```\nLast line of output:\n```\n2 passed, 112 deselected in 0.06s\n```\n\nNote: I also tried a quick `python -c` sanity check of the remaining EXAMPLES edge cases (`[1..7]` with `step=3`, and the `step=0` ValueError), but that command needed approval and was denied, so those two cases are not independently verified beyond the doctests that ran."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

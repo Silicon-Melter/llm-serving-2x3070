@@ -1,0 +1,318 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 8d425c7..69d3c8e 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -3570,7 +3570,50 @@ def set_partitions(iterable, k=None, min_size=None, max_size=None):
+     ['a', 'b', 'c']
+ 
+     """
+-    raise NotImplementedError
++    L = list(iterable)
++    n = len(L)
++
++    if k is not None:
++        if k < 1:
++            raise ValueError(
++                "Can't partition in a negative or zero number of groups"
++            )
++        if k > n:
++            return
++        block_counts = (k,)
++    else:
++        block_counts = range(1, n + 1)
++
++    if min_size is None:
++        min_size = 0
++    if max_size is None:
++        max_size = n
++    if min_size > max_size:
++        return
++
++    def _set_partitions(items, blocks):
++        # Yield every partition of *items* into exactly *blocks* groups.
++        if blocks == 1:
++            # A single group holds every item, in the original order.
++            yield [items]
++        elif len(items) == blocks:
++            # As many items as groups, so each group gets one item.
++            yield [[item] for item in items]
++        else:
++            e, *M = items
++            # *e* forms a group of its own, at the front.
++            for p in _set_partitions(M, blocks - 1):
++                yield [[e]] + p
++            # Otherwise *e* joins one of the *blocks* groups already there.
++            # Every result is a fresh list, so nothing shared is mutated.
++            for p in _set_partitions(M, blocks):
++                for i in range(len(p)):
++                    yield p[:i] + [[e] + p[i]] + p[i + 1:]
++
++    for blocks in block_counts:
++        for part in _set_partitions(L, blocks):
++            if all(min_size <= len(block) <= max_size for block in part):
++                yield part
+ 
+ 
+ class time_limited:
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 8f972a0..cdf3699 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -7319,3 +7319,257 @@ class TestRandomOrderedRange(TestCase):
+         # Without mitigation the LCG doesn't produce many distinct permutations
+         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
+         self.assertEqual(len(perms), factorial(6))
++
++
++class SetPartitionsTests(TestCase):
++    """Tests for ``set_partitions()``"""
++
++    @staticmethod
++    def _stirling_rows(n):
++        """Stirling numbers of the second kind, ``S(i, j)``, as rows."""
++        rows = [[1]]  # ``S(0, 0) == 1``
++        for i in range(1, n + 1):
++            prev = rows[-1]
++            rows.append(
++                [
++                    0
++                    if j == 0
++                    else j * (prev[j] if j < len(prev) else 0) + prev[j - 1]
++                    for j in range(i + 1)
++                ]
++            )
++        return rows
++
++    @staticmethod
++    def _bell_numbers(n):
++        """The Bell numbers ``B(0)`` through ``B(n)``."""
++        rows = SetPartitionsTests._stirling_rows(n)
++        return [sum(row) for row in rows]
++
++    @staticmethod
++    def _brute_force(n):
++        """Set partitions of ``range(n)``, by an independent algorithm.
++
++        Every partition is enumerated as a restricted growth string, so this
++        shares no logic with the implementation under test.
++        """
++
++        def grow(prefix, used):
++            if len(prefix) == n:
++                groups = [[] for _ in range(used)]
++                for position, label in enumerate(prefix):
++                    groups[label].append(position)
++                return [frozenset(frozenset(g) for g in groups)]
++            found = []
++            for label in range(used + 1):
++                found.extend(grow(prefix + [label], max(used, label + 1)))
++            return found
++
++        return grow([], 0)
++
++    @staticmethod
++    def _index_set(partition):
++        """A partition as a set of frozensets, for order-insensitive use."""
++        return frozenset(frozenset(block) for block in partition)
++
++    @staticmethod
++    def _joined(partitions):
++        """Render partitions of a string as lists of strings."""
++        return [[''.join(block) for block in part] for part in partitions]
++
++    def test_docstring_examples(self):
++        # The exact output order documented on ``set_partitions``.
++        self.assertEqual(
++            self._joined(mi.set_partitions('abc', 2)),
++            [['a', 'bc'], ['ab', 'c'], ['b', 'ac']],
++        )
++        self.assertEqual(
++            self._joined(mi.set_partitions('abc')),
++            [
++                ['abc'],
++                ['a', 'bc'],
++                ['ab', 'c'],
++                ['b', 'ac'],
++                ['a', 'b', 'c'],
++            ],
++        )
++        self.assertEqual(
++            self._joined(mi.set_partitions('abc', min_size=2)), [['abc']]
++        )
++        self.assertEqual(
++            self._joined(mi.set_partitions('abc', max_size=2)),
++            [['a', 'bc'], ['ab', 'c'], ['b', 'ac'], ['a', 'b', 'c']],
++        )
++
++    def test_bell_numbers(self):
++        # With no ``k`` the count is the Bell number.  Empty input is a
++        # special case: it yields nothing at all.
++        for n, expected in enumerate([0, 1, 2, 5, 15, 52, 203]):
++            with self.subTest(n=n):
++                self.assertEqual(
++                    len(list(mi.set_partitions(range(n)))), expected
++                )
++        # Cross-check the same counts against summed Stirling numbers.
++        for n, expected in enumerate(self._bell_numbers(6)):
++            with self.subTest(n=n, source='stirling'):
++                self.assertEqual(
++                    len(list(mi.set_partitions(range(n)))),
++                    0 if n == 0 else expected,
++                )
++
++    def test_stirling_numbers(self):
++        # A fixed ``k`` gives the Stirling number of the second kind.
++        rows = self._stirling_rows(6)
++        self.assertEqual(rows[5][2:5], [15, 25, 10])  # n == 5
++        for n in range(7):
++            for k in range(1, n + 1):
++                with self.subTest(n=n, k=k):
++                    self.assertEqual(
++                        len(list(mi.set_partitions(range(n), k))), rows[n][k]
++                    )
++
++    def test_matches_brute_force(self):
++        # Every partition is produced, exactly once.
++        for n in range(1, 6):
++            with self.subTest(n=n):
++                actual = [
++                    self._index_set(part)
++                    for part in mi.set_partitions(range(n))
++                ]
++                expected = self._brute_force(n)
++                self.assertEqual(set(actual), set(expected))
++                self.assertEqual(len(actual), len(expected))
++                self.assertEqual(len(set(actual)), len(actual))
++
++    def test_blocks_cover_the_input(self):
++        # Each position lands in exactly one block, and repeats are absent.
++        bells = self._bell_numbers(6)
++        for n in range(1, 6):
++            with self.subTest(n=n):
++                seen = set()
++                for part in mi.set_partitions(range(n)):
++                    flat = [i for block in part for i in block]
++                    self.assertEqual(sorted(flat), list(range(n)))
++                    key = self._index_set(part)
++                    self.assertNotIn(key, seen)
++                    seen.add(key)
++                self.assertEqual(len(seen), bells[n])
++
++    def test_min_and_max_size(self):
++        # Filtering is equivalent to dropping partitions from the full
++        # enumeration whose blocks fall outside the requested range.
++        bounds = [
++            (None, None),
++            (2, None),
++            (None, 2),
++            (1, 3),
++            (2, 3),
++            (3, 2),  # min_size > max_size
++        ]
++        for n in range(1, 6):
++            for min_size, max_size in bounds:
++                with self.subTest(n=n, bounds=(min_size, max_size)):
++                    expected = [
++                        part
++                        for part in self._brute_force(n)
++                        if all(
++                            (min_size is None or min_size <= len(block))
++                            and (max_size is None or len(block) <= max_size)
++                            for block in part
++                        )
++                    ]
++                    actual = [
++                        self._index_set(part)
++                        for part in mi.set_partitions(
++                            range(n),
++                            min_size=min_size,
++                            max_size=max_size,
++                        )
++                    ]
++                    self.assertEqual(set(actual), set(expected))
++                    self.assertEqual(len(actual), len(expected))
++
++    def test_min_size_examples(self):
++        self.assertEqual(
++            list(mi.set_partitions('abcd', min_size=2)),
++            [
++                [['a', 'b', 'c', 'd']],
++                [['a', 'b'], ['c', 'd']],
++                [['b', 'c'], ['a', 'd']],
++                [['a', 'c'], ['b', 'd']],
++            ],
++        )
++        # Nothing can satisfy both bounds at once.
++        self.assertEqual(
++            list(mi.set_partitions('abc', min_size=3, max_size=1)), []
++        )
++
++    def test_invalid_k(self):
++        for k in (0, -1):
++            with self.subTest(k=k):
++                with self.assertRaises(ValueError):
++                    list(mi.set_partitions('abc', k))
++
++    def test_error_is_raised_lazily(self):
++        # ``set_partitions`` is a generator, so nothing runs until it is
++        # advanced for the first time.
++        partitions = mi.set_partitions('abc', 0)
++        self.assertIsInstance(partitions, Iterator)
++        with self.assertRaises(ValueError):
++            next(partitions)
++
++    def test_k_greater_than_n(self):
++        self.assertEqual(list(mi.set_partitions('abc', 4)), [])
++        self.assertEqual(list(mi.set_partitions(range(3), 10)), [])
++
++    def test_k_equals_n(self):
++        # Exactly one partition: every item alone, in input order.
++        self.assertEqual(
++            list(mi.set_partitions('abc', 3)), [[['a'], ['b'], ['c']]]
++        )
++        self.assertEqual(
++            list(mi.set_partitions(range(4), 4)), [[[0], [1], [2], [3]]]
++        )
++
++    def test_empty_input(self):
++        self.assertEqual(list(mi.set_partitions([])), [])
++        self.assertEqual(list(mi.set_partitions([], 1)), [])
++        self.assertEqual(list(mi.set_partitions(iter([]))), [])
++
++    def test_duplicates_are_not_removed(self):
++        # Items are distinct by position, so repeated values still give the
++        # Bell number of the input length.
++        self.assertEqual(len(list(mi.set_partitions('aab'))), 5)
++        self.assertEqual(len(list(mi.set_partitions('aaa'))), 5)
++        self.assertEqual(len(list(mi.set_partitions('aaa', 2))), 3)
++
++    def test_iterator_input(self):
++        # The input is read once, so a one-shot iterator is enough.
++        self.assertEqual(
++            list(mi.set_partitions(iter('abc'), 2)),
++            [[['a'], ['b', 'c']], [['a', 'b'], ['c']], [['b'], ['a', 'c']]],
++        )
++        self.assertEqual(len(list(mi.set_partitions(iter(range(5))))), 52)
++        self.assertEqual(
++            list(mi.set_partitions((x for x in 'aab'))),
++            list(mi.set_partitions('aab')),
++        )
++
++    def test_result_types(self):
++        for part in mi.set_partitions('abc'):
++            self.assertIsInstance(part, list)
++            for block in part:
++                self.assertIsInstance(block, list)
++
++    def test_results_are_not_aliased(self):
++        # Mutating a yielded partition must not corrupt the others, nor a
++        # later run.
++        results = list(mi.set_partitions(range(4), 2))
++        expected = [list(map(list, part)) for part in results]
++        for part in results:
++            for block in part:
++                block.append('x')
++        self.assertEqual(
++            [[block[:-1] for block in part] for part in results], expected
++        )
++        self.assertEqual(list(mi.set_partitions(range(4), 2)), expected)

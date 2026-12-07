@@ -1,0 +1,41 @@
+{
+ "arm": "A5-qwen4-low-tight",
+ "task": "f3-constrained-batches",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 69.4,
+ "coder_wall_s": 59.7,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 30,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 58966,
+    "cost_usd": 0.09258949999999999,
+    "in_tokens": 8267,
+    "out_tokens": 1279,
+    "cache_read": 38559,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 59.7,
+    "report_tail": " 0.05s`\n\nThe body follows the steps exactly: two `ValueError` validations, the `strict` size check (`'item size exceeds maximum size'`), `reached_count`/`reached_size` flags, a flush guarded by `batch_count > 0` so an oversized item with `strict=False` starts its own batch, and a final flush of a non-empty batch. All results are `tuple`s and the function contains `yield`, so it is a generator. I also tried to run the extra non-doctest examples as a sanity check, but that command needed approval and I skipped it rather than retry \u2014 the logic was verified by reading it against the steps instead."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,41 @@
+{
+ "arm": "A6-qwen27-tight",
+ "task": "b1-divide",
+ "kind": "bugfix",
+ "size": "small",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 37.0,
+ "coder_wall_s": 27.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 2,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 4,
+    "api_ms": 26519,
+    "cost_usd": 0.059477,
+    "in_tokens": 7254,
+    "out_tokens": 510,
+    "cache_read": 20914,
+    "cache_write": 0,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 27.2,
+    "report_tail": "Done. The off-by-one in `divide` is fixed and the check passes.\n\n**Files changed**\n- `more_itertools/more.py` (only)\n\n**Edit** (line 2118)\n- Before: `        stop += q + 1 if i < r else q`\n- After:  `        stop += q + 1 if i <= r else q`\n\n**CHECK command**\n```\npython -m pytest --doctest-modules more_itertools/more.py -q -k divide\n```\nLast line of output:\n```\n1 passed, 113 deselected in 0.06s\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

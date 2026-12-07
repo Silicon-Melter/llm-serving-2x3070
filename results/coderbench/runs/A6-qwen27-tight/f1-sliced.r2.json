@@ -1,0 +1,43 @@
+{
+ "arm": "A6-qwen27-tight",
+ "task": "f1-sliced",
+ "kind": "feature",
+ "size": "small",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 304.6,
+ "coder_wall_s": 295.0,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 15,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 20,
+    "api_ms": 293436,
+    "cost_usd": 0.3232935,
+    "in_tokens": 8954,
+    "out_tokens": 7387,
+    "cache_read": 187697,
+    "cache_write": 0,
+    "tool_calls": 19,
+    "tool_errors": 7,
+    "outside_paths": [
+     "/tmp/sliced_check.py"
+    ],
+    "wall_s": 295.0,
+    "report_tail": "                yield _slice\n\n        return ret()\n    else:\n        return iterator\n```\n\n## CHECK\nCommand run:\n```\npython -m pytest more_itertools/more.py --doctest-modules -q -k sliced\n```\nLast line of output:\n```\n1 passed, 113 deselected in 0.02s\n```\n\n## Verification of the spec examples\nThe doctest covers the two main examples. The remaining ones (edge cases, strict-mode iteration errors, negative-`n`, laziness/type preservation) were checked via a temporary pytest file \u2014 all 4 tests passed \u2014 and the temp files were removed afterward, so the working tree contains only the `more.py` change."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

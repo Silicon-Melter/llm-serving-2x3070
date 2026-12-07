@@ -1,0 +1,49 @@
+{
+ "arm": "A5-qwen4-low-tight",
+ "task": "f4-set-partitions",
+ "kind": "feature",
+ "size": "large",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 210.7,
+ "coder_wall_s": 201.0,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 43,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 20,
+    "api_ms": 199126,
+    "cost_usd": 0.262999,
+    "in_tokens": 9415,
+    "out_tokens": 4734,
+    "cache_read": 195148,
+    "cache_write": 0,
+    "tool_calls": 19,
+    "tool_errors": 6,
+    "outside_paths": [
+     "/tmp/sp_check.py",
+     "/tmp/sp_check_f4.py",
+     "/tmp/sp_check_f4.py",
+     "/tmp/sp_check_f4.py",
+     "/tmp/sp_check_f4.py",
+     "/tmp/sp_check_f4.py",
+     "/tmp/sp_check_f4.py"
+    ],
+    "wall_s": 201.0,
+    "report_tail": "partitions([])` yields nothing; a `passes_filter` predicate enforces the size limits. Everything is generator-based, so the `ValueError` surfaces on first iteration.\n\nI also verified the non-doctest cases (all four EXAMPLES blocks, `k=4`/`[]`/`min_size=3,max_size=2` empty results, `ValueError` for `k=0` and `k=-1`, Bell(4)=15 partitions, blocks are lists) with a throwaway assertion script run through pytest; it passed. That script lives at `/tmp/sp_check_f4.py` \u2014 I couldn't delete it (removal outside the working directory needs approval), but it's outside the repo and won't appear in the diff."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

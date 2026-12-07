@@ -1,0 +1,42 @@
+{
+ "arm": "A3-qwen4-high-std",
+ "task": "b1-divide",
+ "kind": "bugfix",
+ "size": "small",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 218.3,
+ "coder_wall_s": 208.6,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 54,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 15,
+    "api_ms": 202488,
+    "cost_usd": 0.24326949999999997,
+    "in_tokens": 12073,
+    "out_tokens": 5336,
+    "cache_read": 99009,
+    "cache_write": 0,
+    "tool_calls": 14,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 208.6,
+    "report_tail": " 6 I added, all passing \u2014 so no new failures. `divide` had no prior test coverage anywhere in the repo (grep found references only in `more.py` and the `more.pyi` stub), so the behavior change can't regress an existing assertion.\n\nOne note on faithfulness: I also tried an ad-hoc `python -c` sweep over lengths 0\u201339 \u00d7 `n` 1\u20139 as an extra confirmation beyond the committed invariant test, but that command required a permission approval I didn't get, so it did not run. The equivalence is covered by `test_invariant` and by the `divide` doctest, which asserts `[[1, 2, 3], [4, 5], [6, 7]]` and passes."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

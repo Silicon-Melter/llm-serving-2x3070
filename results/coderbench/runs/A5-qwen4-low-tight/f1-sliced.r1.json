@@ -1,0 +1,44 @@
+{
+ "arm": "A5-qwen4-low-tight",
+ "task": "f1-sliced",
+ "kind": "feature",
+ "size": "small",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 185.7,
+ "coder_wall_s": 176.1,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 16,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 13,
+    "api_ms": 175083,
+    "cost_usd": 0.20742349999999998,
+    "in_tokens": 8394,
+    "out_tokens": 4665,
+    "cache_read": 97657,
+    "cache_write": 0,
+    "tool_calls": 12,
+    "tool_errors": 4,
+    "outside_paths": [
+     "/tmp/chk_sliced.py",
+     "/tmp/test_sliced_slice.py"
+    ],
+    "wall_s": 176.1,
+    "report_tail": "le, str stays str, range stays range), strict mode raising `ValueError('seq is not divisible by n.')` only on the third `next()` after the two full slices, and `sliced([1, 2, 3], -1)` raising `ValueError('n must be at least 0')` at call time. Non-strict returns the `takewhile` generator (lazy, not a list).\n\nTwo notes: I could not delete the temp scripts (`rm` in `/tmp` was blocked as outside the working directory), so `/tmp/test_sliced_slice.py` and `/tmp/chk_sliced.py` are still there \u2014 they're outside the repo and won't appear in the diff. Per your instruction I did not run any git commands."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,42 @@
+{
+ "arm": "A3-qwen4-high-std",
+ "task": "b2-windowed",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 274.4,
+ "coder_wall_s": 264.8,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 73,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 14,
+    "api_ms": 250137,
+    "cost_usd": 0.264737,
+    "in_tokens": 11971,
+    "out_tokens": 6160,
+    "cache_read": 101764,
+    "cache_write": 0,
+    "tool_calls": 13,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 264.8,
+    "report_tail": "- `test_zero_window_size` (`ValueError`)\n- `test_zero_step` (`ValueError`)\n\n## Test runs\n\n| Command | Final summary line |\n|---|---|\n| `python -m pytest tests/test_more.py -q -k \"Windowed\"` | `17 passed, 609 deselected, 4 subtests passed in 0.17s` |\n| `python -m pytest tests/test_more.py -q` | `626 passed, 11305 subtests passed in 3.66s` |\n| `python -m pytest tests -q` | `771 passed, 21181 subtests passed in 8.90s` |\n\nAlso ran `python -m pytest --doctest-modules more_itertools/more.py -q` \u2192 `113 passed, 1 skipped`, so the docstring examples (including the `step=2` one) still hold. No failures."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

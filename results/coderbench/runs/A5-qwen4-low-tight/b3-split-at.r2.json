@@ -1,0 +1,41 @@
+{
+ "arm": "A5-qwen4-low-tight",
+ "task": "b3-split-at",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 79.6,
+ "coder_wall_s": 69.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 7,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 69182,
+    "cost_usd": 0.09183050000000001,
+    "in_tokens": 8484,
+    "out_tokens": 1363,
+    "cache_read": 30671,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 69.9,
+    "report_tail": "red(item):` block to `yield buf` \u2192 `if keep_separator: yield [item]` \u2192 `if maxsplit == 1:` early return \u2192 `buf = []` \u2192 `maxsplit -= 1` (`more.py:1603-1610`).\n- Added the doctest for the bug case at `more.py:1591-1592`, after the existing `keep_separator=True` example and before the closing `\"\"\"`.\n- Signature, `maxsplit == 0` early return, and all pre-existing docstring examples untouched; `split_before`/`split_after` untouched.\n\n**CHECK command:**\n```\npython -m pytest --doctest-modules more_itertools/more.py -q -k split_at\n```\n\n**Last line of output:**\n```\n1 passed, 113 deselected in 0.05s\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

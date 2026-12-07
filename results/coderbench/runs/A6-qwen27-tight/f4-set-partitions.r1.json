@@ -1,0 +1,41 @@
+{
+ "arm": "A6-qwen27-tight",
+ "task": "f4-set-partitions",
+ "kind": "feature",
+ "size": "large",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 119.0,
+ "coder_wall_s": 109.1,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 45,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 5,
+    "api_ms": 108451,
+    "cost_usd": 0.12848249999999997,
+    "in_tokens": 9056,
+    "out_tokens": 2666,
+    "cache_read": 33105,
+    "cache_write": 0,
+    "tool_calls": 4,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 109.1,
+    "report_tail": "ton blocks; then (a) `[[e]] + p` over `helper(M, k-1)`, then (b) merge `e` into each block of `helper(M, k)` via non-mutating slicing `p[:i] + [[e] + p[i]] + p[i + 1:]`\n- Filter: keep only partitions where every block has `min_size <= len(b) <= max_size`\n- If `k is None`: iterate `kk` from 1 to `n`; else use `k` directly. All `yield`, so the function stays a generator (the `ValueError` surfaces when iteration begins).\n\n**CHECK command run:**\n```\npython -m pytest more_itertools/more.py --doctest-modules -q -k set_partitions\n```\n\n**Last line of output:**\n```\n1 passed, 113 deselected in 0.05s\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

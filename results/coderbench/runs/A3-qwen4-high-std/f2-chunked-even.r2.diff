@@ -1,0 +1,167 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 5fc3819..2b60aa4 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4627,7 +4627,39 @@ def chunked_even(iterable, n):
+     [[1, 2, 3], [4, 5, 6], [7]]
+ 
+     """
+-    raise NotImplementedError
++    if n < 1:
++        raise ValueError('n must be at least 1')
++
++    iterator = iter(iterable)
++
++    # Items held back beyond the chunk being yielded. As long as at least
++    # this many items are left, they can always be split into chunks of
++    # length ``n`` and ``n - 1``, so the chunks yielded before them are
++    # already the right size and no longer need to be revisited.
++    lookahead = (n - 1) * (n - 2)
++    buffer = list(islice(iterator, lookahead + n))
++
++    while len(buffer) >= lookahead + n:
++        yield buffer[:n]
++        del buffer[:n]
++        buffer.extend(islice(iterator, n))
++
++    if not buffer:
++        return
++
++    # Spread the remaining items over as few chunks as possible, longest
++    # first, so that no two chunks differ in length by more than one item.
++    remaining = len(buffer)
++    num_chunks = ceil(remaining / n)
++    longest = ceil(remaining / num_chunks)
++    shortest = longest - 1
++    num_longest = remaining - shortest * num_chunks
++
++    start = 0
++    for index in range(num_chunks):
++        size = longest if index < num_longest else shortest
++        yield buffer[start:start + size]
++        start += size
+ 
+ 
+ def zip_broadcast(*objects, scalar_types=(str, bytes), strict=False):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 5d2f9db..53343e1 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -27,7 +27,7 @@ from itertools import (
+     product,
+     repeat,
+ )
+-from math import factorial
++from math import ceil, factorial
+ from operator import add, mul, itemgetter, not_
+ from pickle import loads, dumps
+ from random import Random, choices, random, randrange, seed
+@@ -119,6 +119,108 @@ class ChunkedTests(TestCase):
+         )
+ 
+ 
++class ChunkedEvenExtraTests(TestCase):
++    """Extra tests for ``chunked_even()``.
++
++    Named differently from the acceptance suite's ``ChunkedEvenTests`` so
++    that the two classes don't shadow each other.
++
++    """
++
++    def test_docstring_example(self):
++        """Test the example from the docstring."""
++        self.assertEqual(
++            list(mi.chunked_even([1, 2, 3, 4, 5, 6, 7], 3)),
++            [[1, 2, 3], [4, 5], [6, 7]],
++        )
++
++    def test_empty(self):
++        """Test that an empty iterable yields nothing."""
++        self.assertEqual(list(mi.chunked_even([], 3)), [])
++
++    def test_n_is_one(self):
++        """Test that ``n == 1`` yields one-item lists."""
++        self.assertEqual(
++            list(mi.chunked_even('ABC', 1)), [['A'], ['B'], ['C']]
++        )
++
++    def test_n_is_the_length(self):
++        """Test that ``n`` equal to the length yields a single chunk."""
++        self.assertEqual(
++            list(mi.chunked_even('ABCDE', 5)), [['A', 'B', 'C', 'D', 'E']]
++        )
++
++    def test_n_is_greater_than_the_length(self):
++        """Test that ``n`` greater than the length yields a single chunk."""
++        self.assertEqual(
++            list(mi.chunked_even('ABCDE', 10)), [['A', 'B', 'C', 'D', 'E']]
++        )
++
++    def test_divides_evenly(self):
++        """Test a length that ``n`` divides evenly into."""
++        self.assertEqual(
++            list(mi.chunked_even(range(9), 3)),
++            [[0, 1, 2], [3, 4, 5], [6, 7, 8]],
++        )
++
++    def test_balanced(self):
++        """Test that the chunk lengths stay as balanced as possible."""
++        for length in range(61):
++            for n in range(1, 13):
++                with self.subTest(length=length, n=n):
++                    iterable = list(range(length))
++                    chunks = list(mi.chunked_even(iterable, n))
++                    lengths = [len(chunk) for chunk in chunks]
++
++                    self.assertEqual(
++                        list(chain.from_iterable(chunks)), iterable
++                    )
++                    self.assertEqual(len(chunks), ceil(length / n))
++                    for chunk in chunks:
++                        self.assertIsInstance(chunk, list)
++
++                    # Longer chunks come first.
++                    self.assertEqual(lengths, sorted(lengths, reverse=True))
++                    if lengths:
++                        self.assertLessEqual(max(lengths), n)
++                        self.assertLessEqual(max(lengths) - min(lengths), 1)
++
++    def test_generator_input(self):
++        """Test that a one-shot iterable works, and that ``len()`` isn't
++        called on it."""
++        self.assertEqual(
++            list(mi.chunked_even((x for x in range(7)), 3)),
++            [[0, 1, 2], [3, 4], [5, 6]],
++        )
++
++    def test_infinite(self):
++        """Test that only the chunks asked for are produced."""
++        chunks = list(islice(mi.chunked_even(count(), 5), 3))
++        self.assertEqual(
++            chunks, [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [10, 11, 12, 13, 14]]
++        )
++        for chunk in chunks:
++            self.assertEqual(len(chunk), 5)
++
++    def test_infinite_reads_are_bounded(self):
++        """Test that an infinite iterable isn't read further ahead than the
++        lookahead buffer allows."""
++        source = mi.countable(count())
++        n = 5
++        chunks = list(islice(mi.chunked_even(source, n), 2))
++        self.assertEqual([len(chunk) for chunk in chunks], [5, 5])
++        self.assertLessEqual(source.items_seen, n * 3 + (n - 1) * (n - 2))
++
++    def test_calling_is_lazy(self):
++        """Test that calling the function reads nothing: the input is only
++        touched once the first chunk is requested."""
++        source = mi.countable(count())
++        chunks = mi.chunked_even(source, 3)
++        self.assertEqual(source.items_seen, 0)
++        self.assertEqual(next(iter(chunks)), [0, 1, 2])
++        self.assertLessEqual(source.items_seen, 3 + (3 - 1) * (3 - 2))
++
++
+ class FirstTests(TestCase):
+     def test_many(self):
+         # Also try it on a generator expression to make sure it works on

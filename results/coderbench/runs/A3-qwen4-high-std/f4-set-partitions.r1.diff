@@ -1,0 +1,155 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 8d425c7..178bb5e 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -3570,7 +3570,54 @@ def set_partitions(iterable, k=None, min_size=None, max_size=None):
+     ['a', 'b', 'c']
+ 
+     """
+-    raise NotImplementedError
++    sequence = list(iterable)
++    n = len(sequence)
++    if k is not None:
++        if k < 1:
++            raise ValueError(
++                "Can't partition in a negative or zero number of groups"
++            )
++        if k > n:
++            return
++    if min_size is None:
++        min_size = 0
++    if max_size is None:
++        max_size = n
++    if min_size > max_size:
++        return
++
++    def partitions_helper(items, k):
++        # Yield every partition of *items* into exactly *k* blocks.
++        if k == 1:
++            yield [list(items)]
++            return
++        if len(items) == k:
++            # Every item gets a block of its own.
++            yield [[item] for item in items]
++            return
++
++        first, rest = items[0], items[1:]
++
++        # Put the first item in a block of its own.
++        for p in partitions_helper(rest, k - 1):
++            yield [[first]] + p
++
++        # Put the first item in one of the existing blocks.
++        for p in partitions_helper(rest, k):
++            for i in range(len(p)):
++                blocks = [list(block) for block in p]
++                blocks[i] = [first] + blocks[i]
++                yield blocks
++
++    if k is None:
++        block_counts = range(1, n + 1)
++    else:
++        block_counts = (k,)
++
++    for blocks in block_counts:
++        for p in partitions_helper(sequence, blocks):
++            if all(min_size <= len(block) <= max_size for block in p):
++                yield p
+ 
+ 
+ class time_limited:
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 8f972a0..aa8c3cb 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -7319,3 +7319,90 @@ class TestRandomOrderedRange(TestCase):
+         # Without mitigation the LCG doesn't produce many distinct permutations
+         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
+         self.assertEqual(len(perms), factorial(6))
++
++
++class SetPartitionsTests(TestCase):
++    """Tests for ``set_partitions()``"""
++
++    def test_number_of_partitions(self):
++        """Without ``k``, the count is the Bell number (0 when empty)."""
++        expected = [0, 1, 2, 5, 15, 52, 203]
++        for n, count in enumerate(expected):
++            with self.subTest(n=n):
++                self.assertEqual(len(list(mi.set_partitions(range(n)))), count)
++
++    def test_number_of_partitions_with_k(self):
++        """With ``k``, the count is a Stirling number of the second kind."""
++        expected = {1: 1, 2: 15, 3: 25, 4: 10, 5: 1, 6: 0}
++        for k, count in expected.items():
++            with self.subTest(k=k):
++                self.assertEqual(
++                    len(list(mi.set_partitions(range(5), k))), count
++                )
++
++    def test_partitions_cover_every_position_once(self):
++        """Each position is used exactly once, and no partition repeats."""
++        for n in range(1, 7):
++            with self.subTest(n=n):
++                partitions = [
++                    frozenset(frozenset(block) for block in part)
++                    for part in mi.set_partitions(range(n))
++                ]
++                for part in partitions:
++                    self.assertEqual(sum(map(len, part)), n)
++                    self.assertEqual(set().union(*part), set(range(n)))
++                self.assertEqual(len(set(partitions)), len(partitions))
++
++    def test_error_cases(self):
++        """``k`` must be a positive integer."""
++        for k in (0, -1):
++            with self.subTest(k=k):
++                with self.assertRaises(ValueError):
++                    list(mi.set_partitions('abc', k))
++
++    def test_k_greater_than_n(self):
++        """There is no partition into more blocks than there are items."""
++        self.assertEqual(list(mi.set_partitions('abc', 4)), [])
++        self.assertEqual(list(mi.set_partitions([], 1)), [])
++        self.assertEqual(list(mi.set_partitions([])), [])
++
++    def test_k_equal_to_n(self):
++        """The only partition into ``n`` blocks is all singletons."""
++        self.assertEqual(
++            list(mi.set_partitions('abc', 3)), [[['a'], ['b'], ['c']]]
++        )
++
++    def test_duplicates_are_not_removed(self):
++        """Items are distinct by position, so duplicates are kept."""
++        self.assertEqual(len(list(mi.set_partitions('aab'))), 5)
++
++    def test_min_size_and_max_size(self):
++        """Blocks are filtered on their size."""
++        self.assertEqual(
++            list(mi.set_partitions('abc', min_size=2)), [[list('abc')]]
++        )
++        self.assertEqual(
++            list(mi.set_partitions('abc', max_size=1)),
++            [[['a'], ['b'], ['c']]],
++        )
++        self.assertEqual(
++            list(mi.set_partitions('abc', min_size=3, max_size=2)), []
++        )
++
++    def test_generator_input(self):
++        """Any iterable is accepted, not just sequences."""
++        self.assertEqual(
++            list(mi.set_partitions(iter('abc'), 2)),
++            [[['a'], ['b', 'c']], [['a', 'b'], ['c']], [['b'], ['a', 'c']]],
++        )
++
++    def test_yielded_partitions_are_independent(self):
++        """Mutating one yielded partition doesn't affect the others."""
++        expected = [
++            [list(block) for block in part]
++            for part in mi.set_partitions('abcd', 2)
++        ]
++        for i, part in enumerate(mi.set_partitions('abcd', 2)):
++            self.assertEqual(part, expected[i])
++            for block in part:
++                block.append('!')

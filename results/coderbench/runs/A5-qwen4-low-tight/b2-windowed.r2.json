@@ -1,0 +1,41 @@
+{
+ "arm": "A5-qwen4-low-tight",
+ "task": "b2-windowed",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 72.2,
+ "coder_wall_s": 62.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 10,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 61802,
+    "cost_usd": 0.0899725,
+    "in_tokens": 8118,
+    "out_tokens": 1354,
+    "cache_read": 31065,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 62.5,
+    "report_tail": "lvalue,) * min(step - 1, n - 1)\n   ```\n\nSignature, the `ValueError` checks, the first-window logic, and the `filler`/`islice` loop are untouched.\n\n**CHECK command:**\n```\npython -m pytest --doctest-modules more_itertools/more.py -q -k windowed\n```\n**Last line of output:**\n```\n2 passed, 112 deselected in 0.06s\n```\n\nNote on coverage: the doctests exercise the bug case, the `step < n` case, and the plain `n=3` case, but not the `[1..7]` edge case (`[(1, 2), (4, 5), (7, None)]`) or the `step=0` error, since those aren't in the docstring and I couldn't run the inline script to confirm them directly."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

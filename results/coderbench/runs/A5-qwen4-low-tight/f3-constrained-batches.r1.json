@@ -1,0 +1,41 @@
+{
+ "arm": "A5-qwen4-low-tight",
+ "task": "f3-constrained-batches",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 72.2,
+ "coder_wall_s": 62.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 27,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 5,
+    "api_ms": 61857,
+    "cost_usd": 0.08232400000000001,
+    "in_tokens": 8044,
+    "out_tokens": 1087,
+    "cache_read": 29858,
+    "cache_write": 0,
+    "tool_calls": 4,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 62.5,
+    "report_tail": "13 deselected in 0.05s`\n\nThe body follows steps 3\u20136 exactly: both `ValueError` validations up front, the strict per-item size check inside the loop, the flush guarded by `batch_count > 0` so oversized items under `strict=False` get their own batch, and a final flush of a non-empty batch. Every result is a `tuple(batch)`, and the function contains `yield`, so it is a generator (errors surface on iteration). Note: I could not run the extra spot-check of the non-doctest examples \u2014 that command needed approval \u2014 so those were verified by reading the code against the steps rather than by execution."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

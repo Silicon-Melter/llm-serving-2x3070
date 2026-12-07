@@ -1,0 +1,50 @@
+{
+ "arm": "A3-qwen4-high-std",
+ "task": "f2-chunked-even",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 2409.8,
+ "coder_wall_s": 2400.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 106,
+ "attempts": [
+  {
+   "coder": {
+    "ok": false,
+    "turns": null,
+    "api_ms": null,
+    "cost_usd": null,
+    "in_tokens": null,
+    "out_tokens": null,
+    "cache_read": null,
+    "cache_write": null,
+    "tool_calls": 44,
+    "tool_errors": 10,
+    "outside_paths": [
+     "/tmp/ce_chk.py",
+     "/tmp/ce_chk.py",
+     "/tmp/ce_chk.py",
+     "/tmp/ce_chk.py",
+     "/tmp/ce_chk.py",
+     "/tmp/ce_chk.py"
+    ],
+    "wall_s": 2400.2,
+    "error": "TIMEOUT after 2400 s",
+    "report_tail": ""
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

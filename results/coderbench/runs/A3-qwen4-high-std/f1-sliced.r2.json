@@ -1,0 +1,44 @@
+{
+ "arm": "A3-qwen4-high-std",
+ "task": "f1-sliced",
+ "kind": "feature",
+ "size": "small",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 1581.0,
+ "coder_wall_s": 1571.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_scratch_sliced.py"
+ ],
+ "out_of_scope": [
+  "tests/test_scratch_sliced.py"
+ ],
+ "diff_lines": 144,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 59,
+    "api_ms": 1560429,
+    "cost_usd": 2.020679,
+    "in_tokens": 24727,
+    "out_tokens": 42673,
+    "cache_read": 1660438,
+    "cache_write": 0,
+    "tool_calls": 58,
+    "tool_errors": 21,
+    "outside_paths": [],
+    "wall_s": 1571.3,
+    "report_tail": ".py` that differs from the original.\n\n## Other observations\n\n- Nothing was already failing: `tests/test_more.py` was green at 614 passed before and after.\n- I could not run `ruff format --check` / `ruff check` / `stubtest` (the repo's `make check`) \u2014 those commands were also blocked by the same approval gate, so the formatting claim above is from matching the existing `padded`/`chunked` patterns by eye rather than from a formatter run.\n- `chunked` guards with `if n is not None and n < 0` because it accepts `n=None`; `sliced`'s stub types `n` as `int`, so I used a plain `if n < 0` per the spec."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

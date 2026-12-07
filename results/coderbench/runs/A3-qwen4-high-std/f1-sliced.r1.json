@@ -1,0 +1,44 @@
+{
+ "arm": "A3-qwen4-high-std",
+ "task": "f1-sliced",
+ "kind": "feature",
+ "size": "small",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 236.5,
+ "coder_wall_s": 226.7,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "test_scratch_sliced.py"
+ ],
+ "out_of_scope": [
+  "test_scratch_sliced.py"
+ ],
+ "diff_lines": 126,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 15,
+    "api_ms": 221440,
+    "cost_usd": 0.25135199999999996,
+    "in_tokens": 11674,
+    "out_tokens": 5190,
+    "cache_read": 126464,
+    "cache_write": 0,
+    "tool_calls": 14,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 226.7,
+    "report_tail": "n disk.** `rm test_scratch_sliced.py` was blocked three times by the permission gate (\"needs approval \u2026 Claude Code asks before a shell command creates, changes or removes files there\"). It is untracked, so `git diff` of tracked files is clean, but please run `rm test_scratch_sliced.py` yourself or re-run my deletion with approval granted. I did not work around the block.\n\nNothing else was surprising \u2014 no pre-existing failures in either suite, and `tests/test_more.py` has no `sliced` tests yet (only the docstring reference at line 76 pointing at `sliced` for the `n must be at least 0` parity)."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

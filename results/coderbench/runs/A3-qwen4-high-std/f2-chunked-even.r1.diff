@@ -1,0 +1,135 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 5fc3819..0cff7ea 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4627,7 +4627,36 @@ def chunked_even(iterable, n):
+     [[1, 2, 3], [4, 5, 6], [7]]
+ 
+     """
+-    raise NotImplementedError
++    it = iter(iterable)
++
++    # Items held back while streaming. As long as at least this many items
++    # are still unseen, whatever is left can only be split into chunks of
++    # length ``n`` and ``n - 1``, so yielding a full chunk now is always
++    # part of a balanced distribution.
++    reserve = (n - 1) * (n - 2)
++    buf = list(islice(it, reserve))
++
++    for item in it:
++        buf.append(item)
++        if len(buf) >= reserve + n:
++            yield buf[:n]
++            del buf[:n]
++
++    # The iterator is exhausted: spread the remainder as evenly as possible.
++    m = len(buf)
++    if m:
++        k = ceil(m / n)
++        full = ceil(m / k)
++        partial = full - 1
++        # ``partial`` is only ever used when there are leftover chunks, which
++        # requires ``full > 1``; otherwise ``num_full == k`` and none are.
++        num_full = m - partial * k
++
++        start = 0
++        for i in range(k):
++            size = full if i < num_full else partial
++            yield buf[start:start + size]
++            start += size
+ 
+ 
+ def zip_broadcast(*objects, scalar_types=(str, bytes), strict=False):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 5d2f9db..d26e991 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -27,7 +27,7 @@ from itertools import (
+     product,
+     repeat,
+ )
+-from math import factorial
++from math import ceil, factorial
+ from operator import add, mul, itemgetter, not_
+ from pickle import loads, dumps
+ from random import Random, choices, random, randrange, seed
+@@ -119,6 +119,79 @@ class ChunkedTests(TestCase):
+         )
+ 
+ 
++class ChunkedEvenTests(TestCase):
++    """Tests for ``chunked_even()``"""
++
++    def test_docstring_example(self):
++        """The example from the docstring: 7 items in chunks of 3."""
++        self.assertEqual(
++            list(mi.chunked_even([1, 2, 3, 4, 5, 6, 7], 3)),
++            [[1, 2, 3], [4, 5], [6, 7]],
++        )
++
++    def test_empty(self):
++        """An empty iterable yields nothing."""
++        self.assertEqual(list(mi.chunked_even([], 3)), [])
++        self.assertEqual(list(mi.chunked_even(iter([]), 1)), [])
++
++    def test_n_is_one(self):
++        """``n == 1`` yields one-item lists."""
++        self.assertEqual(list(mi.chunked_even([1, 2, 3], 1)), [[1], [2], [3]])
++
++    def test_n_greater_than_length(self):
++        """When ``n >= len(iterable)``, everything comes back in one chunk."""
++        self.assertEqual(list(mi.chunked_even([1, 2, 3], 3)), [[1, 2, 3]])
++        self.assertEqual(list(mi.chunked_even([1, 2, 3], 10)), [[1, 2, 3]])
++
++    def test_even_division(self):
++        """Lengths that divide evenly give uniformly sized chunks."""
++        self.assertEqual(
++            list(mi.chunked_even(range(9), 3)),
++            [[0, 1, 2], [3, 4, 5], [6, 7, 8]],
++        )
++        sizes = [len(chunk) for chunk in mi.chunked_even(range(10), 3)]
++        self.assertEqual(sizes, [3, 3, 2, 2])
++
++    def test_generator_input(self):
++        """The input may be a one-shot iterator rather than a sized
++        collection.
++
++        """
++        self.assertEqual(
++            list(mi.chunked_even((x for x in range(7)), 3)),
++            [[0, 1, 2], [3, 4], [5, 6]],
++        )
++
++    def test_balanced_for_all_lengths(self):
++        """Brute force: the chunks are always balanced, ordered longest
++        first, and preserve the input.
++
++        """
++        for length in range(0, 61):
++            for n in range(1, 13):
++                iterable = list(range(length))
++                chunks = list(mi.chunked_even(iterable, n))
++                sizes = [len(chunk) for chunk in chunks]
++
++                self.assertEqual(list(chain.from_iterable(chunks)), iterable)
++                self.assertEqual(len(chunks), ceil(length / n))
++                expected_count = len(list(mi.chunked(iterable, n)))
++                self.assertEqual(len(chunks), expected_count)
++                for chunk in chunks:
++                    self.assertIsInstance(chunk, list)
++                if sizes:
++                    self.assertLessEqual(max(sizes), n)
++                    self.assertLessEqual(max(sizes) - min(sizes), 1)
++                    self.assertEqual(sizes, sorted(sizes, reverse=True))
++
++    def test_lazy_on_infinite_source(self):
++        """Only the chunks that were asked for are produced."""
++        chunks = list(islice(mi.chunked_even(count(), 5), 3))
++        self.assertEqual(
++            chunks, [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [10, 11, 12, 13, 14]]
++        )
++
++
+ class FirstTests(TestCase):
+     def test_many(self):
+         # Also try it on a generator expression to make sure it works on

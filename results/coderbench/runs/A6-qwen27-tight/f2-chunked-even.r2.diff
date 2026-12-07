@@ -1,0 +1,41 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 5fc3819..0eafb7f 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4627,7 +4627,35 @@ def chunked_even(iterable, n):
+     [[1, 2, 3], [4, 5, 6], [7]]
+ 
+     """
+-    raise NotImplementedError
++    if n < 1:
++        raise ValueError('n must be at least 1')
++
++    iterator = iter(iterable)
++    min_buffer = (n - 1) * (n - 2)
++    buffer = list(islice(iterator, min_buffer))
++
++    for item in iterator:
++        buffer.append(item)
++        if len(buffer) == min_buffer + n + 1:
++            yield buffer[:n]
++            del buffer[:n]
++
++    length = len(buffer)
++    if length == 0:
++        return
++
++    num_lists = ceil(length / n)
++    full_size = ceil(length / num_lists)
++    partial_size = full_size - 1
++    num_full = length - partial_size * num_lists
++
++    index = 0
++    for _ in range(num_full):
++        yield buffer[index:index + full_size]
++        index += full_size
++    while index < length:
++        yield buffer[index:index + partial_size]
++        index += partial_size
+ 
+ 
+ def zip_broadcast(*objects, scalar_types=(str, bytes), strict=False):

@@ -1,0 +1,41 @@
+{
+ "arm": "A6-qwen27-tight",
+ "task": "f3-constrained-batches",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 90.1,
+ "coder_wall_s": 80.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 29,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 4,
+    "api_ms": 79638,
+    "cost_usd": 0.09810549999999998,
+    "in_tokens": 7805,
+    "out_tokens": 1916,
+    "cache_read": 22361,
+    "cache_write": 0,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 80.3,
+    "report_tail": "le yields nothing since the final flush guards on non-empty. \u2713\n- **Errors**: `max_size <= 0` and `max_count <= 0` validated up front; `strict` size check raises `ValueError` at first iteration of the generator. \u2713\n\n## Report\n\n- **Files changed:** `more_itertools/more.py` only (replaced the single `raise NotImplementedError` line at old line 4967 with the implementation body; signature, docstring, and all other lines untouched).\n- **Check command:** `python -m pytest more_itertools/more.py --doctest-modules -q -k constrained_batches`\n- **Last line of output:** `1 passed, 113 deselected in 0.05s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

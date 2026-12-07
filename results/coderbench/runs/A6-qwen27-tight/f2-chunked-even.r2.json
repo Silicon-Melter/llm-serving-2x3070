@@ -1,0 +1,45 @@
+{
+ "arm": "A6-qwen27-tight",
+ "task": "f2-chunked-even",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 221.5,
+ "coder_wall_s": 211.8,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 30,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 14,
+    "api_ms": 210520,
+    "cost_usd": 0.231993,
+    "in_tokens": 10147,
+    "out_tokens": 5268,
+    "cache_read": 99116,
+    "cache_write": 0,
+    "tool_calls": 13,
+    "tool_errors": 3,
+    "outside_paths": [
+     "/tmp/check_chunked_even.py",
+     "/tmp/check_chunked_even_test.py",
+     "/tmp/check_chunked_even_test.py"
+    ],
+    "wall_s": 211.8,
+    "report_tail": "ed \u2014 all 1 test, 8 assertions passed):\n- `list(chunked_even([1..7], 3))` \u2192 `[[1,2,3], [4,5], [6,7]]` \u2713\n- `list(chunked_even('ABCD', 3))` \u2192 `[['A','B'], ['C','D']]` \u2713\n- `list(chunked_even('ABCDEFGH', 3))` \u2192 `[['A','B','C'], ['D','E','F'], ['G','H']]` \u2713\n- `list(chunked_even('AB', 5))` \u2192 `[['A','B']]` \u2713\n- `list(chunked_even([], 3))` \u2192 `[]` \u2713\n- Infinite: `next()` twice on `chunked_even(itertools.count(), 2)` \u2192 `[0, 1]`, `[2, 3]` \u2014 lazy, no hang \u2713\n- `list(chunked_even([1, 2], 0))` \u2192 raises `ValueError` \u2713\n- Extras: `n=1` \u2192 singletons; `range(20), 6` \u2192 four lists of 5; `range(5), 7` \u2192 one list of 5 \u2713"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

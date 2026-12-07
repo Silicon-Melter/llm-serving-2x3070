@@ -1,0 +1,42 @@
+{
+ "arm": "A3-qwen4-high-std",
+ "task": "b3-split-at",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 310.3,
+ "coder_wall_s": 300.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 84,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 20,
+    "api_ms": 262635,
+    "cost_usd": 0.3460785,
+    "in_tokens": 12948,
+    "out_tokens": 6738,
+    "cache_read": 225777,
+    "cache_write": 0,
+    "tool_calls": 19,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 300.5,
+    "report_tail": "623 passed, 11316 subtests passed in 3.73s`\n\n`python -m pytest tests/ -q` \u2192 **`768 passed, 21192 subtests passed in 8.85s`** \u2014 no failures, no errors.\n\nOne correction to the task description: pytest does **not** collect the `load_tests`/`DocTestSuite` doctests in this environment (`--collect-only` on `tests/test_more.py` shows 623 items, none of them doctests \u2014 pytest doesn't implement the `load_tests` protocol). So I ran the doctests separately: `python -m pytest --doctest-modules more_itertools/more.py -q` \u2192 `113 passed, 1 skipped`, which covers the pre-existing examples and the one I added."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

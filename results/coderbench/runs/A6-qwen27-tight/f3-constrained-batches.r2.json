@@ -1,0 +1,41 @@
+{
+ "arm": "A6-qwen27-tight",
+ "task": "f3-constrained-batches",
+ "kind": "feature",
+ "size": "medium",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 68.3,
+ "coder_wall_s": 58.6,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 31,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 4,
+    "api_ms": 57945,
+    "cost_usd": 0.083672,
+    "in_tokens": 7793,
+    "out_tokens": 1341,
+    "cache_read": 22364,
+    "cache_write": 0,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 58.6,
+    "report_tail": "dations (`max_size <= 0`, `max_count <= 0`) and the strict oversized-item check fire when iteration begins.\n- Flush happens only when `batch_count > 0` and either `reached_count` (`max_count` set and `batch_count == max_count`) or `reached_size` (`batch_size + item_len > max_size`) is true; after flushing, state resets before appending the current item.\n- Traced by hand, all non-doctest examples match: `get_len=lambda x: x` gives `[(1, 2), (3,)]`; `strict=False` with the 7-char item gives `[('12',), ('1234567',), ('1',)]`; empty input yields `[]`.\n- Every result is a `tuple`, no imports added."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

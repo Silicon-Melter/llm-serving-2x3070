@@ -1,0 +1,144 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 721c4e7..9bc6645 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1549,7 +1549,24 @@ def sliced(seq, n, strict=False):
+     For non-sliceable iterables, see :func:`chunked`.
+ 
+     """
+-    raise NotImplementedError
++    if n < 0:
++        raise ValueError('n must be at least 0')
++
++    def iterator():
++        return takewhile(lambda _slice: len(_slice), (
++            seq[i:i + n] for i in count(0, n)
++        ))
++
++    if strict:
++        def ret():
++            for _slice in iterator():
++                if len(_slice) != n:
++                    raise ValueError('seq is not divisible by n.')
++                yield _slice
++
++        return ret()
++    else:
++        return iterator()
+ 
+ 
+ def split_at(iterable, pred, maxsplit=-1, keep_separator=False):
+diff --git a/test_scratch_sliced.py b/test_scratch_sliced.py
+new file mode 100644
+index 0000000..e99649d
+--- /dev/null
++++ b/test_scratch_sliced.py
+@@ -0,0 +1,107 @@
++from collections.abc import Sequence
++
++import pytest
++
++from more_itertools import sliced
++
++
++class NoBoolArray:
++    def __init__(self, items):
++        self._items = items
++
++    def __len__(self):
++        return len(self._items)
++
++    def __getitem__(self, item):
++        if isinstance(item, slice):
++            return NoBoolArray(self._items[item])
++        return self._items[item]
++
++    def __bool__(self):
++        raise ValueError('truth value is ambiguous')
++
++    def __eq__(self, other):
++        return isinstance(other, NoBoolArray) and self._items == other._items
++
++
++class NoBoolSequence(Sequence):
++    def __init__(self, items):
++        self._items = items
++
++    def __getitem__(self, item):
++        if isinstance(item, slice):
++            return NoBoolArray(self._items[item])
++        return self._items[item]
++
++    def __len__(self):
++        return len(self._items)
++
++
++def test_tuple():
++    assert list(sliced((1, 2, 3, 4, 5, 6), 3)) == [(1, 2, 3), (4, 5, 6)]
++
++
++def test_short_last():
++    assert list(sliced((1, 2, 3, 4, 5, 6, 7, 8), 3)) == [
++        (1, 2, 3),
++        (4, 5, 6),
++        (7, 8),
++    ]
++
++
++def test_str_keeps_type():
++    out = list(sliced('abcde', 2))
++    assert out == ['ab', 'cd', 'e']
++    assert all(type(x) is str for x in out)
++
++
++def test_list_keeps_type():
++    out = list(sliced([1, 2, 3], 2))
++    assert out == [[1, 2], [3]]
++    assert all(type(x) is list for x in out)
++
++
++def test_empty():
++    assert list(sliced([], 3)) == []
++    assert list(sliced('', 3)) == []
++
++
++def test_strict_divisible():
++    assert list(sliced((1, 2, 3, 4, 5, 6), 3, strict=True)) == list(
++        sliced((1, 2, 3, 4, 5, 6), 3)
++    )
++    assert list(sliced('abcde', 5, strict=True)) == ['abcde']
++
++
++def test_strict_not_divisible_lazy():
++    it = sliced((1, 2, 3, 4, 5, 6, 7, 8), 3, strict=True)
++    assert next(it) == (1, 2, 3)
++    assert next(it) == (4, 5, 6)
++    with pytest.raises(ValueError, match='seq is not divisible by n.'):
++        next(it)
++
++
++def test_negative_n_eager():
++    with pytest.raises(ValueError, match='n must be at least 0'):
++        sliced('abc', -1)
++
++
++def test_n_zero():
++    assert list(sliced('abc', 0)) == []
++    assert list(sliced('abc', 0, strict=True)) == []
++
++
++def test_no_bool():
++    seq = NoBoolSequence([1, 2, 3, 4, 5])
++    out = list(sliced(seq, 2))
++    assert [list(x) for x in out] == [[1, 2], [3, 4], [5]]
++    assert all(isinstance(x, NoBoolArray) for x in out)
++    with pytest.raises(ValueError, match='seq is not divisible by n.'):
++        list(sliced(NoBoolSequence([1, 2, 3]), 2, strict=True))
++
++
++def test_is_not_generator_function():
++    import inspect
++
++    assert not inspect.isgeneratorfunction(sliced)
++    assert not inspect.isgenerator(sliced('abc', 2))
+\ No newline at end of file

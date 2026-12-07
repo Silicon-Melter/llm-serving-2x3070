@@ -1,0 +1,57 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 1d58e28..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1367,7 +1367,7 @@ def interleave_evenly(iterables, lengths=None):
+     # distance along an axis)
+     delta_primary, deltas_secondary = lengths_desc[0], lengths_desc[1:]
+     iter_primary, iters_secondary = iters_desc[0], iters_desc[1:]
+-    errors = [delta_primary // 2] * len(deltas_secondary)
++    errors = [delta_primary // dims] * len(deltas_secondary)
+ 
+     to_yield = sum(lengths)
+     while to_yield:
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 17b9f2d..5355545 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -1241,6 +1241,39 @@ class InterleaveLongestTests(TestCase):
+         self.assertEqual(actual, expected)
+ 
+ 
++class InterleaveEvenlyTests(TestCase):
++    def test_three_iterables(self):
++        actual = list(
++            mi.interleave_evenly([[1, 2, 3, 4, 5, 6, 7], ['a', 'b'], ['x', 'y']])
++        )
++        expected = [1, 2, 'a', 'x', 3, 4, 5, 'b', 'y', 6, 7]
++        self.assertEqual(actual, expected)
++
++    def test_decreasing_lengths(self):
++        actual = list(mi.interleave_evenly([[1, 2, 3, 4], [5, 6], [7]]))
++        expected = [1, 5, 2, 7, 3, 6, 4]
++        self.assertEqual(actual, expected)
++
++    def test_two_iterables(self):
++        actual = list(mi.interleave_evenly([[1, 2, 3, 4, 5], ['a', 'b']]))
++        expected = [1, 2, 'a', 3, 4, 'b', 5]
++        self.assertEqual(actual, expected)
++
++    def test_mixed_lengths(self):
++        actual = list(mi.interleave_evenly([[1, 2, 3], [4, 5], [6, 7, 8]]))
++        expected = [1, 6, 4, 2, 7, 3, 8, 5]
++        self.assertEqual(actual, expected)
++
++    def test_empty(self):
++        self.assertEqual(list(mi.interleave_evenly([])), [])
++
++    def test_mismatching_lengths(self):
++        with self.assertRaises(ValueError):
++            list(mi.interleave_evenly([[1, 2], [3]], lengths=[2]))
++
++    def test_undeterminable_length(self):
++        with self.assertRaises(ValueError):
++            list(mi.interleave_evenly([iter([1, 2]), [3]]))
+ 
+ 
+ class InterleaveRandomlyTests(TestCase):

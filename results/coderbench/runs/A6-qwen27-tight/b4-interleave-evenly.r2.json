@@ -1,0 +1,42 @@
+{
+ "arm": "A6-qwen27-tight",
+ "task": "b4-interleave-evenly",
+ "kind": "bugfix",
+ "size": "large",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 150.2,
+ "coder_wall_s": 140.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 37,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 139647,
+    "cost_usd": 0.16157900000000003,
+    "in_tokens": 11464,
+    "out_tokens": 3402,
+    "cache_read": 38418,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 140.5,
+    "report_tail": "ase (3 iterables, 7/2/2 lengths)\n  - `test_mixed_lengths` \u2014 `[[1,2,3,4],[5,6],[7]]`\n  - `test_two_iterables` \u2014 the 2-iterable case that must stay unchanged\n  - `test_three_iterables_descending` \u2014 `[[1,2,3],[4,5],[6,7,8]]`\n  - `test_empty` \u2014 `interleave_evenly([])` \u2192 `[]`\n  - `test_mismatching_lengths` \u2014 `ValueError` via `assertRaises`, with `list(...)` on the generator\n  - `test_length_not_determinable` \u2014 `ValueError` for an `iter()` input, same pattern\n\n**Check command:** `python -m pytest tests/test_more.py -q -k InterleaveEvenly`\n\n**Last line of output:** `7 passed, 609 deselected in 0.17s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,41 @@
+{
+ "arm": "A5-qwen4-low-tight",
+ "task": "b3-split-at",
+ "kind": "bugfix",
+ "size": "medium",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 85.1,
+ "coder_wall_s": 75.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 7,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 74726,
+    "cost_usd": 0.090852,
+    "in_tokens": 7943,
+    "out_tokens": 1438,
+    "cache_read": 30374,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 75.4,
+    "report_tail": " example, with one blank line before and after it, indented 8 spaces:\n   ```\n   >>> list(split_at('abcde', lambda x: x == 'c', maxsplit=1, keep_separator=True))\n   [['a', 'b'], ['c'], ['d', 'e']]\n   ```\n\n**CHECK command:**\n```\npython -m pytest --doctest-modules more_itertools/more.py -q -k split_at\n```\n\n**Last line of output:**\n```\n1 passed, 113 deselected in 0.06s\n```\n\nNote: I also tried to run a quick script to confirm the remaining examples from the spec, but that command required approval and wasn't run, so those cases are unverified beyond the doctest suite (which only covers `split_at`)."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

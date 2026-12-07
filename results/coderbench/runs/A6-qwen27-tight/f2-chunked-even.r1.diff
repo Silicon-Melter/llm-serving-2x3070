@@ -1,0 +1,69 @@
+diff --git a/check_chunked_even_examples.py b/check_chunked_even_examples.py
+new file mode 100644
+index 0000000..0e63c5a
+--- /dev/null
++++ b/check_chunked_even_examples.py
+@@ -0,0 +1,26 @@
++import itertools
++import sys
++sys.path.insert(0, '.')
++from more_itertools.more import chunked_even
++
++
++def test_examples():
++    assert list(chunked_even([1,2,3,4,5,6,7], 3)) == [[1,2,3],[4,5],[6,7]]
++    assert list(chunked_even('ABCD', 3)) == [['A','B'],['C','D']]
++    assert list(chunked_even('ABCDEFGH', 3)) == [['A','B','C'],['D','E','F'],['G','H']]
++    assert list(chunked_even('AB', 5)) == [['A','B']]
++    assert list(chunked_even([], 3)) == []
++
++    it = chunked_even(itertools.count(), 2)
++    assert next(it) == [0,1]
++    assert next(it) == [2,3]
++
++    try:
++        list(chunked_even([1,2], 0))
++        raise AssertionError('no error raised')
++    except ValueError as e:
++        assert str(e) == 'n must be at least 1', e
++
++    # sanity: n=1 and n=2
++    assert list(chunked_even([1,2,3,4], 1)) == [[1],[2],[3],[4]]
++    assert list(chunked_even([1,2,3,4,5], 2)) == [[1,2],[3,4],[5]]
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 5fc3819..877c499 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4627,7 +4627,31 @@ def chunked_even(iterable, n):
+     [[1, 2, 3], [4, 5, 6], [7]]
+ 
+     """
+-    raise NotImplementedError
++    if n < 1:
++        raise ValueError('n must be at least 1')
++    iterator = iter(iterable)
++    min_buffer = (n - 1) * (n - 2)
++    buffer = list(islice(iterator, min_buffer))
++    for item in iterator:
++        buffer.append(item)
++        if len(buffer) == min_buffer + n + 1:
++            yield buffer[:n]
++            del buffer[:n]
++    length = len(buffer)
++    if length == 0:
++        return
++    num_lists = ceil(length / n)
++    full_size = ceil(length / num_lists)
++    partial_size = full_size - 1
++    num_full = length - partial_size * num_lists
++    index = 0
++    for _ in range(num_full):
++        yield buffer[index:index + full_size]
++        index += full_size
++    if partial_size > 0:
++        for _ in range(num_lists - num_full):
++            yield buffer[index:index + partial_size]
++            index += partial_size
+ 
+ 
+ def zip_broadcast(*objects, scalar_types=(str, bytes), strict=False):
