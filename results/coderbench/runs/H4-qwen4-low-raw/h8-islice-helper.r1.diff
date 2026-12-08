@@ -1,0 +1,109 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index e805afb..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2745,7 +2745,7 @@ def _islice_helper(it, s):
+             elif stop >= 0:
+                 j = min(stop, len_iter)
+             else:
+-                j = max(len_iter - stop, 0)
++                j = max(len_iter + stop, 0)
+ 
+             # Slice the cache
+             n = j - i
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 686a2cb..4415ab1 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -3800,6 +3800,91 @@ class ExactlyNTests(TestCase):
+         self.assertFalse(mi.exactly_n([], 1))
+ 
+ 
++class IsliceExtendedTests(TestCase):
++    """Tests for ``islice_extended()``"""
++
++    def test_basic(self):
++        self.assertEqual(list(mi.islice_extended(range(10), 2, 5)), [2, 3, 4])
++        self.assertEqual(list(mi.islice_extended(range(10), 8)),
++                         [0, 1, 2, 3, 4, 5, 6, 7])
++        self.assertEqual(list(mi.islice_extended(range(10), None, None, 2)),
++                         [0, 2, 4, 6, 8])
++
++    def test_negative_start_and_stop(self):
++        # Both bounds negative: they are comparable, so this behaves exactly
++        # like slicing a list of the same length.
++        self.assertEqual(list(mi.islice_extended(range(10), -5, -2)), [5, 6, 7])
++        self.assertEqual(list(mi.islice_extended(range(10), -5, -8)), [])
++        self.assertEqual(list(mi.islice_extended(range(10), -2, -5)), [])
++        self.assertEqual(list(mi.islice_extended(range(10), -5, -5)), [])
++        self.assertEqual(list(mi.islice_extended(range(10), -5, -2, 2)), [5, 7])
++        self.assertEqual(
++            list(mi.islice_extended(map(str, range(10)), -5, -2)),
++            ['5', '6', '7'],
++        )
++
++    def test_mixed_signs(self):
++        self.assertEqual(list(mi.islice_extended(range(10), -3)),
++                         [0, 1, 2, 3, 4, 5, 6])
++        self.assertEqual(list(mi.islice_extended(range(10), -3, -1)), [7, 8])
++        self.assertEqual(list(mi.islice_extended(range(10), 2, -3)),
++                         [2, 3, 4, 5, 6])
++        self.assertEqual(list(mi.islice_extended(range(10), -3, 8)), [7])
++        self.assertEqual(list(mi.islice_extended(range(10), -3, 4)), [])
++
++    def test_negative_step(self):
++        self.assertEqual(list(mi.islice_extended(range(10), None, None, -1)),
++                         list(range(9, -1, -1)))
++        self.assertEqual(list(mi.islice_extended(range(10), 5, None, -2)),
++                         [5, 3, 1])
++        self.assertEqual(list(mi.islice_extended(range(10), -3, None, -1)),
++                         [7, 6, 5, 4, 3, 2, 1, 0])
++        self.assertEqual(list(mi.islice_extended(count(), 110, 99, -2)),
++                         [110, 108, 106, 104, 102, 100])
++
++    def test_slice_notation(self):
++        iterator = map(str, count())
++        self.assertEqual(
++            list(mi.islice_extended(iterator)[10:20:2]),
++            ['10', '12', '14', '16', '18'],
++        )
++        self.assertEqual(list(mi.islice_extended(range(10))[-5:-2]), [5, 6, 7])
++
++    def test_non_slice_key(self):
++        with self.assertRaises(TypeError):
++            mi.islice_extended(range(10))[0]
++
++    def test_zero_step(self):
++        with self.assertRaises(ValueError):
++            list(mi.islice_extended(range(10), None, None, 0))
++
++    def test_matches_list_slicing(self):
++        # Exhaustively check that islice_extended agrees with the built-in
++        # slicing semantics of a list of the same length.
++        bounds = [None] + list(range(-8, 8))
++        steps = [None, 1, 2, 3, -1, -2, -3]
++        for n in range(10):
++            data = list(range(n))
++            for start in bounds:
++                for stop in bounds:
++                    for step in steps:
++                        expected = data[slice(start, stop, step)]
++                        try:
++                            got = list(
++                                mi.islice_extended(data, start, stop, step)
++                            )
++                        except Exception as exc:
++                            got = f"{type(exc).__name__}: {exc}"
++                        self.assertEqual(
++                            got,
++                            expected,
++                            msg=(
++                                f"n={n}, slice({start}, {stop}, {step}): "
++                                f"expected {expected}, got {got}"
++                            ),
++                        )
++
++
+ class AlwaysReversibleTests(TestCase):
+     """Tests for ``always_reversible()``"""
+ 

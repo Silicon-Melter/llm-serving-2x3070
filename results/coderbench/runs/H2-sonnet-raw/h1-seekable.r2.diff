@@ -1,0 +1,125 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index db09a28..5f81fcb 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -3096,8 +3096,69 @@ class seekable:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, maxlen=None):
++        self._source = iter(iterable)
++        self._cache = [] if maxlen is None else deque(maxlen=maxlen)
++        self._maxlen = maxlen
++        self._count = 0  # Number of items taken from the source
++        self._position = 0  # Source position of the next item to return
++        self._pending = []  # Item peeked at when the cache can't hold it
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if self._position < self._count:
++            # The cache holds the last len(cache) items taken from the source
++            offset = self._count - self._position
++            item = self._cache[len(self._cache) - offset]
++        else:
++            item = self._pending.pop() if self._pending else next(self._source)
++            self._cache.append(item)
++            self._count += 1
++
++        self._position += 1
++        return item
++
++    def __bool__(self):
++        try:
++            self.peek()
++        except StopIteration:
++            return False
++        return True
++
++    def peek(self, default=_marker):
++        try:
++            item = next(self)
++        except StopIteration:
++            if default is _marker:
++                raise
++            return default
++
++        self._position -= 1
++        if self._maxlen == 0:
++            # Nothing was cached, so hold the item until it's consumed
++            self._count -= 1
++            self._pending.append(item)
++        return item
++
++    def elements(self):
++        return SequenceView(self._cache)
++
++    def seek(self, index):
++        oldest = self._count - len(self._cache)
++        self._position = max(oldest, min(index, self._count))
++
++        # Advance through the source if the target hasn't been reached yet
++        remainder = index - self._count
++        if remainder > 0:
++            consume(self, remainder)
++
++    def relative_seek(self, count):
++        self.seek(self._position + count)
++
++    def __getitem__(self, index):
++        return self._cache[index]
+ 
+ 
+ class run_length:
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 9b1dc2d..ca57c94 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -3721,6 +3721,44 @@ class DifferenceTest(TestCase):
+ 
+ 
+ 
++class SeekableTests(PeekableMixinTests, TestCase):
++    cls = mi.seekable
++
++    def test_maxlen_positions(self):
++        it = mi.seekable(range(10), maxlen=2)
++        it.seek(5)
++        self.assertEqual(list(it.elements()), [3, 4])
++        it.seek(4)
++        self.assertEqual(next(it), 4)
++        it.seek(0)
++        self.assertEqual(list(it), list(range(3, 10)))
++
++    def test_maxlen_zero(self):
++        it = mi.seekable(range(4), maxlen=0)
++        self.assertEqual((it.peek(), it.peek(), bool(it)), (0, 0, True))
++        self.assertEqual(next(it), 0)
++        it.seek(0)
++        self.assertEqual(it.peek(), 1)
++        it.seek(3)
++        self.assertEqual(list(it), [3])
++        self.assertEqual(list(it.elements()), [])
++
++    def test_out_of_range(self):
++        it = mi.seekable(range(3))
++        it.seek(100)
++        self.assertFalse(it)
++        self.assertRaises(StopIteration, it.peek)
++        self.assertIsNone(it.peek(None))
++        it.relative_seek(-100)
++        self.assertEqual(next(it), 0)
++        it.seek(-1)
++        self.assertEqual(next(it), 0)
++        self.assertRaises(IndexError, lambda: it[3])
++
++    def test_negative_maxlen(self):
++        self.assertRaises(ValueError, mi.seekable, [], maxlen=-1)
++
++
+ class SequenceViewTests(TestCase):
+     def test_init(self):
+         view = mi.SequenceView((1, 2, 3))

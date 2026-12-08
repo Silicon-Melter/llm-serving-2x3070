@@ -1,0 +1,77 @@
+{
+ "arm": "H1-sonnet-std",
+ "task": "h5-numeric-range",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 158.9,
+ "coder_wall_s": 119.0,
+ "lead_wall_s": 20.4,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 346,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 17,
+    "api_ms": 79804,
+    "cost_usd": 0.2707666,
+    "in_tokens": 18,
+    "out_tokens": 12705,
+    "cache_read": 194366,
+    "cache_write": 31061,
+    "tool_calls": 16,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 85.3,
+    "report_tail": ":** the spec gave no message, so I used \"numeric_range step must not be zero\".\n\n**Float limitation that remains**\n- Following the spec's exact-remainder rule, some floats the range yields are not `in` it. In `numeric_range(0, 1, 0.1)`, the item `3 * 0.1` leaves a tiny non-zero remainder, so `in` returns `False` and `index` raises `ValueError`. I worked this out from the arithmetic; my one-off command to check it needed approval and didn't run.\n- Fixing it would mean using a tolerance or comparing against `start + i * step`, which changes the specified behaviour, so I left it for you to decide."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 28308,
+    "cost_usd": 0.1064982,
+    "in_tokens": 10,
+    "out_tokens": 3985,
+    "cache_read": 73842,
+    "cache_write": 14811,
+    "tool_calls": 9,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 33.7,
+    "report_tail": "est tests/test_more.py -q`: `612 passed, 14242 subtests passed in 3.85s`\n\n**Things to know**\n- **Repeated float items:** if the step is too small for the size of the numbers, different indexes can give the same value. `r.index(r[i]) == i` can't hold for every `i` then. I haven't tested such extreme ranges.\n- **Departure already in the previous attempt:** slicing mostly follows your recommended approach. If rounding gives the sliced range the wrong length, it moves `stop` to half a step past the last item. In that case the slice's `stop` and `repr` differ from what the plain formula would give."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 19297,
+   "cost_usd": 0.1346746,
+   "in_tokens": 4,
+   "out_tokens": 2026,
+   "cache_read": 17533,
+   "cache_write": 11329,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 20.4
+  }
+ ]
+}

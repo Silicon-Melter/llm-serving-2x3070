@@ -1,0 +1,42 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h8-islice-helper",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 58.0,
+ "coder_wall_s": 48.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 15,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 15,
+    "api_ms": 25076,
+    "cost_usd": 0.0815821,
+    "in_tokens": 20,
+    "out_tokens": 2959,
+    "cache_read": 112561,
+    "cache_write": 10174,
+    "tool_calls": 14,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 48.3,
+    "report_tail": "no existing tests for `islice_extended` in `tests/`. It compares the results with normal list slicing for input lengths 0\u20136, with start, stop and step each `None` or from -9 to 9 (excluding step 0). That covers the reported negative start and stop case and the edge cases around it, and it passes.\n\n**Test command:** `python -m pytest -q 2>&1`\n\n**Last line of output:** `760 passed, 72439 subtests passed in 12.05s`\n\nOne slip to report: you limited me to `python -m pytest`, but one of my commands piped its output through `tail -n 5`. It only trimmed the list of collected tests and changed nothing."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

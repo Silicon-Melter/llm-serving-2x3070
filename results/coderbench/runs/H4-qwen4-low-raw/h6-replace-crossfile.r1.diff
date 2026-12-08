@@ -1,0 +1,198 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 9c56ab3..3edbc85 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -3484,7 +3484,7 @@ def replace(iterable, pred, substitutes, count=None, window_size=1):
+     # Add padding such that the number of windows matches the length of the
+     # iterable
+     it = chain(iterable, repeat(_marker, window_size - 1))
+-    windows = windowed(it, window_size)
++    windows = windowed(it, window_size, fillvalue=_marker)
+ 
+     n = 0
+     for w in windows:
+diff --git a/more_itertools/recipes.py b/more_itertools/recipes.py
+index bd0d5bd..4ab1721 100644
+--- a/more_itertools/recipes.py
++++ b/more_itertools/recipes.py
+@@ -197,7 +197,7 @@ def consume(iterator, n=None):
+         deque(iterator, maxlen=0)
+     else:
+         # advance to the empty slice starting at position n
+-        next(islice(iterator, n, n + 1), None)
++        next(islice(iterator, n, n), None)
+ 
+ 
+ def nth(iterable, n, default=None):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 65188d0..2e3d1f6 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -4186,6 +4186,104 @@ class RlocateTests(TestCase):
+ 
+ 
+ 
++class ReplaceTests(TestCase):
++    """Tests for ``replace()``"""
++
++    def test_default(self):
++        iterable = [1, 1, 0, 1, 1, 0, 1, 1]
++        pred = lambda x: x == 0
++        actual = list(mi.replace(iterable, pred, (2, 3)))
++        expected = [1, 1, 2, 3, 1, 1, 2, 3, 1, 1]
++        self.assertEqual(actual, expected)
++
++    def test_no_matches(self):
++        iterable = [1, 2, 3]
++        pred = lambda x: x == 0
++        actual = list(mi.replace(iterable, pred, [4]))
++        self.assertEqual(actual, iterable)
++
++    def test_count(self):
++        iterable = [1, 1, 0, 1, 1, 0, 1, 1, 0]
++        pred = lambda x: x == 0
++        actual = list(mi.replace(iterable, pred, [None], count=2))
++        expected = [1, 1, None, 1, 1, None, 1, 1, 0]
++        self.assertEqual(actual, expected)
++
++    def test_count_zero(self):
++        iterable = [1, 1, 0, 1, 1, 0, 1, 1, 0]
++        pred = lambda x: x == 0
++        actual = list(mi.replace(iterable, pred, [None], count=0))
++        self.assertEqual(actual, iterable)
++
++    def test_count_exceeds_matches(self):
++        iterable = [1, 0, 1]
++        pred = lambda x: x == 0
++        actual = list(mi.replace(iterable, pred, [2], count=5))
++        self.assertEqual(actual, [1, 2, 1])
++
++    def test_window_size(self):
++        # Regression test: items following a match must not be dropped when
++        # window_size is larger than 1.
++        iterable = [0, 1, 2, 5, 0, 1, 2, 5]
++        pred = lambda *args: args == (0, 1, 2)
++        actual = list(mi.replace(iterable, pred, [3, 4], window_size=3))
++        expected = [3, 4, 5, 3, 4, 5]
++        self.assertEqual(actual, expected)
++
++    def test_window_size_two(self):
++        iterable = [0, 1, 2, 3]
++        pred = lambda *args: args == (0, 1)
++        actual = list(mi.replace(iterable, pred, [9], window_size=2))
++        self.assertEqual(actual, [9, 2, 3])
++
++    def test_window_size_repeated_matches(self):
++        iterable = [0, 1, 0, 1]
++        pred = lambda *args: args == (0, 1)
++        actual = list(mi.replace(iterable, pred, [2], window_size=2))
++        self.assertEqual(actual, [2, 2])
++
++    def test_window_size_larger_than_iterable(self):
++        iterable = [1, 2, 3]
++        pred = lambda *args: True
++        actual = list(mi.replace(iterable, pred, [9], window_size=5))
++        self.assertEqual(actual, [9])
++
++    def test_window_size_zero(self):
++        with self.assertRaises(ValueError):
++            list(mi.replace([1, 2, 3], lambda *args: True, [9], window_size=0))
++
++    def test_empty_iterable(self):
++        self.assertEqual(list(mi.replace([], lambda *args: True, [1, 2])), [])
++        self.assertEqual(
++            list(mi.replace([], lambda *args: True, [1, 2], window_size=2)), []
++        )
++        self.assertEqual(
++            list(mi.replace([], lambda *args: False, [1, 2], window_size=3)), []
++        )
++
++    def test_pred_receives_fewer_args_at_the_end(self):
++        seen = []
++
++        def pred(*args):
++            seen.append(args)
++            return args == (2,)
++
++        actual = list(mi.replace([1, 2], pred, [3], window_size=3))
++        self.assertEqual(actual, [1, 3])
++        self.assertEqual(seen, [(1, 2), (2,)])
++
++    def test_substitutes_are_reused(self):
++        iterable = [1, 0, 0, 1]
++        pred = lambda x: x == 0
++        actual = list(mi.replace(iterable, pred, [7]))
++        self.assertEqual(actual, [1, 7, 7, 1])
++
++    def test_generator_iterable(self):
++        pred = lambda x: x == 0
++        actual = list(mi.replace(iter(x for x in [1, 0]), pred, [2]))
++        self.assertEqual(actual, [1, 2])
++
++
+ class PartitionsTest(TestCase):
+     def test_types(self):
+         for iterable in ['abcd', ['a', 'b', 'c', 'd'], ('a', 'b', 'c', 'd')]:
+diff --git a/tests/test_recipes.py b/tests/test_recipes.py
+index 0989efa..3140bc3 100644
+--- a/tests/test_recipes.py
++++ b/tests/test_recipes.py
+@@ -99,6 +99,49 @@ class TailTests(TestCase):
+ 
+ 
+ 
++class ConsumeTests(TestCase):
++    """Tests for ``consume()``"""
++
++    def test_simple(self):
++        """Exhausting an iterator leaves nothing behind"""
++        i = (x for x in range(3))
++        mi.consume(i)
++        with self.assertRaises(StopIteration):
++            next(i)
++
++    def test_with_count(self):
++        """Only *n* items are advanced over, the rest are still available"""
++        i = (x for x in range(5))
++        mi.consume(i, 2)
++        self.assertEqual(next(i), 2)
++
++    def test_count_zero(self):
++        """Consuming zero items doesn't advance the iterator at all"""
++        i = (x for x in range(3))
++        mi.consume(i, 0)
++        self.assertEqual(next(i), 0)
++
++    def test_count_equal_length(self):
++        """Consuming exactly the remaining items exhausts the iterator"""
++        i = (x for x in range(3))
++        mi.consume(i, 3)
++        with self.assertRaises(StopIteration):
++            next(i)
++
++    def test_count_exceeds_length(self):
++        """Consuming more items than remain exhausts the iterator"""
++        i = (x for x in range(3))
++        mi.consume(i, 5)
++        with self.assertRaises(StopIteration):
++            next(i)
++
++    def test_infinite_iterator(self):
++        """Consuming from an infinite iterator terminates"""
++        i = count()
++        mi.consume(i, 10)
++        self.assertEqual(next(i), 10)
++
++
+ class NthTests(TestCase):
+     """Tests for ``nth()``"""
+ 
+diff --git a/tests/test_scratch_debug.py b/tests/test_scratch_debug.py
+new file mode 100644
+index 0000000..df738d8
+--- /dev/null
++++ b/tests/test_scratch_debug.py
+@@ -0,0 +1,3 @@
++# Temporary scratch file used while diagnosing the consume()/replace() bug.
++# Its regression tests now live in tests/test_recipes.py (ConsumeTests) and
++# tests/test_more.py (ReplaceTests); this file is empty and safe to delete.

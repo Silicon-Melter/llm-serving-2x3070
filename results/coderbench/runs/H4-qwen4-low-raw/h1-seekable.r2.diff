@@ -1,0 +1,168 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index db09a28..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -3096,8 +3096,72 @@ class seekable:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, maxlen=None):
++        self._maxlen_zero = maxlen == 0
++        self._source = (
++            peekable(iterable) if self._maxlen_zero else iter(iterable)
++        )
++        if maxlen is None:
++            self._cache = []
++        else:
++            self._cache = deque([], maxlen)
++        self._index = None
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if self._index is not None:
++            try:
++                item = self._cache[self._index]
++            except IndexError:
++                self._index = None
++            else:
++                self._index += 1
++                return item
++
++        item = next(self._source)
++        self._cache.append(item)
++        return item
++
++    def __bool__(self):
++        try:
++            self.peek()
++        except StopIteration:
++            return False
++        return True
++
++    def peek(self, default=_marker):
++        if self._maxlen_zero:
++            return self._source.peek(default)
++        try:
++            peeked = next(self)
++        except StopIteration:
++            if default is _marker:
++                raise
++            return default
++        if self._index is None:
++            self._index = len(self._cache)
++        self._index -= 1
++        return peeked
++
++    def elements(self):
++        return SequenceView(self._cache)
++
++    def seek(self, index):
++        self._index = index
++        remainder = index - len(self._cache)
++        if remainder > 0:
++            consume(self, remainder)
++
++    def relative_seek(self, count):
++        if self._index is None:
++            self._index = len(self._cache)
++
++        self.seek(max(self._index + count, 0))
++
++    def __getitem__(self, index):
++        return self._cache[index]
+ 
+ 
+ class run_length:
+diff --git a/tests/test_zz_scratch.py b/tests/test_zz_scratch.py
+new file mode 100644
+index 0000000..4c90c7e
+--- /dev/null
++++ b/tests/test_zz_scratch.py
+@@ -0,0 +1,83 @@
++from unittest import TestCase
++
++import more_itertools as mi
++
++
++class PeekableMixinTests:
++    """Common tests for ``peekable()`` and ``seekable()`` behavior"""
++
++    cls = None
++
++    def test_passthrough(self):
++        expected = [1, 2, 3, 4, 5]
++        actual = list(self.cls(expected))
++        self.assertEqual(actual, expected)
++
++    def test_peek_default(self):
++        p = self.cls([])
++        self.assertEqual(p.peek(7), 7)
++
++    def test_truthiness(self):
++        p = self.cls([])
++        self.assertFalse(p)
++
++        p = self.cls(range(3))
++        self.assertTrue(p)
++
++    def test_simple_peeking(self):
++        p = self.cls(range(10))
++        self.assertEqual(next(p), 0)
++        self.assertEqual(p.peek(), 1)
++        self.assertEqual(p.peek(), 1)
++        self.assertEqual(next(p), 1)
++
++
++class SeekableTests(PeekableMixinTests, TestCase):
++    cls = mi.seekable
++
++    def test_maxlen_positions(self):
++        it = mi.seekable(range(10), maxlen=2)
++        it.seek(5)
++        self.assertEqual(list(it.elements()), [3, 4])
++        it.seek(4)
++        self.assertEqual(next(it), 4)
++        it.seek(0)
++        self.assertEqual(list(it), list(range(3, 10)))
++
++    def test_maxlen_zero(self):
++        it = mi.seekable(range(4), maxlen=0)
++        self.assertEqual((it.peek(), it.peek(), bool(it)), (0, 0, True))
++        self.assertEqual(next(it), 0)
++        it.seek(0)
++        self.assertEqual(it.peek(), 1)
++        it.seek(3)
++        self.assertEqual(list(it), [3])
++        self.assertEqual(list(it.elements()), [])
++
++    def test_out_of_range(self):
++        it = mi.seekable(range(3))
++        it.seek(100)
++        self.assertFalse(it)
++        self.assertRaises(StopIteration, it.peek)
++        self.assertIsNone(it.peek(None))
++        it.relative_seek(-100)
++        self.assertEqual(next(it), 0)
++        it.seek(-1)
++        self.assertEqual(next(it), 0)
++        self.assertRaises(IndexError, lambda: it[3])
++
++    def test_negative_maxlen(self):
++        self.assertRaises(ValueError, mi.seekable, [], maxlen=-1)
++
++    def test_make_decorator(self):
++        seeker = mi.make_decorator(mi.seekable)
++
++        @seeker()
++        def user_function(n):
++            return map(str, range(n))
++
++        it = user_function(5)
++        self.assertEqual(list(it), ['0', '1', '2', '3', '4'])
++
++        it.seek(0)
++        self.assertEqual(list(it), ['0', '1', '2', '3', '4'])

@@ -1,0 +1,65 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..6f4a578 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -795,7 +795,59 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++    items = list(iterable)
++    n = len(items)
++    if r is None:
++        r = n
++    if r < 0 or r > n:
++        return
++
++    # Split the items into groups of items that compare equal with `==`.
++    # Sorting is attempted on a copy, since a failed sort may otherwise
++    # leave *items* partially reordered.
++    groups = []
++    try:
++        items = sorted(items)
++    except TypeError:
++        # The items cannot be sorted against each other, so group them in
++        # their original order instead. Note that this does not hash the
++        # items, so unhashable items are fine here too.
++        for item in items:
++            for group in groups:
++                if group[0] == item:
++                    group.append(item)
++                    break
++            else:
++                groups.append([item])
++    else:
++        for item in items:
++            if groups and item == groups[-1][0]:
++                groups[-1].append(item)
++            else:
++                groups.append([item])
++
++    # `remaining[g]` is how many items of group `g` are still unused, and
++    # `current[pos]` is the group index chosen for output position `pos`.
++    remaining = [len(group) for group in groups]
++    current = [None] * r
++
++    def fill(pos):
++        if pos == r:
++            taken = [0] * len(groups)
++            output = []
++            for g in current:
++                output.append(groups[g][taken[g]])
++                taken[g] += 1
++            yield tuple(output)
++            return
++        for g in range(len(groups)):
++            if remaining[g] > 0:
++                remaining[g] -= 1
++                current[pos] = g
++                yield from fill(pos + 1)
++                remaining[g] += 1
++
++    yield from fill(0)
+ 
+ 
+ def derangements(iterable, r=None):

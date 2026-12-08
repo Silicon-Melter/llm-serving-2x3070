@@ -1,0 +1,49 @@
+{
+ "arm": "H4-qwen4-low-raw",
+ "task": "h8-islice-helper",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 632.2,
+ "coder_wall_s": 622.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 87,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 53,
+    "api_ms": 587543,
+    "cost_usd": 0.9389384999999998,
+    "in_tokens": 25593,
+    "out_tokens": 14373,
+    "cache_read": 903297,
+    "cache_write": 0,
+    "tool_calls": 52,
+    "tool_errors": 2,
+    "outside_paths": [
+     "/tmp/islice_probe/test_probe.py",
+     "/tmp/islice_probe/test_probe.py",
+     "/tmp/islice_probe/test_probe.py",
+     "/tmp/islice_probe/test_probe.py",
+     "/tmp/islice_probe/test_probe.py",
+     "/tmp/islice_probe/test_probe.py"
+    ],
+    "wall_s": 622.4,
+    "report_tail": "s bounds \u22128..8 and steps \u00b11,\u00b12,\u00b13.\n\nI verified the new tests fail with the old line (4 failed, `IndexError`) and pass with the fix.\n\n## Test command\n\n```\npython -m pytest tests -q\n```\n\nLast line of output:\n\n```\n767 passed, 19239 subtests passed in 8.94s\n```\n\nAlso ran `python -m pytest --doctest-modules more_itertools -q` \u2192 `160 passed, 5 skipped in 0.35s`.\n\nOne note: my exploratory probe lived at `/tmp/islice_probe/test_probe.py`; I couldn't delete it (`rm` outside the working directory needs approval), so you may want to remove that directory. Nothing outside the two files above was modified."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

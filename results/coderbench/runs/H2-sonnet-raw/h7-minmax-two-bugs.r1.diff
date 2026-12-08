@@ -1,0 +1,55 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 6989e84..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4916,7 +4916,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if hi < x:
+                     hi = x
+             else:
+-                if x < hi:
++                if x < lo:
+                     lo = x
+                 if hi < y:
+                     hi = y
+@@ -4931,7 +4931,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if y_key < lo_key:
+                     lo, lo_key = y, y_key
+                 if hi_key < x_key:
+-                    hi, hi_key = x, y_key
++                    hi, hi_key = x, x_key
+             else:
+                 if x_key < lo_key:
+                     lo, lo_key = x, x_key
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 7682832..f202097 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -6712,6 +6712,28 @@ class DoubleStarMapTests(TestCase):
+         self.assertEqual(actual, expected)
+ 
+ 
++class MinMaxTests(TestCase):
++    def test_reported_input(self):
++        self.assertEqual(mi.minmax([5, 2, 3, 3, 4]), (2, 5))
++
++    def test_matches_builtins(self):
++        # Every ordering and tie pattern of up to six items
++        for n in range(1, 7):
++            for items in product(range(n), repeat=n):
++                for key in (None, lambda x: -x):
++                    expected = min(items, key=key), max(items, key=key)
++                    actual = mi.minmax(iter(items), key=key)
++                    self.assertEqual(actual, expected, (items, key))
++
++    def test_positional_arguments(self):
++        self.assertEqual(mi.minmax(5, 2, 3, 3, 4), (2, 5))
++
++    def test_empty(self):
++        with self.assertRaises(ValueError):
++            mi.minmax([])
++        self.assertIsNone(mi.minmax([], key=str, default=None))
++
++
+ class ArgMinArgMaxTests(TestCase):
+     def test_basic(self):
+         for i, iterable, expected_min, expected_max in (

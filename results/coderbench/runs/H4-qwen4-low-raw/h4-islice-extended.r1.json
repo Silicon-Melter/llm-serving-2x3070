@@ -1,0 +1,127 @@
+{
+ "arm": "H4-qwen4-low-raw",
+ "task": "h4-islice-extended",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": false,
+ "rounds": 2,
+ "total_wall_s": 5856.8,
+ "coder_wall_s": 5731.7,
+ "lead_wall_s": 89.3,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_scratch_debug.py",
+  "tests/test_scratch_islice.py"
+ ],
+ "out_of_scope": [
+  "tests/test_scratch_debug.py",
+  "tests/test_scratch_islice.py"
+ ],
+ "diff_lines": 202,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 39,
+    "api_ms": 2257106,
+    "cost_usd": 2.3769439999999995,
+    "in_tokens": 31632,
+    "out_tokens": 62059,
+    "cache_read": 1334618,
+    "cache_write": 0,
+    "tool_calls": 36,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 2302.7,
+    "report_tail": "aziness/memory claims). All passed. `rm` on that scratch file was declined by the permission prompt, so **it is still present** \u2014 delete it if you don't want it kept.\n\nTest command and last line:\n\n```\n$ python -m pytest tests/ -q\n900 passed, 19239 subtests passed in 8.92s\n```\n\n(Also `python -m pytest --doctest-modules more_itertools/more.py -q` \u2192 `113 passed, 1 skipped`. Note: running doctests over `tests/` as well surfaces one pre-existing failure, `tests/test_more.py::tests.test_more.IterOnlyRange` \u2014 a docstring example for `IterOnlyRange` that isn't subscriptable; unrelated to this change.)"
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": false,
+    "turns": 12,
+    "api_ms": 1289006,
+    "cost_usd": 1.2191919999999998,
+    "in_tokens": 42731,
+    "out_tokens": 33676,
+    "cache_read": 327274,
+    "cache_write": 0,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 1289.6,
+    "error": "[claude-code:unrecognized_model] {\"model\":\"qwen-local\",\"query_source\":\"sdk\"}\n",
+    "report_tail": "API Error: Claude's response exceeded the 8192 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": false,
+    "turns": 24,
+    "api_ms": 2132614,
+    "cost_usd": 1.7725715000000002,
+    "in_tokens": 25601,
+    "out_tokens": 59088,
+    "cache_read": 334733,
+    "cache_write": 0,
+    "tool_calls": 18,
+    "tool_errors": 0,
+    "outside_paths": [
+     "/media/earth/SSD2/llm-serving",
+     "/media/earth/SSD2/llm-serving/coderbench/wt/H4-qwen4-low-raw/h2-bucket.r1/tests/test_more.py",
+     "/media/earth/SSD2/llm-serving/coderbench/wt/H4-qwen4-low-raw/h2-bucket.r1/tests/test_more.py",
+     "/media/earth/SSD2/llm-serving/coderbench/wt/H4-qwen4-low-raw/h2-bucket.r1/tests/test_more.py",
+     "/media/earth/SSD2/llm-serving/coderbench/wt/H4-qwen4-low-raw/h2-bucket.r1/tests/test_more.py",
+     "/media/earth/SSD2/llm-serving/coderbench/wt/H4-qwen4-low-raw/h2-bucket.r1/more_itertools/more.py",
+     "/media/earth/SSD2/llm-serving/coderbench/wt/H4-qwen4-low-raw/h2-bucket.r1/more_itertools/more.py",
+     "/media/earth/SSD2/llm-serving/coderbench/wt/H4-qwen4-low-raw/h2-bucket.r1/more_itertools/more.py",
+     "/media/earth/SSD2/llm-serving/coderbench/wt/H4-qwen4-low-raw/h2-bucket.r1/more_itertools/more.py"
+    ],
+    "wall_s": 2139.4,
+    "error": "[claude-code:unrecognized_model] {\"model\":\"qwen-local\",\"query_source\":\"sdk\"}\n",
+    "report_tail": "API Error: Claude's response exceeded the 8192 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 4,
+   "api_ms": 46744,
+   "cost_usd": 0.1907778,
+   "in_tokens": 6,
+   "out_tokens": 4981,
+   "cache_read": 29589,
+   "cache_write": 10652,
+   "tool_calls": 3,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 48.0
+  },
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 40137,
+   "cost_usd": 0.14983459999999998,
+   "in_tokens": 6,
+   "out_tokens": 4074,
+   "cache_read": 30613,
+   "cache_write": 7776,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 41.3
+  }
+ ]
+}

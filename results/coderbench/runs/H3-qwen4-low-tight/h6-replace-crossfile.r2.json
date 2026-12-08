@@ -1,0 +1,41 @@
+{
+ "arm": "H3-qwen4-low-tight",
+ "task": "h6-replace-crossfile",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 70.1,
+ "coder_wall_s": 60.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/recipes.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 2,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 58443,
+    "cost_usd": 0.0808865,
+    "in_tokens": 7481,
+    "out_tokens": 1145,
+    "cache_read": 29713,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 60.3,
+    "report_tail": "``\n\nNothing else touched: the `n is None` / `deque(iterator, maxlen=0)` branch, the docstring, and both comments are unchanged; no imports added; `more.py`, the `.pyi` stubs, and tests untouched.\n\n**CHECK command:**\n```\npython -m pytest --doctest-modules more_itertools/recipes.py more_itertools/more.py tests/test_recipes.py tests/test_more.py -q -k \"consume or replace or side_effect\"\n```\n\n**Last line of output:**\n```\n25 passed, 1 skipped, 897 deselected, 84 subtests passed in 1.25s\n```\n\nThe previously failing doctests `more_itertools.recipes.consume` and `more_itertools.more.replace` now pass."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

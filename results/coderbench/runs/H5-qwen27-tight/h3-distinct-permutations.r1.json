@@ -1,0 +1,41 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h3-distinct-permutations",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 151.9,
+ "coder_wall_s": 142.1,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 46,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 5,
+    "api_ms": 141597,
+    "cost_usd": 0.15538000000000002,
+    "in_tokens": 10944,
+    "out_tokens": 3490,
+    "cache_read": 26820,
+    "cache_write": 0,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 142.1,
+    "report_tail": "ash()`), so unhashable items like lists work and `1`/`True` land in the same group with their original relative order preserved.\n- `remaining`/`current` track group usage; the nested `fill(pos)` generator recurses, iterating groups in increasing index order (giving sorted output for sortable input) and yielding exactly one `()` when `r == 0`. Each output position maps to the k-th original member of its chosen group via a per-tuple `taken` counter.\n- No `permutations`, no `set` of results, no filtering of duplicates \u2014 duplicates are structurally impossible since only distinct groups are chosen."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

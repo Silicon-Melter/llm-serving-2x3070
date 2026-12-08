@@ -1,0 +1,94 @@
+diff --git a/more_itertools/recipes.py b/more_itertools/recipes.py
+index bd0d5bd..4ab1721 100644
+--- a/more_itertools/recipes.py
++++ b/more_itertools/recipes.py
+@@ -197,7 +197,7 @@ def consume(iterator, n=None):
+         deque(iterator, maxlen=0)
+     else:
+         # advance to the empty slice starting at position n
+-        next(islice(iterator, n, n + 1), None)
++        next(islice(iterator, n, n), None)
+ 
+ 
+ def nth(iterable, n, default=None):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 65188d0..5db5e12 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -3741,6 +3741,13 @@ class SeekableTest(PeekableMixinTests, TestCase):
+         s.seek(1)
+         self.assertEqual(list(s), iterable[1:])  # Get the rest of the iterable
+ 
++    def test_seek_past_cache(self):
++        for k in (0, 1, 5, 9):
++            with self.subTest(k=k):
++                s = mi.seekable(iter(range(10)))
++                s.seek(k)
++                self.assertEqual(next(s), k)
++
+     def test_forward(self):
+         iterable = [str(n) for n in range(10)]
+ 
+@@ -7377,3 +7384,27 @@ class TestRandomOrderedRange(TestCase):
+         # Without mitigation the LCG doesn't produce many distinct permutations
+         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
+         self.assertEqual(len(perms), factorial(6))
++
++
++class ReplaceTests(TestCase):
++    def test_window_size_three(self):
++        iterable = [0, 1, 2, 5, 0, 1, 2, 5]
++        pred = lambda *a: a == (0, 1, 2)
++        actual = list(mi.replace(iterable, pred, [3, 4], window_size=3))
++        self.assertEqual(actual, [3, 4, 5, 3, 4, 5])
++
++    def test_window_size_two(self):
++        pred = lambda *a: a == (1, 2)
++        actual = list(mi.replace([0, 1, 2, 3, 4], pred, [9], window_size=2))
++        self.assertEqual(actual, [0, 9, 3, 4])
++
++    def test_count_with_window(self):
++        iterable = [1, 2, 3, 1, 2, 4]
++        pred = lambda *a: a == (1, 2)
++        actual = list(mi.replace(iterable, pred, [9], count=1, window_size=2))
++        self.assertEqual(actual, [9, 3, 1, 2, 4])
++
++    def test_window_size_one(self):
++        pred = lambda x: x == 0
++        actual = list(mi.replace([1, 0, 0, 1, 0, 1], pred, [2, 3]))
++        self.assertEqual(actual, [1, 2, 3, 2, 3, 1, 2, 3, 1])
+diff --git a/tests/test_recipes.py b/tests/test_recipes.py
+index 0989efa..8da2c69 100644
+--- a/tests/test_recipes.py
++++ b/tests/test_recipes.py
+@@ -53,6 +53,30 @@ class TakeTests(TestCase):
+         self.assertEqual(t, [0, 1, 2, 3, 4])
+ 
+ 
++class ConsumeTests(TestCase):
++    """Tests for ``consume()``"""
++
++    def test_advances_by_n(self):
++        it = iter(range(10))
++        mi.consume(it, 3)
++        self.assertEqual(next(it), 3)
++
++    def test_zero(self):
++        it = iter(range(10))
++        mi.consume(it, 0)
++        self.assertEqual(next(it), 0)
++
++    def test_n_exceeds_length(self):
++        it = iter(range(3))
++        mi.consume(it, 5)
++        self.assertEqual(list(it), [])
++
++    def test_none(self):
++        it = iter(range(10))
++        mi.consume(it)
++        self.assertEqual(list(it), [])
++
++
+ class TabulateTests(TestCase):
+     """Tests for ``tabulate()``"""
+ 

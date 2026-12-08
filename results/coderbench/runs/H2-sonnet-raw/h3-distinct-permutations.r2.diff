@@ -1,0 +1,58 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..db902c5 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -795,7 +795,52 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++    items = list(iterable)
++    if r is None:
++        r = len(items)
++    elif r < 0:
++        raise ValueError('r must be non-negative')
++    if r > len(items):
++        return
++
++    try:
++        items = sorted(items)
++    except TypeError:
++        pass  # Keep the input order
++
++    # Group equal items by comparison alone, so hashing isn't needed. Equal
++    # items may not be adjacent if the ordering is only partial (e.g. sets).
++    values, groups = [], []
++    for item in items:
++        try:
++            groups[values.index(item)].append(item)
++        except ValueError:
++            values.append(item)
++            groups.append([item])
++
++    # Backtrack over group numbers, choosing each at most once per position
++    counts = [len(group) for group in groups]
++    chosen = []
++    i = 0  # The next group to try at the current position
++    while True:
++        if len(chosen) == r:
++            iterators = [iter(group) for group in groups]
++            yield tuple(next(iterators[j]) for j in chosen)
++            i = len(groups)
++
++        while i < len(groups) and not counts[i]:
++            i += 1
++
++        if i < len(groups):
++            counts[i] -= 1
++            chosen.append(i)
++            i = 0
++        elif chosen:
++            i = chosen.pop()
++            counts[i] += 1
++            i += 1
++        else:
++            return
+ 
+ 
+ def derangements(iterable, r=None):

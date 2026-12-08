@@ -1,0 +1,76 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h1-seekable",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 419.9,
+ "coder_wall_s": 375.4,
+ "lead_wall_s": 24.3,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 69,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 5,
+    "api_ms": 110573,
+    "cost_usd": 0.1419285,
+    "in_tokens": 11223,
+    "out_tokens": 2647,
+    "cache_read": 39277,
+    "cache_write": 0,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 111.5,
+    "report_tail": "t line of output:**\n```\n2 passed, 720 deselected in 0.20s\n```\n\nBehavior notes, all confirmed by the doctest/examples: `__next__` replays from the cache when `_index` is set and falls back to the source (propagating `StopIteration`) otherwise, appending each pulled item to the cache; `peek` advances one item and rewinds the index so the item is re-yielded, re-raising `StopIteration` when no default is given; `seek` sets the index and uses `consume` to pull ahead, so seeking past the end is a no-op; `relative_seek` clamps the target at 0; with `maxlen` the cache is a `deque` capped at that size."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 14,
+    "api_ms": 262693,
+    "cost_usd": 0.2916245,
+    "in_tokens": 7757,
+    "out_tokens": 6506,
+    "cache_read": 180379,
+    "cache_write": 0,
+    "tool_calls": 13,
+    "tool_errors": 4,
+    "outside_paths": [],
+    "wall_s": 263.9,
+    "report_tail": "uite. The three correction examples were traced against the code: with `maxlen=0`, `peek()` stores the pulled item in the slot and leaves `_index` untouched, so repeated `peek()` calls return the same item without advancing the source, `next()` after a peek returns the peeked item, and `bool(s)` then `list(s)` yields the full sequence. Memory stays bounded to one item in the slot.\n- Regression behavior (list cache, `maxlen=2` deque, seeking past the end, `StopIteration`/`IndexError` cases from the original spec) is unaffected: the new branch only triggers for `deque` caches with `maxlen == 0`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 23101,
+   "cost_usd": 0.1155478,
+   "in_tokens": 6,
+   "out_tokens": 2316,
+   "cache_read": 24179,
+   "cache_write": 8046,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 24.3
+  }
+ ]
+}

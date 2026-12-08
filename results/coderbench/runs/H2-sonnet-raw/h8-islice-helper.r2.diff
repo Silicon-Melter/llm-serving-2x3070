@@ -1,0 +1,34 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index e805afb..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2745,7 +2745,7 @@ def _islice_helper(it, s):
+             elif stop >= 0:
+                 j = min(stop, len_iter)
+             else:
+-                j = max(len_iter - stop, 0)
++                j = max(len_iter + stop, 0)
+ 
+             # Slice the cache
+             n = j - i
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 686a2cb..9def52f 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -7274,3 +7274,16 @@ class TestRandomOrderedRange(TestCase):
+         # Without mitigation the LCG doesn't produce many distinct permutations
+         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
+         self.assertEqual(len(perms), factorial(6))
++
++
++class IsliceExtendedSliceTests(TestCase):
++    def test_vs_list_slicing(self):
++        values = [None, *range(-9, 10)]
++        for size in range(7):
++            data = list(range(size))
++            for args in product(values, values, values):
++                if args[2] == 0:
++                    continue
++                with self.subTest(size=size, args=args):
++                    actual = list(mi.islice_extended(iter(data), *args))
++                    self.assertEqual(actual, data[slice(*args)])

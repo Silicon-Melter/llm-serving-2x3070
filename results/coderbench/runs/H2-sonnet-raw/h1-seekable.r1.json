@@ -1,0 +1,41 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h1-seekable",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 66.7,
+ "coder_wall_s": 57.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 68,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 37503,
+    "cost_usd": 0.11115230000000001,
+    "in_tokens": 12,
+    "out_tokens": 4681,
+    "cache_read": 76583,
+    "cache_write": 14165,
+    "tool_calls": 9,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 57.2,
+    "report_tail": ", even after old items have dropped from the cache. If item `n` is gone, you get the oldest one still cached, which matches the `seek(0)` example. `it[i]` indexes into the cache itself.\n- **Out-of-range seeks:** negative targets, from `seek` or `relative_seek`, stop at the oldest available item. Seeking past the end stops at the end, so a later `relative_seek(-1)` returns the last item.\n- **`maxlen=0`:** nothing is cached, but `peek()` and `bool()` still don't lose the next item.\n\nI added no new tests, so these three behaviours, including `maxlen=0`, have only been checked by reading the code."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,41 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h3-distinct-permutations",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 57.7,
+ "coder_wall_s": 48.0,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 59,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 7,
+    "api_ms": 28095,
+    "cost_usd": 0.0743454,
+    "in_tokens": 10,
+    "out_tokens": 3358,
+    "cache_read": 47414,
+    "cache_write": 9001,
+    "tool_calls": 6,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 48.0,
+    "report_tail": "irst appears.\n- **Partially ordered items** (such as sets): they don't produce duplicates, because grouping doesn't rely on sorting putting equal items next to each other.\n- **Long inputs:** it uses a loop rather than recursion, so it won't hit Python's recursion limit.\n\n**Edge cases:** the docstring says the function is equivalent to `set(permutations(iterable))`, so I followed `itertools.permutations` where it doesn't spell things out:\n- A negative `r` raises `ValueError` as soon as you call the function.\n- `r=0` or empty input yields `()` once.\n- An `r` larger than the input yields nothing."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

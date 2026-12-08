@@ -1,0 +1,96 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h5-numeric-range",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 1754.3,
+ "coder_wall_s": 1693.7,
+ "lead_wall_s": 39.5,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 187,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 20,
+    "api_ms": 565010,
+    "cost_usd": 0.6178555000000001,
+    "in_tokens": 22911,
+    "out_tokens": 13722,
+    "cache_read": 320501,
+    "cache_write": 0,
+    "tool_calls": 19,
+    "tool_errors": 6,
+    "outside_paths": [
+     "/tmp/verify_numeric_range.py",
+     "/tmp/verify_numeric_range.py",
+     "/tmp/verify_numeric_range.py",
+     "/tmp/verify_numeric_range.py"
+    ],
+    "wall_s": 566.6,
+    "report_tail": "orary assertion script (run through pytest, since plain `python` invocations were gated): float/`Decimal`/`Fraction`/`datetime`+`timedelta` iteration, `len(numeric_range(3.5)) == 4`, slicing (`[1:]`, `[::-1]`), negative-step iteration, `reversed()`, empty-range equality/bool/hash (`numeric_range(5,1) == numeric_range(10,0)`, `hash(numeric_range(5,1)) == hash(range(0,0))`), pickling round-trip, and all five required error cases (`ValueError` on zero step, `IndexError` out of range, `TypeError` on float index, `ValueError` from `index()`, `TypeError` on zero args / four args / kwargs). All held."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 43,
+    "api_ms": 1123703,
+    "cost_usd": 1.2717650000000003,
+    "in_tokens": 27297,
+    "out_tokens": 26046,
+    "cache_read": 968260,
+    "cache_write": 0,
+    "tool_calls": 42,
+    "tool_errors": 7,
+    "outside_paths": [
+     "/tmp/check_numeric_range.py",
+     "/tmp/check_numeric_range.py",
+     "/tmp/check_numeric_range.py",
+     "/tmp/test_nr_manual.py",
+     "/tmp/test_nr_manual.py",
+     "/tmp/test_nr_manual.py",
+     "/tmp/test_nr_manual.py",
+     "/tmp/test_nr_manual.py",
+     "/tmp/test_nr_manual.py",
+     "/tmp/test_nr_manual.py",
+     "/tmp/test_nr_manual.py",
+     "/tmp/test_nr_manual.py",
+     "/tmp/test_nr_manual.py",
+     "/tmp/test_nr_manual.py"
+    ],
+    "wall_s": 1127.1,
+    "report_tail": "`reversed(numeric_range(datetime.min, datetime.min + timedelta(days=3), timedelta(days=1)))` doesn't raise; plus all original spec examples, error cases, slicing, pickling, Decimal/Fraction/datetime support, and an exhaustive len/iteration/index/count/reversed consistency loop over several float steps.\n\n---\n\n**REPORT**\n\n- **Files changed:** `more_itertools/more.py` only (class `numeric_range` body; nothing else in the file touched).\n- **CHECK command:** `python -m pytest --doctest-modules more_itertools/more.py -q -k numeric_range`\n- **Last line of output:** `1 passed, 113 deselected in 0.05s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 4,
+   "api_ms": 38674,
+   "cost_usd": 0.1859526,
+   "in_tokens": 8,
+   "out_tokens": 4179,
+   "cache_read": 46463,
+   "cache_write": 11631,
+   "tool_calls": 3,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 39.5
+  }
+ ]
+}

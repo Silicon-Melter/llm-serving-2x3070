@@ -1,0 +1,70 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index e805afb..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2745,7 +2745,7 @@ def _islice_helper(it, s):
+             elif stop >= 0:
+                 j = min(stop, len_iter)
+             else:
+-                j = max(len_iter - stop, 0)
++                j = max(len_iter + stop, 0)
+ 
+             # Slice the cache
+             n = j - i
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 686a2cb..6e21263 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -1492,6 +1492,52 @@ class SideEffectTests(TestCase):
+         self.assertTrue(f.closed)
+ 
+ 
++class IsliceExtendedTests(TestCase):
++    """Tests for ``islice_extended()``"""
++
++    def _check(self, n, *args):
++        """Compare both call forms against list slicing"""
++        s = slice(*args)
++        expected = list(range(n))[s]
++        with self.subTest(n=n, args=args):
++            actual = list(mi.islice_extended(iter(range(n)), *args))
++            self.assertEqual(actual, expected)
++            actual = list(mi.islice_extended(iter(range(n)))[s])
++            self.assertEqual(actual, expected)
++
++    def test_negative_start_negative_stop(self):
++        self.assertEqual(
++            list(mi.islice_extended(range(10), -5, -2)), [5, 6, 7]
++        )
++        self.assertEqual(
++            list(mi.islice_extended(range(10))[-5:-2]), [5, 6, 7]
++        )
++
++    def test_negative_start_negative_stop_with_step(self):
++        self._check(10, -8, -1, 3)
++
++    def test_empty_results(self):
++        self._check(10, -2, -5)
++        self._check(10, -5, -5)
++        self._check(10, -5, -20)
++
++    def test_start_beyond_length(self):
++        self._check(10, -20, -3)
++
++    def test_empty_iterable(self):
++        self._check(0, -5, -2)
++        self._check(0, None, None)
++
++    def test_matches_list_slicing(self):
++        indexes = [None] + list(range(-8, 9))
++        steps = [None, 1, 2, 3, -1, -2, -3]
++        for n in range(7):
++            for start in indexes:
++                for stop in indexes:
++                    for step in steps:
++                        self._check(n, start, stop, step)
++
++
+ class SlicedTests(TestCase):
+     """Tests for ``sliced()``"""
+ 

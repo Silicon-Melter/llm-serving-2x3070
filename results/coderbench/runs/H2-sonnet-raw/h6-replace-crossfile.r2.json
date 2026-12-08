@@ -1,0 +1,42 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h6-replace-crossfile",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 54.5,
+ "coder_wall_s": 45.0,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/recipes.py",
+  "tests/test_recipes.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 18,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 15,
+    "api_ms": 25695,
+    "cost_usd": 0.1065872,
+    "in_tokens": 16,
+    "out_tokens": 3209,
+    "cache_read": 112732,
+    "cache_write": 15798,
+    "tool_calls": 14,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 45.0,
+    "report_tail": " read one extra item from the source. The fix covers them too.\n\n**Files changed:**\n- `more_itertools/recipes.py`: the one-line fix.\n- `tests/test_recipes.py`: added `ConsumeTests`, covering `n` of 0, 1, exactly the length, past the end, and `None`.\n\n**Tests:**\n- `python -m pytest -q`: `754 passed, 21200 subtests passed in 8.78s`\n- `python -m pytest -q --doctest-modules more_itertools`: `160 passed, 5 skipped in 0.34s`. I ran this after the fix and before adding the new test. It includes the `replace` docstring example, which is the same case as your bug report and expects `[3, 4, 5, 3, 4, 5]`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

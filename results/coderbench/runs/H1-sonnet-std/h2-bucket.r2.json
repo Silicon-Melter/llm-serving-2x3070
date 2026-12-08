@@ -1,0 +1,42 @@
+{
+ "arm": "H1-sonnet-std",
+ "task": "h2-bucket",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 59.1,
+ "coder_wall_s": 49.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 152,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 44205,
+    "cost_usd": 0.1333587,
+    "in_tokens": 12,
+    "out_tokens": 6398,
+    "cache_read": 81747,
+    "cache_write": 15295,
+    "tool_calls": 9,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 49.5,
+    "report_tail": "............................ [ 90%]\n..........................................................               [100%]\n620 passed, 11318 subtests passed in 3.68s\n```\n\n`python -m pytest --doctest-modules more_itertools/more.py -q`\n```\n........................................................................ [ 63%]\n.....s....................................                               [100%]\n113 passed, 1 skipped in 0.31s\n```\n\n`python -m pytest tests/test_more.py -q -k Bucket`\n```\n..........                                                               [100%]\n10 passed, 610 deselected in 0.06s\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

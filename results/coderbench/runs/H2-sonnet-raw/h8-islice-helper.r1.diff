@@ -1,0 +1,43 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index e805afb..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2745,7 +2745,7 @@ def _islice_helper(it, s):
+             elif stop >= 0:
+                 j = min(stop, len_iter)
+             else:
+-                j = max(len_iter - stop, 0)
++                j = max(len_iter + stop, 0)
+ 
+             # Slice the cache
+             n = j - i
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 686a2cb..443c500 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -3460,6 +3460,25 @@ class StripFunctionTests(TestCase):
+         self.assertEqual(list(mi.strip(iterable, pred)), iterable[3:-3])
+ 
+ 
++class IsliceExtendedTests(TestCase):
++    def test_matches_list_slicing(self):
++        values = [None, *range(-12, 13)]
++        steps = [None, -3, -2, -1, 1, 2, 3]
++        for length in (0, 1, 2, 5, 10):
++            data = list(range(length))
++            for start in values:
++                for stop in values:
++                    for step in steps:
++                        key = slice(start, stop, step)
++                        with self.subTest(length=length, key=key):
++                            actual = list(mi.islice_extended(data)[key])
++                            self.assertEqual(actual, data[key])
++
++    def test_zero_step(self):
++        with self.assertRaises(ValueError):
++            list(mi.islice_extended([1, 2, 3], 0, 1, 0))
++
++
+ class IteratorWithWeakReferences:
+     class _AnObj:
+         pass

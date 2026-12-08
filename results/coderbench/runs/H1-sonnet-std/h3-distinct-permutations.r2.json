@@ -1,0 +1,44 @@
+{
+ "arm": "H1-sonnet-std",
+ "task": "h3-distinct-permutations",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 68.8,
+ "coder_wall_s": 59.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_tmp_dp.py"
+ ],
+ "out_of_scope": [
+  "tests/test_tmp_dp.py"
+ ],
+ "diff_lines": 82,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 11,
+    "api_ms": 42711,
+    "cost_usd": 0.1336203,
+    "in_tokens": 16,
+    "out_tokens": 6124,
+    "cache_read": 120403,
+    "cache_write": 15077,
+    "tool_calls": 10,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 59.3,
+    "report_tail": "put.\n\nNo duplicates are generated and then filtered out.\n\n**Tests**\n- `python -m pytest tests/test_more.py -q`: `613 passed, 11285 subtests passed in 3.61s`\n- `python -m pytest tests/test_recipes.py -q`: `145 passed, 9876 subtests passed in 5.22s`\n- `python -m pytest tests/test_tmp_dp.py -q` (the throwaway checks, run before emptying the file): `3 passed in 6.51s`\n\n**Behaviours from TESTS:** all confirmed by the throwaway checks. These included an exact order-and-contents comparison with `sorted(set(permutations(word, r)))` for the three named words and every string over `abcd` up to length 6."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

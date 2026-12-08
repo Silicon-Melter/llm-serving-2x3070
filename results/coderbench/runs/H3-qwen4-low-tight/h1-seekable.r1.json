@@ -1,0 +1,84 @@
+{
+ "arm": "H3-qwen4-low-tight",
+ "task": "h1-seekable",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 730.8,
+ "coder_wall_s": 687.5,
+ "lead_wall_s": 23.4,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 71,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 24,
+    "api_ms": 528792,
+    "cost_usd": 0.6486665,
+    "in_tokens": 13723,
+    "out_tokens": 14852,
+    "cache_read": 417503,
+    "cache_write": 0,
+    "tool_calls": 23,
+    "tool_errors": 9,
+    "outside_paths": [
+     "/tmp/seekable_check/check.py",
+     "/tmp/seekable_check/test_scratch.py",
+     "/home/earth/.config/claude-retina/projects/-media-earth-SSD2-llm-serving-coderbench-wt-H3-qwen4-low-tight/memory/MEMORY.md",
+     "/home/earth/.config/claude-retina/projects/-media-earth-SSD2-llm-serving-coderbench-wt-H3-qwen4-low-tight/memory/verify-via-pytest-not-python-c.md",
+     "/home/earth/.config/claude-retina/projects/-media-earth-SSD2-llm-serving-coderbench-wt-H3-qwen4-low-tight/memory/MEMORY.md"
+    ],
+    "wall_s": 536.2,
+    "report_tail": "eds approval.\n\n**One unrelated pre-existing failure:** running the full suite (`python -m pytest tests/test_more.py more_itertools/more.py --doctest-modules -q`) gives `1 failed, 720 passed, 1 skipped, 11318 subtests passed`. The failure is `tests/test_more.py::tests.test_more.IterOnlyRange` \u2014 a doctest in a test-helper class docstring that does `>>> r[0]` with no expected output, so the `TypeError` surfaces as unexpected. It lives in the test file, which I did not modify, and is not selected by the specified check command. `more_itertools/more.py` on its own is clean: `113 passed, 1 skipped`."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 12,
+    "api_ms": 149919,
+    "cost_usd": 0.202591,
+    "in_tokens": 7506,
+    "out_tokens": 3870,
+    "cache_read": 136622,
+    "cache_write": 0,
+    "tool_calls": 11,
+    "tool_errors": 2,
+    "outside_paths": [
+     "/tmp/seekable_check_dir/test_seekable_edge.py"
+    ],
+    "wall_s": 151.3,
+    "report_tail": " then `list(s)` is the full sequence.\n- `bool(seekable([]))` \u2192 False; `peek()` on empty raises `StopIteration`, with a default returns it; `seekable('ab')[0]` raises `IndexError`; `seek(20)` past the end gives `[]` and `seek(0)` resets.\n- `maxlen=3` cache stays bounded and `seek(0)` replays from the retained window; `relative_seek` clamps below 0.\n\nOne note on the by-hand run: two attempts to run a `python -c` one-liner were denied by the permission layer, so I put the same assertions in a pytest file in a separate temp directory instead \u2014 same coverage, and it kept the checks out of the repo."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 22395,
+   "cost_usd": 0.11437779999999999,
+   "in_tokens": 6,
+   "out_tokens": 2282,
+   "cache_read": 24129,
+   "cache_write": 7986,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 23.4
+  }
+ ]
+}

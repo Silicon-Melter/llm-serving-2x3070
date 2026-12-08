@@ -1,0 +1,52 @@
+{
+ "arm": "H4-qwen4-low-raw",
+ "task": "h5-numeric-range",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 2409.9,
+ "coder_wall_s": 2400.1,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py",
+  "tests/test_scratch_nr.py"
+ ],
+ "out_of_scope": [
+  "tests/test_scratch_nr.py"
+ ],
+ "diff_lines": 705,
+ "attempts": [
+  {
+   "coder": {
+    "ok": false,
+    "turns": null,
+    "api_ms": null,
+    "cost_usd": null,
+    "in_tokens": null,
+    "out_tokens": null,
+    "cache_read": null,
+    "cache_write": null,
+    "tool_calls": 52,
+    "tool_errors": 4,
+    "outside_paths": [
+     "/home/earth/anaconda3/pkgs/more-itertools-11.2.1-pyh5ded981_0/site-packages/more_itertools/more.py",
+     "/home/earth/anaconda3/pkgs/more-itertools-11.2.1-pyh5ded981_0/site-packages/more_itertools/more.py",
+     "/home/earth/anaconda3/pkgs/more-itertools-11.2.1-pyh5ded981_0/site-packages/more_itertools",
+     "/home/earth/anaconda3/lib/python3.14/site-packages/more_itertools/more.py",
+     "/home/earth/anaconda3/lib/python3.14/site-packages/more_itertools/__init__.py"
+    ],
+    "wall_s": 2400.1,
+    "error": "TIMEOUT after 2400 s",
+    "report_tail": ""
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

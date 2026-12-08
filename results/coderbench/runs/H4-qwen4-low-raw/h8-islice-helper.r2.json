@@ -1,0 +1,49 @@
+{
+ "arm": "H4-qwen4-low-raw",
+ "task": "h8-islice-helper",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 1475.3,
+ "coder_wall_s": 1465.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "scratch2.py",
+  "scratch_islice.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [
+  "scratch2.py",
+  "scratch_islice.py"
+ ],
+ "diff_lines": 186,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 53,
+    "api_ms": 905132,
+    "cost_usd": 1.3121090000000002,
+    "in_tokens": 22724,
+    "out_tokens": 22868,
+    "cache_read": 1253578,
+    "cache_write": 0,
+    "tool_calls": 52,
+    "tool_errors": 6,
+    "outside_paths": [
+     "/tmp/claude-1000/-media-earth-SSD2-llm-serving-coderbench-wt-H4-qwen4-low-raw-h8-islice-helper-r2/837b7200-0410-4422-b7b9-847517fcbf60/tasks/b9rvv5ex1.output"
+    ],
+    "wall_s": 1465.5,
+    "report_tail": "il, so they genuinely guard the regression.\n\n## Files changed\n\n- `more_itertools/more.py` \u2014 one-line fix at line 2748\n- `tests/test_more.py` \u2014 added `IsliceExtendedTests` (7 tests) at end of file\n- **`scratch_islice.py`, `scratch2.py`** \u2014 throwaway diagnostic scripts I created at the repo root. I tried twice to delete them and the `rm` was blocked by the session's file-permission prompt, so **they are still there and should be removed** before committing.\n\n## Test command\n\n```\npython -m pytest -q -p no:cacheprovider\n```\n\nLast line of output:\n\n```\n766 passed, 41772 subtests passed in 10.18s\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

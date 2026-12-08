@@ -1,0 +1,77 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h2-bucket",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 90.4,
+ "coder_wall_s": 59.9,
+ "lead_wall_s": 11.1,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 62,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 7,
+    "api_ms": 19290,
+    "cost_usd": 0.0790353,
+    "in_tokens": 10,
+    "out_tokens": 2325,
+    "cache_read": 61733,
+    "cache_write": 12398,
+    "tool_calls": 6,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 39.0,
+    "report_tail": "uses them.\n- If a `validator` rejects a key, `key in s` is `False` and `s[key]` is empty, without reading the source. Items with rejected keys aren't cached.\n- Without a validator, asking for a missing key reads the whole source, as the docstring says.\n\n**Choices where the docstring says nothing:**\n- Looking up a key that doesn't exist does not add it to the list of keys from `list(s)`.\n- A key stays in that list after its items have been used up, although `key in s` then returns `False`.\n- Listing the keys reads the whole source, so it never finishes on an infinite one, even with a validator."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 9,
+    "api_ms": 15993,
+    "cost_usd": 0.0517623,
+    "in_tokens": 14,
+    "out_tokens": 1992,
+    "cache_read": 74103,
+    "cache_write": 6101,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 20.9,
+    "report_tail": "ness.\n- `tests/test_more.py`: added `BucketFalseyValidatorTests`. It uses a callable validator whose `__bool__` returns False, and checks that a rejected key gives an empty bucket, isn't found by `in` and isn't listed among the keys. An accepted key still works.\n\n**Test command:** `python -m pytest tests/test_more.py`\n\n**Last line of output:** `============================= 611 passed in 3.56s ==============================`\n\nI didn't run your acceptance tests. A search of `tests/test_more.py` found no other `bucket` tests, so apart from the new one, this run says little about `bucket` itself."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 9755,
+   "cost_usd": 0.0560906,
+   "in_tokens": 6,
+   "out_tokens": 842,
+   "cache_read": 17573,
+   "cache_write": 4464,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 11.1
+  }
+ ]
+}

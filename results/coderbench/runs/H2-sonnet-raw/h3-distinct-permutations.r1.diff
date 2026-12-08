@@ -1,0 +1,70 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..2f4d450 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -795,7 +795,64 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++    items = list(iterable)
++    size = len(items)
++    if r is None:
++        r = size
++    elif r < 0:
++        raise ValueError('r must be non-negative')
++
++    try:
++        items = sorted(items)
++    except TypeError:
++        pass
++
++    # Group equal items by comparison alone, so that neither hashing nor a
++    # total order is required. Groups keep the order of first appearance.
++    groups = []
++    for item in items:
++        for group in groups:
++            if group[0] is item or group[0] == item:
++                group.append(item)
++                break
++        else:
++            groups.append([item])
++
++    def generate():
++        if r > size:
++            return
++        if r == 0:
++            yield ()
++            return
++
++        # Iterative depth-first search, so long inputs can't overflow the
++        # recursion limit. Each position tries every group at most once.
++        used = [0] * len(groups)
++        chosen = []  # Group index at each position
++        prefix = []
++        i = 0
++        while True:
++            while i < len(groups) and used[i] == len(groups[i]):
++                i += 1
++
++            if i < len(groups):
++                prefix.append(groups[i][used[i]])
++                used[i] += 1
++                chosen.append(i)
++                if len(chosen) < r:
++                    i = 0
++                    continue
++                yield tuple(prefix)
++            elif not chosen:
++                return
++
++            # Backtrack and advance to the next group
++            i = chosen.pop()
++            used[i] -= 1
++            prefix.pop()
++            i += 1
++
++    return generate()
+ 
+ 
+ def derangements(iterable, r=None):

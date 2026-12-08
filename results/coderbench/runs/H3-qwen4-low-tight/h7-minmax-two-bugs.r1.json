@@ -1,0 +1,42 @@
+{
+ "arm": "H3-qwen4-low-tight",
+ "task": "h7-minmax-two-bugs",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 95.8,
+ "coder_wall_s": 85.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 31,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 7,
+    "api_ms": 84987,
+    "cost_usd": 0.10521649999999999,
+    "in_tokens": 8401,
+    "out_tokens": 1910,
+    "cache_read": 30923,
+    "cache_write": 0,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 85.9,
+    "report_tail": " | `minmax(4, 2, 6) == (2, 6)` |\n| `test_key_changes_ordering` | `minmax([5, 30], key=str) == (30, 5)` |\n| `test_single_element` | `minmax([7]) == (7, 7)` |\n| `test_empty_with_default` | `minmax([], default=(0, 0)) == (0, 0)` |\n| `test_empty_without_default` | `minmax([])` raises `ValueError` |\n\nNo existing tests were edited; no imports added (`mi` and `TestCase` were already available).\n\n## CHECK\n\n```\npython -m pytest tests/test_more.py -q -k MinMaxTests\n```\n\nLast line of output:\n\n```\n7 passed, 614 deselected in 0.20s\n```\n\n7 passed matches the 7 test methods added, with no failures or errors."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

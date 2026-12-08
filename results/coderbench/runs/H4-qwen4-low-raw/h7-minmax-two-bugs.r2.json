@@ -1,0 +1,44 @@
+{
+ "arm": "H4-qwen4-low-raw",
+ "task": "h7-minmax-two-bugs",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 946.6,
+ "coder_wall_s": 936.8,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 67,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 32,
+    "api_ms": 868335,
+    "cost_usd": 0.9963664999999999,
+    "in_tokens": 25634,
+    "out_tokens": 23888,
+    "cache_read": 541993,
+    "cache_write": 0,
+    "tool_calls": 30,
+    "tool_errors": 6,
+    "outside_paths": [
+     "/tmp/claude-1000/home-earth-projects-web-client/c3f24d26-2cfb-4d72-8521-8703f283030f/scratchpad/check_buggy_minmax.py"
+    ],
+    "wall_s": 936.8,
+    "report_tail": "egression inputs \u2014 it produced `(3, 5)` and `(0, 7)` respectively, while the fixed library produces `(2, 5)` and `(0, 10)`. That scratch script was outside the repo (session scratchpad); the `rm` to clean it up needed approval I didn't have, so it's still sitting there.\n\n## Test command\n\n```\npython -m pytest tests/ -q --tb=short\n```\n\nLast line of output:\n\n```\n766 passed, 22588 subtests passed in 8.98s\n```\n\nThat run includes the module doctests, which `tests/test_more.py`'s `load_tests` pulls in via `DocTestSuite('more_itertools.more')`, so the docstring examples for `minmax` are exercised too."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

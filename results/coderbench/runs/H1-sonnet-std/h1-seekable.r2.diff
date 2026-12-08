@@ -1,0 +1,146 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index db09a28..c336fe4 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -3096,8 +3096,76 @@ class seekable:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, maxlen=None):
++        self._source = iter(iterable)
++        self._cache = [] if maxlen is None else deque([], maxlen)
++        self._index = None
++        # Holds a peeked item that the cache could not keep (maxlen=0)
++        self._peeked = _marker
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if self._peeked is not _marker:
++            item, self._peeked = self._peeked, _marker
++            return item
++
++        if self._index is not None:
++            try:
++                if self._index < 0:
++                    raise IndexError
++                item = self._cache[self._index]
++            except IndexError:
++                self._index = None
++            else:
++                self._index += 1
++                return item
++
++        item = next(self._source)
++        self._cache.append(item)
++        return item
++
++    def __bool__(self):
++        try:
++            self.peek()
++        except StopIteration:
++            return False
++        return True
++
++    def peek(self, default=_marker):
++        if self._peeked is not _marker:
++            return self._peeked
++        try:
++            peeked = next(self)
++        except StopIteration:
++            if default is _marker:
++                raise
++            return default
++        if not self._cache:
++            self._peeked = peeked
++        else:
++            if self._index is None:
++                self._index = len(self._cache)
++            self._index -= 1
++        return peeked
++
++    def elements(self):
++        return SequenceView(self._cache)
++
++    def seek(self, index):
++        self._index = index
++        remainder = index - len(self._cache)
++        if remainder > 0:
++            consume(self, remainder)
++
++    def relative_seek(self, count):
++        if self._index is None:
++            self._index = len(self._cache)
++        self.seek(max(self._index + count, 0))
++
++    def __getitem__(self, index):
++        return self._cache[index]
+ 
+ 
+ class run_length:
+diff --git a/test_scratch_seekable.py b/test_scratch_seekable.py
+new file mode 100644
+index 0000000..c6a3c9a
+--- /dev/null
++++ b/test_scratch_seekable.py
+@@ -0,0 +1,57 @@
++import pytest
++
++from more_itertools import seekable
++
++
++def test_basics():
++    assert list(seekable([1, 2, 3, 4, 5])) == [1, 2, 3, 4, 5]
++    assert seekable([]).peek(7) == 7
++    with pytest.raises(StopIteration):
++        seekable([]).peek()
++    assert bool(seekable([])) is False
++    it = seekable(range(3))
++    assert bool(it) is True
++    assert list(it) == [0, 1, 2]
++
++
++def test_peek_and_seek():
++    it = seekable(range(10))
++    assert [next(it), it.peek(), it.peek(), next(it)] == [0, 1, 1, 1]
++    it.seek(0)
++    assert [it.peek(), it.peek(), next(it)] == [0, 0, 0]
++    it.relative_seek(-100)
++    assert next(it) == 0
++    list(it)
++    for _ in range(2):
++        with pytest.raises(StopIteration):
++            next(it)
++    it.seek(0)
++    assert list(it) == list(range(10))
++
++
++def test_maxlen():
++    it = seekable(range(10), maxlen=3)
++    for _ in it:
++        assert len(it.elements()) <= 3
++
++
++@pytest.mark.parametrize('maxlen', [0, 1])
++def test_small_maxlen_peek(maxlen):
++    it = seekable(range(5), maxlen=maxlen)
++    assert it.peek() == next(it)
++
++
++def test_maxlen_zero():
++    s = seekable([10, 20, 30], maxlen=0)
++    assert s.peek() == 10
++    assert list(s) == [10, 20, 30]
++    s = seekable([10, 20, 30], maxlen=0)
++    assert bool(s) is True
++    assert list(s) == [10, 20, 30]
++    s = seekable(range(3), maxlen=0)
++    assert all(s.peek() == 0 for _ in range(1000))
++    assert next(s) == 0
++    s = seekable(range(3), maxlen=0)
++    s.peek()
++    s.seek(0)
++    assert list(s) == [0, 1, 2]

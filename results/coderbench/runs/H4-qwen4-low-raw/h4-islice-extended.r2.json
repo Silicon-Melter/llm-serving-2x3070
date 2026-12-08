@@ -1,0 +1,126 @@
+{
+ "arm": "H4-qwen4-low-raw",
+ "task": "h4-islice-extended",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": false,
+ "rounds": 2,
+ "total_wall_s": 5385.0,
+ "coder_wall_s": 5267.7,
+ "lead_wall_s": 81.8,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 179,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 62,
+    "api_ms": 1916169,
+    "cost_usd": 2.5458085000000006,
+    "in_tokens": 34651,
+    "out_tokens": 54146,
+    "cache_read": 2037807,
+    "cache_write": 0,
+    "tool_calls": 59,
+    "tool_errors": 3,
+    "outside_paths": [
+     "/tmp/slice_check/test_islice_scratch.py",
+     "/tmp/slice_check/test_diag.py",
+     "/tmp/slice_check/test_diag2.py",
+     "/tmp/slice_check/test_diag3.py",
+     "/tmp/slice_check/test_diag4.py",
+     "/tmp/slice_check/test_islice_scratch.py",
+     "/tmp/slice_check/test_islice_scratch.py",
+     "/tmp/slice_check/test_diag5.py",
+     "/tmp/slice_check/test_diag6.py",
+     "/tmp/slice_check/test_islice_scratch.py",
+     "/tmp/slice_check/test_islice_scratch.py",
+     "/tmp/slice_check/test_islice_scratch.py"
+    ],
+    "wall_s": 1940.5,
+    "report_tail": " forms), slice composition, infinite-iterator cases, a check that only 111 items are drawn for `count()[110:99:-2]` and nothing before iteration starts, the iterator protocol, and the `ValueError`/`TypeError` cases.\n\n**Test command**\n\n```\npython -m pytest tests/ -q\n765 passed, 19431 subtests passed in 8.74s\n```\n\nAlso `python -m pytest --doctest-modules more_itertools/more.py -q` \u2192 `113 passed, 1 skipped` (covers the class docstring examples), and a scratch suite outside the repo that cross-checked ~3000 randomized `(start, stop, step)` combinations against CPython slice semantics \u2192 `8 passed`."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": false,
+    "turns": 12,
+    "api_ms": 1353865,
+    "cost_usd": 1.0465609999999999,
+    "in_tokens": 14622,
+    "out_tokens": 37329,
+    "cache_read": 80452,
+    "cache_write": 0,
+    "tool_calls": 8,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 1354.1,
+    "error": "[claude-code:unrecognized_model] {\"model\":\"qwen-local\",\"query_source\":\"sdk\"}\n",
+    "report_tail": "API Error: Claude's response exceeded the 8192 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": false,
+    "turns": 14,
+    "api_ms": 1972534,
+    "cost_usd": 1.7839619999999998,
+    "in_tokens": 46405,
+    "out_tokens": 51393,
+    "cache_read": 534224,
+    "cache_write": 0,
+    "tool_calls": 9,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 1973.1,
+    "error": "[claude-code:unrecognized_model] {\"model\":\"qwen-local\",\"query_source\":\"sdk\"}\n",
+    "report_tail": "API Error: Claude's response exceeded the 8192 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 33472,
+   "cost_usd": 0.1616366,
+   "in_tokens": 4,
+   "out_tokens": 3686,
+   "cache_read": 15143,
+   "cache_write": 10609,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 34.5
+  },
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 46081,
+   "cost_usd": 0.170291,
+   "in_tokens": 6,
+   "out_tokens": 4616,
+   "cache_read": 27335,
+   "cache_write": 9060,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 47.3
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h1-seekable",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 56.6,
+ "coder_wall_s": 46.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 103,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 36117,
+    "cost_usd": 0.11447090000000001,
+    "in_tokens": 12,
+    "out_tokens": 4829,
+    "cache_read": 78529,
+    "cache_write": 14576,
+    "tool_calls": 9,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 46.9,
+    "report_tail": "t item has already been dropped, you get the oldest one still cached. So after reading 10 items with `maxlen=2`, `seek(9)` goes to item 9. If you expected cache-relative indexes, as I believe the published `more-itertools` does, this needs changing.\n- **Negative positions:** `seek` and `relative_seek` stop at the oldest cached item rather than raising an error.\n- **`maxlen=0`:** `peek()` and `bool()` still don't lose any items.\n- **Errors:** `peek()` at the end without a default raises `StopIteration`, an index outside the cache raises `IndexError`, and a negative `maxlen` raises `ValueError`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

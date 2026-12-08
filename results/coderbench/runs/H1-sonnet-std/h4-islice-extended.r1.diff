@@ -1,0 +1,116 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 91c8392..2d9cf29 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2699,12 +2699,102 @@ class islice_extended:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, *args):
++        it = iter(iterable)
++        if args:
++            self._iterator = _islice_helper(it, slice(*args))
++        else:
++            self._iterator = it
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        return next(self._iterator)
++
++    def __getitem__(self, key):
++        if isinstance(key, slice):
++            return islice_extended(_islice_helper(self._iterator, key))
++
++        raise TypeError('islice_extended.__getitem__ argument must be a slice')
+ 
+ 
+ def _islice_helper(it, s):
+-    raise NotImplementedError
++    # Clamp huge values, which would break islice() and deque(). Halving
++    # maxsize keeps islice() from overflowing when it adds step to start.
++    limit = maxsize // 2
++    start, stop, step = (
++        None if x is None else max(-limit, min(x, limit))
++        for x in (s.start, s.stop, s.step)
++    )
++    if step == 0:
++        raise ValueError('step argument must be a non-zero integer or None.')
++    step = 1 if step is None else step
++
++    if step > 0:
++        if start is not None and start < 0:
++            # Cache the tail, numbering items to learn the total length
++            cache = deque(enumerate(it, 1), maxlen=-start)
++            length = cache[-1][0] if cache else 0
++
++            # Absolute bounds, clamped like list slicing
++            lower = max(length + start, 0)
++            if stop is None:
++                upper = length
++            elif stop >= 0:
++                upper = min(stop, length)
++            else:
++                upper = max(length + stop, 0)
++
++            # Drain the cache so each item is released as soon as possible
++            for index in range(upper - lower):
++                if index % step == 0:
++                    yield cache.popleft()[1]
++                else:
++                    cache.popleft()
++        elif stop is not None and stop < 0:
++            consume(it, start or 0)
++
++            # Hold back the last -stop items in a sliding window
++            cache = deque(take(-stop, it))
++            for index, item in enumerate(it):
++                if index % step == 0:
++                    yield cache.popleft()
++                else:
++                    cache.popleft()
++                cache.append(item)
++        else:
++            yield from islice(it, start, stop, step)
++    elif start is not None and start >= 0:
++        if stop is not None and stop < 0:
++            # Cache the tail after stop, numbering items to learn the length
++            cache = deque(enumerate(it, 1), maxlen=-stop - 1)
++            length = cache[-1][0] if cache else 0
++
++            # start as a negative index into the cached tail
++            i = min(start - length, -1)
++            for _, item in list(cache)[i::step]:
++                yield item
++        else:
++            if stop is None:
++                size = start + 1
++            else:
++                consume(it, stop + 1)
++                size = max(start - stop, 0)
++            yield from take(size, it)[::step]
++    else:
++        # The end of the iterable is needed. A negative start counts from
++        # the end, so it applies unchanged to any cached tail.
++        if stop is None:
++            cache = list(it)
++        elif stop >= 0:
++            consume(it, stop + 1)
++            cache = list(it)
++        else:
++            # Only the items after position stop (from the end) are needed
++            cache = list(deque(it, maxlen=-stop - 1))
++
++        yield from cache[start::step]
+ 
+ 
+ def always_reversible(iterable):
+diff --git a/tests/test_tmp_check.py b/tests/test_tmp_check.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/tests/test_tmp_islice.py b/tests/test_tmp_islice.py
+new file mode 100644
+index 0000000..e69de29

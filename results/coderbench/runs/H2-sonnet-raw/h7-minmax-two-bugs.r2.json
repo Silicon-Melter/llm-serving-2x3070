@@ -1,0 +1,42 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h7-minmax-two-bugs",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 41.4,
+ "coder_wall_s": 31.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 27,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 12,
+    "api_ms": 18931,
+    "cost_usd": 0.0674301,
+    "in_tokens": 12,
+    "out_tokens": 2531,
+    "cache_read": 58681,
+    "cache_write": 9057,
+    "tool_calls": 11,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 31.4,
+    "report_tail": "tertools/more.py`: the two one-line fixes.\n- `tests/test_more.py`: added `MinMaxTests`, since there were no `minmax` tests. It checks every input of length 1\u20137 (values from 0 to length \u2212 1) against `min` and `max`, with and without `key`. It also covers separate arguments and empty input, with and without `default`.\n\n**Test command:** `python -m pytest -q tests more_itertools`\n\n**Last line of output:** `762 passed, 20088 subtests passed in 11.06s`\n\nWhen several items tie, `minmax` may return a different one of them than `min` or `max` would. The docstring already says this, so I left it as is."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

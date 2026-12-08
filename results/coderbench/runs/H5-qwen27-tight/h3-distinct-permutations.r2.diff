@@ -1,0 +1,57 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..3bc4cab 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -795,7 +795,51 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++    items = list(iterable)
++    n = len(items)
++    if r is None:
++        r = n
++    if r < 0 or r > n:
++        return
++
++    # Split the items into groups of equal items.
++    groups = []
++    try:
++        items.sort()
++        for item in items:
++            if not groups or item != groups[-1][0]:
++                groups.append([item])
++            else:
++                groups[-1].append(item)
++    except TypeError:
++        for item in items:
++            for group in groups:
++                if item == group[0]:
++                    group.append(item)
++                    break
++            else:
++                groups.append([item])
++
++    remaining = [len(group) for group in groups]
++    current = [None] * r
++
++    def fill(pos):
++        if pos == r:
++            taken = [0] * len(groups)
++            result = []
++            for g in current:
++                result.append(groups[g][taken[g]])
++                taken[g] += 1
++            yield tuple(result)
++            return
++        for g in range(len(groups)):
++            if remaining[g] > 0:
++                remaining[g] -= 1
++                current[pos] = g
++                yield from fill(pos + 1)
++                remaining[g] += 1
++
++    yield from fill(0)
+ 
+ 
+ def derangements(iterable, r=None):

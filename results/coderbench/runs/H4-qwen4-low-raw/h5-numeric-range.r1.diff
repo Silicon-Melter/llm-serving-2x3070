@@ -1,0 +1,150 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 958e8ac..c0790cc 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2317,7 +2317,144 @@ class numeric_range(Sequence):
+     """
+ 
+     def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++        if len(args) == 1:
++            (stop,) = args
++            start = stop - stop  # The zero of stop's type
++            step = type(stop - start)(1)
++        elif len(args) == 2:
++            start, stop = args
++            step = type(stop - start)(1)
++        elif len(args) == 3:
++            start, stop, step = args
++        else:
++            raise TypeError(f'numeric_range expected 1-3 arguments, got {len(args)}')
++
++        zero = type(step)(0)
++        if step == zero:
++            raise ValueError('numeric_range step must not be zero')
++
++        self.start = start
++        self.stop = stop
++        self.step = step
++
++        # Ceiling division of (stop - start) by step, done in the arguments'
++        # own types so it also works for datetime.timedelta. Clamp at 0.
++        total, remainder = divmod(stop - start, step)
++        if remainder:
++            total += 1
++        self._length = max(total, 0)
++
++    def __len__(self):
++        return self._length
++
++    def __getitem__(self, index):
++        if isinstance(index, slice):
++            start_i, stop_i, step_i = index.indices(len(self))
++            step = self.step * step_i
++            if step_i > 0:
++                start = self.start + start_i * self.step
++                stop = self.stop
++                if (stop - start) % step != 0 or (step > 0) != (stop > start):
++                    stop = self.start + (stop_i - 1) * self.step + self.step
++            else:
++                start = self.start + start_i * self.step
++                stop = self.start + (stop_i - 1) * self.step + self.step
++            return numeric_range(start, stop, step)
++
++        if not isinstance(index, int):
++            raise TypeError(
++                f'numeric_range indices must be integers, not {type(index).__name__}'
++            )
++
++        length = len(self)
++        if index < 0:
++            index += length
++        if index < 0 or index >= length:
++            raise IndexError('numeric_range index out of range')
++        return self.start + index * self.step
++
++    def __iter__(self):
++        start, step = self.start, self.step
++        for i in range(len(self)):
++            yield start + i * step
++
++    def __reversed__(self):
++        start, step = self.start, self.step
++        for i in reversed(range(len(self))):
++            yield start + i * step
++
++    def _find_index(self, value):
++        # Return the index of *value*, or None if it isn't in the range.
++        # Uses (value - start) / step to locate a candidate index, then
++        # confirms with an exact equality check. This copes with inexact
++        # float steps and with types that don't support floor division or
++        # modulo (e.g. datetime.timedelta).
++        if len(self) == 0:
++            return None
++        if self.step > 0:
++            in_bounds = self.start <= value < self.stop
++        else:
++            in_bounds = self.stop < value <= self.start
++        if not in_bounds:
++            return None
++
++        delta = value - self.start
++        try:
++            i = delta // self.step
++        except TypeError:
++            try:
++                i = delta / self.step
++            except TypeError:
++                return None
++        try:
++            if 0 <= i < len(self) and self[i] == value:
++                return int(i)
++        except (TypeError, ValueError):
++            pass
++        return None
++
++    def __contains__(self, value):
++        return self._find_index(value) is not None
++
++    def index(self, value, start=None, stop=None):
++        if start is not None or stop is not None:
++            raise TypeError(
++                'numeric_range.index() does not support start/stop arguments'
++            )
++        i = self._find_index(value)
++        if i is None:
++            raise ValueError(f'{value!r} is not in numeric_range')
++        return i
++
++    def count(self, value):
++        return 1 if self._find_index(value) is not None else 0
++
++    def __bool__(self):
++        return len(self) > 0
++
++    def __eq__(self, other):
++        if not isinstance(other, numeric_range):
++            return NotImplemented
++        if len(self) == 0 or len(other) == 0:
++            return len(self) == len(other)
++        return (
++            self.start == other.start
++            and self.step == other.step
++            and self[-1] == other[-1]
++        )
++
++    def __hash__(self):
++        if len(self) == 0:
++            return hash((numeric_range, 0))
++        return hash((self.start, self[-1], self.step))
++
++    def __repr__(self):
++        if self.step == type(self.step)(1):
++            return f'numeric_range({self.start!r}, {self.stop!r})'
++        return f'numeric_range({self.start!r}, {self.stop!r}, {self.step!r})'
++
++    def __reduce__(self):
++        return numeric_range, (self.start, self.stop, self.step)
+ 
+ 
+ def count_cycle(iterable, n=None):

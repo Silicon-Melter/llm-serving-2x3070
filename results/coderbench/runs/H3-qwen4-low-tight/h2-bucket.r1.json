@@ -1,0 +1,110 @@
+{
+ "arm": "H3-qwen4-low-tight",
+ "task": "h2-bucket",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": false,
+ "rounds": 2,
+ "total_wall_s": 487.1,
+ "coder_wall_s": 417.4,
+ "lead_wall_s": 39.2,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 50,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 5,
+    "api_ms": 78999,
+    "cost_usd": 0.09957099999999999,
+    "in_tokens": 8416,
+    "out_tokens": 1833,
+    "cache_read": 23332,
+    "cache_write": 0,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 79.7,
+    "report_tail": "r leaks `StopIteration` to callers \u2014 this is what makes `__contains__`'s `try/except StopIteration` around `next(self[value])` work.\n- `__getitem__` returns `iter(())` when the validator rejects the key, so an impossible bucket never advances the source \u2014 that's what keeps the infinite-`count` doctest case (`2 in s` \u2192 `False`, `list(s[2])` \u2192 `[]`) from hanging.\n- `__contains__` pushes the peeked item back with `appendleft`, so it isn't lost for a later `s[value]`.\n- `__iter__` uses `return iter(self._cache)`, not `yield`, so it's a plain method returning a key iterator rather than a generator."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 8,
+    "api_ms": 144673,
+    "cost_usd": 0.144962,
+    "in_tokens": 5785,
+    "out_tokens": 3606,
+    "cache_read": 51774,
+    "cache_write": 0,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 145.4,
+    "report_tail": "; `__iter__` is unchanged and `iter(self._cache)` now lists only real keys.\n\nTraced against the correction examples: `list(D[30])` \u2192 `[]` and `30 in D` \u2192 `False` both leave `set(D)` at `{10, 20}`, with and without a validator that accepts 30; repeated misses for 30/40/50 add nothing. The earlier examples still hold \u2014 `s['a']` yields `'a1'`, `'a2'` then `StopIteration`, and `2 in s` followed by `list(s[2])` \u2192 `[2]` (the `appendleft` restores the item).\n\n**CHECK command:** `python -m pytest more_itertools/more.py --doctest-modules -q -k bucket`\n\n**Last line:** `1 passed, 113 deselected in 0.05s`"
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 12,
+    "api_ms": 191520,
+    "cost_usd": 0.208197,
+    "in_tokens": 6310,
+    "out_tokens": 5107,
+    "cache_read": 97944,
+    "cache_write": 0,
+    "tool_calls": 11,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 192.3,
+    "report_tail": "it. Traced by hand instead: `list(s[10])` pulls the source, yielding both `10`s and appending `20`/`30` to the cache, then hits `StopIteration` and returns. `__iter__` then finds the source exhausted and returns `iter(self._cache)`, whose keys are `{10, 20, 30}` \u2014 `10` is present because the `defaultdict` indexing at the top of the drain loop inserts it even when the deque is empty. That is exactly the failure mode the old `.get` version produced, so the fix targets it, but it is reasoning rather than a passing test. Say the word if you want me to run that snippet and I'll retry with approval."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 24204,
+   "cost_usd": 0.1280962,
+   "in_tokens": 6,
+   "out_tokens": 2526,
+   "cache_read": 25041,
+   "cache_write": 9068,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 25.2
+  },
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 12917,
+   "cost_usd": 0.064594,
+   "in_tokens": 6,
+   "out_tokens": 1222,
+   "cache_read": 23650,
+   "cache_write": 4425,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 14.0
+  }
+ ]
+}

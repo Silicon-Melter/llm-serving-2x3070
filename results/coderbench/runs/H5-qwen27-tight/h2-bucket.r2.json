@@ -1,0 +1,76 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h2-bucket",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 230.3,
+ "coder_wall_s": 181.6,
+ "lead_wall_s": 28.2,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 51,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 5,
+    "api_ms": 49090,
+    "cost_usd": 0.080529,
+    "in_tokens": 8300,
+    "out_tokens": 1087,
+    "cache_read": 23708,
+    "cache_write": 0,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 49.5,
+    "report_tail": "the validator, else dropped.\n- `__getitem__(self, value)` \u2014 returns `iter(())` if the validator rejects the key (source untouched), else `self._get_values(value)`.\n- `__contains__(self, value)` \u2014 `False` if validator rejects; else peeks the first item and puts it back with `appendleft` before returning `True`.\n- `__iter__(self)` \u2014 plain method (uses `return`, not `yield`): exhausts the source into the cache, then returns `iter(self._cache)`.\n\n**CHECK command:** `python -m pytest more_itertools/more.py --doctest-modules -q -k bucket`\n\n**Last line of output:** `1 passed, 113 deselected in 0.06s`"
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 7,
+    "api_ms": 131695,
+    "cost_usd": 0.129475,
+    "in_tokens": 5130,
+    "out_tokens": 3313,
+    "cache_read": 42000,
+    "cache_write": 0,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 132.1,
+    "report_tail": "tem 10 \u2192 validator(10) False \u2192 dropped; item 20 \u2192 validator(20) True \u2192 `_cache[20]` \u2192 keys are `{20}`. \u2713\n\nThe original EXAMPLES still hold: the `a1\u2026b3` doctest sequence (lazy pull-through for `s['a']`, cached `s['b']`, full drain for `sorted(list(s))`), the `2 in s` / `list(s[2])` round-trip (`__contains__` puts the item back via `appendleft` only after finding it, so the key was really seen), `5 in s` \u2192 `False`, the infinite-source validator short-circuits (`__contains__`/`__getitem__` check the validator before touching the source), and the empty source yields `[]` for both `s['x']` and `s`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 27055,
+   "cost_usd": 0.12175040000000001,
+   "in_tokens": 6,
+   "out_tokens": 2596,
+   "cache_read": 24072,
+   "cache_write": 8124,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 28.2
+  }
+ ]
+}

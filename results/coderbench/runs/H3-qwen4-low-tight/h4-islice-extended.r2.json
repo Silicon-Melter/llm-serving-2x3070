@@ -1,0 +1,41 @@
+{
+ "arm": "H3-qwen4-low-tight",
+ "task": "h4-islice-extended",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 137.3,
+ "coder_wall_s": 127.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 85,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 9,
+    "api_ms": 126613,
+    "cost_usd": 0.1476255,
+    "in_tokens": 9954,
+    "out_tokens": 2728,
+    "cache_read": 59311,
+    "cache_write": 0,
+    "tool_calls": 8,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 127.5,
+    "report_tail": " `__init__`, `__iter__`, `__next__`, `__getitem__`) and `_islice_helper`, at `more_itertools/more.py:2702` and `more_itertools/more.py:2779`. The docstring is untouched.\n\n**CHECK command:**\n```\npython -m pytest --doctest-modules more_itertools/more.py -q -k islice_extended\n```\n\n**Last line of output:**\n```\n1 passed, 113 deselected in 0.05s\n```\n\nNo other files were touched. Note: I couldn't run the extra EXAMPLES assertions \u2014 the `python -c` invocation was denied by the permission prompt \u2014 so the examples beyond the three in the docstring are implemented per spec but not independently executed."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

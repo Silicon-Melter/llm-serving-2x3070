@@ -1,0 +1,251 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 958e8ac..9fc6c78 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2316,8 +2316,154 @@ class numeric_range(Sequence):
+ 
+     """
+ 
++    _EMPTY_HASH = hash(range(0, 0))
++
+     def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++        if kwargs:
++            raise TypeError('numeric_range() takes no keyword arguments')
++        argc = len(args)
++        if argc == 1:
++            self._stop = args[0]
++            self._start = type(self._stop)(0)
++            self._step = type(self._stop - self._start)(1)
++        elif argc == 2:
++            self._start, self._stop = args
++            self._step = type(self._stop - self._start)(1)
++        elif argc == 3:
++            self._start, self._stop, self._step = args
++        elif argc == 0:
++            raise TypeError(
++                f'numeric_range expected at least 1 argument, got {argc}'
++            )
++        else:
++            raise TypeError(
++                f'numeric_range expected at most 3 arguments, got {argc}'
++            )
++        self._zero = type(self._step)(0)
++        if self._step == self._zero:
++            raise ValueError('numeric_range() arg 3 must not be zero')
++        self._growing = self._step > self._zero
++
++    @cached_property
++    def _len(self):
++        if self._growing:
++            start, stop, step = self._start, self._stop, self._step
++        else:
++            start, stop, step = self._stop, self._start, -self._step
++        distance = stop - start
++        if distance <= self._zero:
++            return 0
++        q, r = divmod(distance, step)
++        n = int(q) + int(r != self._zero)
++
++        def before_stop(i):
++            try:
++                return start + i * step < stop
++            except OverflowError:
++                return False
++
++        while n > 0 and not before_stop(n - 1):
++            n -= 1
++        while before_stop(n):
++            n += 1
++        return n
++
++    def __len__(self):
++        return self._len
++
++    def __bool__(self):
++        if self._growing:
++            return self._start < self._stop
++        return self._start > self._stop
++
++    def _get_by_index(self, i):
++        if i < 0:
++            i += self._len
++        if i < 0 or i >= self._len:
++            raise IndexError('numeric range object index out of range')
++        return self._start + i * self._step
++
++    def __iter__(self):
++        return (self._start + i * self._step for i in range(self._len))
++
++    def __getitem__(self, key):
++        if isinstance(key, slice):
++            r = range(self._len)[key]
++            return numeric_range(
++                self._start + r.start * self._step,
++                self._start + r.stop * self._step,
++                self._step * r.step,
++            )
++        from operator import index as _index
++
++        try:
++            i = _index(key)
++        except TypeError:
++            raise TypeError(
++                f'numeric range indices must be integers or slices, '
++                f'not {type(key).__name__}'
++            )
++        return self._get_by_index(i)
++
++    def __contains__(self, elem):
++        try:
++            q, _ = divmod(elem - self._start, self._step)
++            i = int(q)
++            for j in (i, i + 1):
++                if j in range(self._len) and self._start + j * self._step == elem:
++                    return True
++        except TypeError:
++            return False
++        return False
++
++    def index(self, value, start=0, stop=None):
++        pos = None
++        try:
++            q, _ = divmod(value - self._start, self._step)
++            i = int(q)
++            for j in (i, i + 1):
++                if j in range(self._len) and self._start + j * self._step == value:
++                    pos = j
++                    break
++        except TypeError:
++            pass
++        if pos is not None and pos in range(self._len)[start:stop]:
++            return pos
++        raise ValueError(f'{value} is not in numeric range')
++
++    def count(self, value):
++        return int(value in self)
++
++    def __eq__(self, other):
++        if not isinstance(other, numeric_range):
++            return False
++        if not self or not other:
++            return not self and not other
++        if len(self) != len(other):
++            return False
++        if self._start != other._start:
++            return False
++        if len(self) == 1:
++            return True
++        return self._step == other._step
++
++    def __hash__(self):
++        if not self:
++            return self._EMPTY_HASH
++        if len(self) == 1:
++            return hash((self._start, None))
++        return hash((self._start, self._get_by_index(-1), self._step))
++
++    def __reversed__(self):
++        return (self._start + i * self._step for i in range(self._len - 1, -1, -1))
++
++    def __repr__(self):
++        if self._step == 1:
++            return f'numeric_range({self._start!r}, {self._stop!r})'
++        return f'numeric_range({self._start!r}, {self._stop!r}, {self._step!r})'
++
++    def __reduce__(self):
++        return numeric_range, (self._start, self._stop, self._step)
+ 
+ 
+ def count_cycle(iterable, n=None):
+diff --git a/sanity_nr.py b/sanity_nr.py
+new file mode 100644
+index 0000000..8711e33
+--- /dev/null
++++ b/sanity_nr.py
+@@ -0,0 +1,85 @@
++import datetime
++from more_itertools.more import numeric_range as nr
++
++# inexact-step contains
++assert 0.30000000000000004 in nr(0.0, 1.0, 0.1)
++assert 0.7000000000000001 in nr(0.0, 1.0, 0.1)
++assert 0.55 not in nr(0.0, 1.0, 0.1)
++
++# len matches iteration
++for r in [nr(0.0, 1.0, 0.1), nr(10.0, 0.0, -0.3), nr(0, 3.5)]:
++    assert len(r) == sum(1 for _ in r), r
++
++# eq / hash
++assert nr(2, 3) == nr(2, 3, 5)
++assert nr(5, 1) == nr(10, 0)
++assert hash(nr(5, 1)) == hash(range(0, 0))
++assert nr(2, 4, 5) == nr(2, 4, 3)
++assert hash(nr(2, 4, 5)) == hash(nr(2, 4, 3))
++assert nr(2, 4) != nr(2, 4, 5)
++assert nr(2, 4) != nr(2, 4, 2)
++assert hash(nr(2, 4)) != hash(nr(2, 4, 5))
++assert nr(1, 5) == nr(1, 5, 1)
++assert hash(nr(1, 5)) == hash(nr(1, 5, 1))
++
++# reversed at datetime limits
++dmin, dmax = datetime.datetime.min, datetime.datetime.max
++td = datetime.timedelta
++d1 = nr(dmin, dmin + td(days=2))
++assert list(reversed(d1)) == [dmin + td(days=1), dmin]
++d2 = nr(dmax, dmax - td(days=2), -td(days=1))
++assert list(reversed(d2)) == [dmax - td(days=1), dmax]
++d3 = nr(dmin, dmax, td(days=365))
++assert len(d3) == sum(1 for _ in d3)
++assert list(reversed(d3))[:3] == [d3[-1], d3[-2], d3[-3]]
++
++# reversed preserves float values exactly
++fr = nr(0.0, 0.5, 0.1)
++assert list(reversed(fr)) == list(fr)[::-1]
++assert list(reversed(nr(0, 3))) == [2, 1, 0]
++assert list(reversed(nr(5, 1))) == []
++assert list(reversed(nr(0, 3, 0.5))) == [2.5, 2.0, 1.5, 1.0, 0.5, 0.0]
++
++# basics
++assert list(nr(3.5)) == [0.0, 1.0, 2.0, 3.0]
++assert nr(1.0, 9.0, 1.5)[1:] == nr(2.5, 9.0, 1.5)
++assert list(nr(3, -1, -1.0)) == [3.0, 2.0, 1.0, 0.0]
++assert list(nr(0, 10)[::-1]) == list(range(9, -1, -1))
++assert nr(0, 3).index(2, 1) == 2
++try:
++    nr(0, 3).index(0, 1)
++    assert False
++except ValueError:
++    pass
++try:
++    nr(0, 3).index(0, stop=0)
++    assert False
++except ValueError:
++    pass
++try:
++    nr(0, 3).index(7)
++    assert False
++except ValueError:
++    pass
++try:
++    nr(0, 3)[3]
++    assert False
++except IndexError:
++    pass
++try:
++    nr(0, 3)[1.0]
++    assert False
++except TypeError:
++    pass
++try:
++    nr()
++    assert False
++except TypeError:
++    pass
++try:
++    nr(1, 5, 0)
++    assert False
++except ValueError:
++    pass
++
++print('all sanity checks passed')

@@ -1,0 +1,43 @@
+{
+ "arm": "H1-sonnet-std",
+ "task": "h6-replace-crossfile",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 69.8,
+ "coder_wall_s": 60.1,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/recipes.py",
+  "tests/test_more.py",
+  "tests/test_recipes.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 57,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 16,
+    "api_ms": 38977,
+    "cost_usd": 0.1433539,
+    "in_tokens": 18,
+    "out_tokens": 5974,
+    "cache_read": 136059,
+    "cache_write": 17493,
+    "tool_calls": 15,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 60.1,
+    "report_tail": "added `-p no:cacheprovider` so pytest wouldn't write a cache into the worktree, and piped the output through `tail`.\n\n**Before the change** (same commands, before any edits)\n- **Unit tests:** `2 failed, 751 passed, 21194 subtests passed`. The failures were `SeekableTest::test_forward` and `SeekableTest::test_relative_seek`, where seeking landed one item too far.\n- **Doctests:** `3 failed, 157 passed, 5 skipped`. The failures were `recipes.consume`, `more.replace` and `more.seekable`.\n\nAll five come from the same off-by-one and pass with the fix. I didn't run the new tests against the old code."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

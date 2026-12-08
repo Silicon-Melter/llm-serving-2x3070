@@ -1,0 +1,93 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 6989e84..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4916,7 +4916,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if hi < x:
+                     hi = x
+             else:
+-                if x < hi:
++                if x < lo:
+                     lo = x
+                 if hi < y:
+                     hi = y
+@@ -4931,7 +4931,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if y_key < lo_key:
+                     lo, lo_key = y, y_key
+                 if hi_key < x_key:
+-                    hi, hi_key = x, y_key
++                    hi, hi_key = x, x_key
+             else:
+                 if x_key < lo_key:
+                     lo, lo_key = x, x_key
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 7682832..0738f87 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -7376,3 +7376,66 @@ class TestRandomOrderedRange(TestCase):
+         # Without mitigation the LCG doesn't produce many distinct permutations
+         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
+         self.assertEqual(len(perms), factorial(6))
++
++
++class MinMaxTests(TestCase):
++    """Tests for ``minmax()``"""
++
++    def test_simple(self):
++        self.assertEqual(mi.minmax([3, 1, 5]), (1, 5))
++        self.assertEqual(mi.minmax([5, 2, 3, 3, 4]), (2, 5))
++        self.assertEqual(mi.minmax([1, 2, 3, 4, 5]), (1, 5))
++        self.assertEqual(mi.minmax([5, 4, 3, 2, 1]), (1, 5))
++        self.assertEqual(mi.minmax([7]), (7, 7))
++        self.assertEqual(mi.minmax([7, 7]), (7, 7))
++
++    def test_multiple_arguments(self):
++        self.assertEqual(mi.minmax(4, 2, 6), (2, 6))
++        self.assertEqual(mi.minmax(4, 2, 6, key=abs), (2, 6))
++        self.assertEqual(mi.minmax(1, 1), (1, 1))
++
++    def test_argument_not_iterable(self):
++        with self.assertRaises(TypeError):
++            mi.minmax(4)
++
++    def test_empty_iterable(self):
++        with self.assertRaises(ValueError):
++            mi.minmax([])
++        with self.assertRaises(ValueError):
++            mi.minmax([], key=abs)
++        self.assertEqual(mi.minmax([], default=(0, 0)), (0, 0))
++        self.assertEqual(mi.minmax([], key=abs, default=(0, 0)), (0, 0))
++
++    def test_key(self):
++        self.assertEqual(mi.minmax([5, 30], key=str), (30, 5))
++        self.assertEqual(mi.minmax([5, 30, 2, 100], key=str), (100, 5))
++        self.assertEqual(mi.minmax([-5, 2, -9], key=abs), (2, -9))
++        # Exercises the "y < x" branch of the key= path, where the new maximum
++        # must cache the *x* key rather than the *y* key.
++        self.assertEqual(mi.minmax([0, 10, 5, 7], key=lambda x: x), (0, 10))
++
++    def test_against_min_and_max(self):
++        # Ties may be resolved differently than the builtins, so compare the
++        # keys of the returned items rather than the items themselves.
++        rng = Random(42)
++        identity = lambda x: x  # noqa: E731
++        keys = [None, identity, abs, str, lambda x: (-x, x)]
++        for _ in range(500):
++            size = rng.randrange(1, 12)
++            items = [rng.randrange(-20, 20) for _ in range(size)]
++            for key in keys:
++                with self.subTest(items=items, key=key):
++                    lo, hi = mi.minmax(items, key=key)
++                    self.assertIn(lo, items)
++                    self.assertIn(hi, items)
++                    k = identity if key is None else key
++                    keyed = [k(item) for item in items]
++                    self.assertEqual(k(lo), min(keyed))
++                    self.assertEqual(k(hi), max(keyed))
++                    if key is None:
++                        self.assertEqual((lo, hi), (min(items), max(items)))
++
++    def test_generators_are_consumed_once(self):
++        items = iter([3, 1, 2])
++        self.assertEqual(mi.minmax(items), (1, 3))
++        self.assertEqual(list(items), [])

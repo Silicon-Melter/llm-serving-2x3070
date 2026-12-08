@@ -1,0 +1,41 @@
+{
+ "arm": "H3-qwen4-low-tight",
+ "task": "h3-distinct-permutations",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 609.4,
+ "coder_wall_s": 599.7,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 54,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 9,
+    "api_ms": 598818,
+    "cost_usd": 0.5435405,
+    "in_tokens": 16564,
+    "out_tokens": 16628,
+    "cache_read": 90041,
+    "cache_write": 0,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 599.7,
+    "report_tail": "r than incidental. It also avoids mutating the local copy in the sortable case. Behavior is identical to the spec otherwise \u2014 if you'd rather have the literal `items.sort()`, that's a one-line revert.\n\nI traced all eight EXAMPLES by hand against the final body (the `r=0`/`r>n`/empty-input edge cases, the sortable and `r=2` cases, and both unsortable cases including `1`/`True` staying in input order via the per-group `taken` counters) \u2014 all match. I did not execute them, since the brief limited me to pytest; the pytest run above covers the `distinct_permutations` doctest and `MultinomialTests`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

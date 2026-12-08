@@ -1,0 +1,378 @@
+diff --git a/more_itertools/recipes.py b/more_itertools/recipes.py
+index bd0d5bd..df1f54c 100644
+--- a/more_itertools/recipes.py
++++ b/more_itertools/recipes.py
+@@ -196,8 +196,8 @@ def consume(iterator, n=None):
+         # feed the entire iterator into a zero-length deque
+         deque(iterator, maxlen=0)
+     else:
+-        # advance to the empty slice starting at position n
+-        next(islice(iterator, n, n + 1), None)
++        # drain exactly the first n items into a zero-length deque
++        deque(islice(iterator, n), maxlen=0)
+ 
+ 
+ def nth(iterable, n, default=None):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 65188d0..a45c94d 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -4184,6 +4184,129 @@ class RlocateTests(TestCase):
+                 list(mi.locate(iterable, pred, window_size=0))
+ 
+ 
++class ReplaceTests(TestCase):
++    def test_default_window_size(self):
++        iterable = [1, 1, 0, 1, 1, 0, 1, 1]
++        pred = lambda x: x == 0
++        substitutes = (2, 3)
++        for it in (iterable, iter(iterable)):
++            with self.subTest(it=it):
++                self.assertEqual(
++                    list(mi.replace(it, pred, substitutes)),
++                    [1, 1, 2, 3, 1, 1, 2, 3, 1, 1],
++                )
++
++    def test_count(self):
++        iterable = [1, 1, 0, 1, 1, 0, 1, 1, 0]
++        pred = lambda x: x == 0
++        substitutes = [None]
++        for it in (iterable, iter(iterable)):
++            with self.subTest(it=it):
++                self.assertEqual(
++                    list(mi.replace(it, pred, substitutes, count=2)),
++                    [1, 1, None, 1, 1, None, 1, 1, 0],
++                )
++
++    def test_count_zero(self):
++        self.assertEqual(
++            list(mi.replace([1, 0, 2], lambda x: x == 0, ['x'], count=0)),
++            [1, 0, 2],
++        )
++
++    def test_window_size(self):
++        """Items following a match must not be dropped."""
++        iterable = [0, 1, 2, 5, 0, 1, 2, 5]
++        window_size = 3
++        pred = lambda *args: args == (0, 1, 2)
++        substitutes = [3, 4]
++        for it in (iterable, iter(iterable)):
++            with self.subTest(it=it):
++                self.assertEqual(
++                    list(mi.replace(it, pred, substitutes, window_size=window_size)),
++                    [3, 4, 5, 3, 4, 5],
++                )
++
++    def test_window_size_two(self):
++        # a match replaces every item of the matched window
++        self.assertEqual(
++            list(
++                mi.replace(
++                    [0, 1, 2, 3], lambda *a: a == (0, 1), ['x'], window_size=2
++                )
++            ),
++            ['x', 2, 3],
++        )
++
++    def test_window_size_one(self):
++        self.assertEqual(
++            list(mi.replace([0, 1, 0, 0], lambda x: x == 0, ['x'], window_size=1)),
++            ['x', 1, 'x', 'x'],
++        )
++
++    def test_overlapping_matches(self):
++        # W0=(0, 0) matches and replaces items 0 and 1; the next window,
++        # (0, 1), matches too and replaces items 2 and 3.
++        self.assertEqual(
++            list(mi.replace([0, 0, 0, 1], lambda *a: 0 in a, ['x'], window_size=2)),
++            ['x', 'x'],
++        )
++
++    def test_match_at_end(self):
++        self.assertEqual(
++            list(
++                mi.replace(
++                    [1, 2, 3, 0, 1, 2],
++                    lambda *a: a == (0, 1, 2),
++                    ['x'],
++                    window_size=3,
++                )
++            ),
++            [1, 2, 3, 'x'],
++        )
++
++    def test_window_larger_than_iterable(self):
++        self.assertEqual(
++            list(mi.replace([0, 1], lambda *a: 0 in a, ['x'], window_size=5)),
++            ['x'],
++        )
++
++    def test_empty_iterable(self):
++        self.assertEqual(list(mi.replace([], lambda *a: True, ['x'])), [])
++
++    def test_no_matches(self):
++        self.assertEqual(
++            list(mi.replace([1, 2, 3], lambda *a: False, ['x'], window_size=2)),
++            [1, 2, 3],
++        )
++
++    def test_pred_does_not_see_padding(self):
++        """pred receives fewer than window_size args at the end, and never
++        sees the internal padding sentinel."""
++        seen = []
++
++        def pred(*args):
++            seen.append(args)
++            return False
++
++        self.assertEqual(list(mi.replace([1, 2, 3], pred, ['x'], window_size=3)), [1, 2, 3])
++        self.assertEqual(seen, [(1, 2, 3), (2, 3), (3,)])
++
++    def test_short_tail_window_matches(self):
++        self.assertEqual(
++            list(mi.replace([1, 2], lambda *a: a == (1, 2), ['x'], window_size=3)),
++            ['x'],
++        )
++
++    def test_substitutes_replayed(self):
++        # substitutes is materialized once, so every match can replay it
++        self.assertEqual(
++            list(mi.replace([0, 0], lambda x: x == 0, chain([1], [2]), window_size=1)),
++            [1, 2, 1, 2],
++        )
++
++    def test_window_size_zero(self):
++        with self.assertRaises(ValueError):
++            list(mi.replace([1], lambda *a: True, ['x'], window_size=0))
+ 
+ 
+ class PartitionsTest(TestCase):
+diff --git a/tests/test_recipes.py b/tests/test_recipes.py
+index 0989efa..35c07f2 100644
+--- a/tests/test_recipes.py
++++ b/tests/test_recipes.py
+@@ -27,6 +27,47 @@ def load_tests(loader, tests, ignore):
+     return tests
+ 
+ 
++class ConsumeTests(TestCase):
++    """Tests for ``consume()``"""
++
++    def test_exhausts_iterator(self):
++        it = iter(range(5))
++        mi.consume(it)
++        self.assertEqual(list(it), [])
++
++    def test_advances_by_n(self):
++        """consume() must advance *exactly* n items, not n+1."""
++        it = iter(range(10))
++        self.assertEqual(next(it), 0)
++        mi.consume(it, 3)
++        self.assertEqual(next(it), 4)
++
++    def test_advances_by_zero(self):
++        it = iter('abc')
++        mi.consume(it, 0)
++        self.assertEqual(next(it), 'a')
++
++    def test_repeated_consumes(self):
++        it = iter(range(6))
++        mi.consume(it, 2)
++        self.assertEqual(next(it), 2)
++        mi.consume(it, 2)
++        self.assertEqual(next(it), 5)
++        mi.consume(it, 1)
++        self.assertEqual(list(it), [])
++
++    def test_n_greater_than_remaining(self):
++        """If the iterator has fewer items than n, it is fully consumed."""
++        it = iter(range(3))
++        mi.consume(it, 5)
++        self.assertEqual(list(it), [])
++
++    def test_n_one(self):
++        it = iter(range(3))
++        mi.consume(it, 1)
++        self.assertEqual(list(it), [1, 2])
++
++
+ class TakeTests(TestCase):
+     """Tests for ``take()``"""
+ 
+diff --git a/tests/test_scratch_probe.py b/tests/test_scratch_probe.py
+new file mode 100644
+index 0000000..529c7a4
+--- /dev/null
++++ b/tests/test_scratch_probe.py
+@@ -0,0 +1,170 @@
++from itertools import chain
++from unittest import TestCase
++
++import more_itertools as mi
++
++
++class Probe(TestCase):
++    def test_reported_case(self):
++        self.assertEqual(
++            list(
++                mi.replace(
++                    [0, 1, 2, 5, 0, 1, 2, 5],
++                    lambda *a: a == (0, 1, 2),
++                    [3, 4],
++                    window_size=3,
++                )
++            ),
++            [3, 4, 5, 3, 4, 5],
++        )
++
++    # --- consume ---
++    def test_consume_exact(self):
++        it = iter(range(10))
++        next(it)
++        mi.consume(it, 3)
++        self.assertEqual(next(it), 4)
++
++    def test_consume_beyond_end(self):
++        it = iter(range(3))
++        mi.consume(it, 5)
++        self.assertEqual(list(it), [])
++
++    def test_consume_zero(self):
++        it = iter('abc')
++        mi.consume(it, 0)
++        self.assertEqual(next(it), 'a')
++
++    def test_consume_all(self):
++        it = iter(range(3))
++        mi.consume(it)
++        self.assertEqual(list(it), [])
++
++    def test_consume_repeated(self):
++        it = iter(range(6))
++        mi.consume(it, 2)
++        self.assertEqual(next(it), 2)
++        mi.consume(it, 2)
++        self.assertEqual(next(it), 5)
++        mi.consume(it, 1)
++        self.assertEqual(list(it), [])
++
++    # --- replace ---
++    def test_replace_window1(self):
++        self.assertEqual(
++            list(mi.replace([1, 1, 0, 1, 1, 0, 1, 1], lambda x: x == 0, (2, 3))),
++            [1, 1, 2, 3, 1, 1, 2, 3, 1, 1],
++        )
++
++    def test_replace_count(self):
++        self.assertEqual(
++            list(
++                mi.replace(
++                    [1, 1, 0, 1, 1, 0, 1, 1, 0], lambda x: x == 0, [None], count=2
++                )
++            ),
++            [1, 1, None, 1, 1, None, 1, 1, 0],
++        )
++
++    def test_replace_count_zero(self):
++        self.assertEqual(
++            list(
++                mi.replace([1, 0, 2], lambda x: x == 0, ['x'], count=0),
++            ),
++            [1, 0, 2],
++        )
++
++    def test_replace_window2(self):
++        # a match on (0, 1) replaces both items of that window
++        self.assertEqual(
++            list(mi.replace([0, 1, 2, 3], lambda *a: a == (0, 1), ['x'], window_size=2)),
++            ['x', 2, 3],
++        )
++
++    def test_replace_overlapping_matches(self):
++        # [0,0,0,1] with window 2: W0=(0,0) matches -> replaces items 0,1;
++        # next window is (0,1) which also matches -> replaces items 2,3.
++        self.assertEqual(
++            list(mi.replace([0, 0, 0, 1], lambda *a: 0 in a, ['x'], window_size=2)),
++            ['x', 'x'],
++        )
++
++    def test_replace_window_larger_than_iterable(self):
++        self.assertEqual(
++            list(mi.replace([0, 1], lambda *a: 0 in a, ['x'], window_size=5)),
++            ['x'],
++        )
++
++    def test_replace_empty(self):
++        self.assertEqual(list(mi.replace([], lambda *a: True, ['x'])), [])
++
++    def test_replace_tail_short_window_no_match(self):
++        # pred gets fewer than window_size args at the end, and must not see
++        # the internal padding sentinel
++        seen = []
++
++        def pred(*args):
++            seen.append(args)
++            return False
++
++        self.assertEqual(
++            list(mi.replace([1, 2, 3], pred, ['x'], window_size=3)), [1, 2, 3]
++        )
++        self.assertEqual(seen, [(1, 2, 3), (2, 3), (3,)])
++
++    def test_replace_tail_short_window_match(self):
++        self.assertEqual(
++            list(mi.replace([1, 2], lambda *a: a == (1, 2), ['x'], window_size=3)),
++            ['x'],
++        )
++
++    def test_replace_no_match(self):
++        self.assertEqual(
++            list(mi.replace([1, 2, 3], lambda *a: False, ['x'], window_size=2)),
++            [1, 2, 3],
++        )
++
++    def test_replace_generator_input_and_substitutes(self):
++        self.assertEqual(
++            list(
++                mi.replace(
++                    iter([0, 1, 2, 5, 0, 1, 2, 5]),
++                    lambda *a: a == (0, 1, 2),
++                    chain([3], [4]),
++                    window_size=3,
++                )
++            ),
++            [3, 4, 5, 3, 4, 5],
++        )
++
++    def test_replace_substitutes_replayed(self):
++        # substitutes is materialized once, so every match can replay it
++        self.assertEqual(
++            list(
++                mi.replace(
++                    [0, 0], lambda x: x == 0, chain([1], [2]), window_size=1
++                )
++            ),
++            [1, 2, 1, 2],
++        )
++
++    def test_replace_window_size_zero_raises(self):
++        with self.assertRaises(ValueError):
++            list(mi.replace([1], lambda *a: True, ['x'], window_size=0))
++
++    def test_replace_match_at_very_end(self):
++        # the trailing (0, 1, 2) is replaced; nothing follows it
++        self.assertEqual(
++            list(
++                mi.replace(
++                    [1, 2, 3, 0, 1, 2], lambda *a: a == (0, 1, 2), ['x'], window_size=3
++                )
++            ),
++            [1, 2, 3, 'x'],
++        )
++
++    def test_replace_repeated_windows_of_one(self):
++        self.assertEqual(
++            list(mi.replace([0, 1, 0, 0], lambda x: x == 0, ['x'], window_size=1)),
++            ['x', 1, 'x', 'x'],
++        )
+\ No newline at end of file

@@ -1,0 +1,42 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h7-minmax-two-bugs",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 68.1,
+ "coder_wall_s": 58.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 28,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 7,
+    "api_ms": 57733,
+    "cost_usd": 0.09083450000000001,
+    "in_tokens": 8473,
+    "out_tokens": 1315,
+    "cache_read": 31189,
+    "cache_write": 0,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 58.3,
+    "report_tail": "o lines in `minmax`:\n   - Line 4919: `if x < hi:` \u2192 `if x < lo:` (Bug 1, `key is None` branch)\n   - Line 4934: `hi, hi_key = x, y_key` \u2192 `hi, hi_key = x, x_key` (Bug 2, key branch)\n\n2. `tests/test_more.py` \u2014 appended `class MinMaxTests(TestCase)` at the very end (after line 7379), with 7 test methods covering every example: basic list, key=lambda, multiple args (`minmax(4, 2, 6)`), `key=str`, single element, `default=(0, 0)`, and `ValueError` on empty input.\n\n**CHECK command:** `python -m pytest tests/test_more.py -q -k MinMaxTests`\n\n**Last line of output:** `7 passed, 614 deselected in 0.17s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

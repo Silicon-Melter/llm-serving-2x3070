@@ -1,0 +1,41 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h4-islice-extended",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 223.8,
+ "coder_wall_s": 213.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 106,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 8,
+    "api_ms": 213469,
+    "cost_usd": 0.21903849999999997,
+    "in_tokens": 11772,
+    "out_tokens": 5315,
+    "cache_read": 54607,
+    "cache_write": 0,
+    "tool_calls": 7,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 213.9,
+    "report_tail": "p < 0` with `start >= 0` \u2192 skip `start`, rolling `deque(maxlen=-stop)` cache; otherwise plain `islice(it, start, stop, step)`.\n  - Negative step: `stop < 0` \u2192 `deque(enumerate(it, 1), maxlen=-stop-1)` tail cache sliced with Python slice semantics on a final `list(...)` (bounded by `|stop|`); otherwise skip `stop+1`, list at most `n` items, `yield from cache[i::step]`.\n- No imports, `__all__`, stub, or test files touched.\n\n**CHECK command:**\n```\npython -m pytest --doctest-modules more_itertools/more.py -q -k islice_extended\n```\n\n**Last line of output:**\n```\n1 passed, 113 deselected in 0.06s\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

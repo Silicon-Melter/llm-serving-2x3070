@@ -1,0 +1,42 @@
+{
+ "arm": "H3-qwen4-low-tight",
+ "task": "h7-minmax-two-bugs",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 154.3,
+ "coder_wall_s": 144.6,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 32,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 8,
+    "api_ms": 143791,
+    "cost_usd": 0.17564649999999998,
+    "in_tokens": 10846,
+    "out_tokens": 3933,
+    "cache_read": 46183,
+    "cache_write": 0,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 144.6,
+    "report_tail": "test_with_key` \u2014 `mi.minmax([1, 5, 3, 4], key=lambda v: v) == (1, 5)` (the key bug)\n  - `test_others` \u2014 `mi.minmax(4, 2, 6) == (2, 6)` and `mi.minmax([5, 30], key=str) == (30, 5)`\n  - `test_single_item` \u2014 `mi.minmax([7]) == (7, 7)`\n  - `test_default` \u2014 `mi.minmax([], default=(0, 0)) == (0, 0)`\n  - `test_empty_without_default` \u2014 `with self.assertRaises(ValueError): mi.minmax([])`\n\n## CHECK\n\nCommand run:\n\n```\npython -m pytest tests/test_more.py -q -k MinMaxTests\n```\n\nLast line of output:\n\n```\n6 passed, 614 deselected in 0.17s\n```\n\n6 passed = the 6 test methods added, with no `failed` or `error`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

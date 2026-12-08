@@ -1,0 +1,43 @@
+{
+ "arm": "H1-sonnet-std",
+ "task": "h6-replace-crossfile",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 52.7,
+ "coder_wall_s": 43.1,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/recipes.py",
+  "tests/test_more.py",
+  "tests/test_recipes.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 57,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 18,
+    "api_ms": 32389,
+    "cost_usd": 0.1348229,
+    "in_tokens": 14,
+    "out_tokens": 5134,
+    "cache_read": 99069,
+    "cache_write": 18387,
+    "tool_calls": 17,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 43.1,
+    "report_tail": "ore.py`: added a new `ReplaceTests` class (there wasn't one) and `SeekableTest.test_seek_past_cache`. `ReplaceTests` covers the reported case, `window_size=2`, `count=1` and `window_size=1`.\n\n**Test runs**\n\n```\n$ python -m pytest tests/test_recipes.py tests/test_more.py -q\n762 passed, 21194 subtests passed in 8.87s\n\n$ python -m pytest more_itertools/recipes.py more_itertools/more.py --doctest-modules -q\n160 passed, 5 skipped in 0.38s\n```\n\nI didn't check why those 5 doctests are skipped. I also didn't run the new tests against the old code, so I haven't confirmed that they fail without the fix."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

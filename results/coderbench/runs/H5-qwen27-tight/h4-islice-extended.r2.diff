@@ -1,0 +1,116 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 91c8392..c856091 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2699,12 +2699,108 @@ class islice_extended:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, *args):
++        it = iter(iterable)
++        if args:
++            self._iterator = _islice_helper(it, slice(*args))
++        else:
++            self._iterator = it
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        return next(self._iterator)
++
++    def __getitem__(self, key):
++        if isinstance(key, slice):
++            return islice_extended(_islice_helper(self._iterator, key))
++        else:
++            raise TypeError('islice_extended.__getitem__ argument must be a slice')
+ 
+ 
+ def _islice_helper(it, s):
+-    raise NotImplementedError
++    start = s.start
++    stop = s.stop
++
++    if s.step == 0:
++        raise ValueError('step argument must be a non-zero integer or None.')
++
++    step = s.step or 1
++
++    if step > 0:
++        if start is None:
++            start = 0
++
++        if start < 0:
++            cache = deque(enumerate(it, 1), maxlen=-start)
++            len_iter = cache[-1][0] if cache else 0
++            i = max(len_iter + start, 0)
++
++            if stop is None:
++                j = len_iter
++            elif stop >= 0:
++                j = min(stop, len_iter)
++            else:
++                j = max(len_iter + stop, 0)
++
++            n = j - i
++            if n <= 0:
++                return
++
++            for index in range(n):
++                if index % step == 0:
++                    yield cache.popleft()[1]
++                else:
++                    cache.popleft()
++        elif stop is not None and stop < 0:
++            next(islice(it, start, start), None)
++            cache = deque(islice(it, -stop), maxlen=-stop)
++
++            for index, item in enumerate(it):
++                if index % step == 0:
++                    yield cache.popleft()
++                else:
++                    cache.popleft()
++
++                cache.append(item)
++        else:
++            yield from islice(it, start, stop, step)
++    else:
++        if start is None:
++            start = -1
++
++        if stop is not None and stop < 0:
++            n = -stop - 1
++            cache = deque(enumerate(it, 1), maxlen=n)
++            len_iter = cache[-1][0] if cache else 0
++
++            if start < 0:
++                i, j = start, stop
++            else:
++                i, j = min(start - len_iter, -1), None
++
++            for index, item in list(cache)[i:j:step]:
++                yield item
++        else:
++            if stop is not None:
++                m = stop + 1
++                next(islice(it, m, m), None)
++
++            if start < 0:
++                i = start
++                n = None
++            elif stop is None:
++                i = None
++                n = start + 1
++            else:
++                i = None
++                n = start - stop
++                if n <= 0:
++                    return
++
++            cache = list(islice(it, n))
++            yield from cache[i::step]
+ 
+ 
+ def always_reversible(iterable):

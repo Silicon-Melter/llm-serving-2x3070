@@ -1,0 +1,110 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h2-bucket",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": false,
+ "rounds": 2,
+ "total_wall_s": 301.7,
+ "coder_wall_s": 233.5,
+ "lead_wall_s": 37.2,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 46,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 5,
+    "api_ms": 42330,
+    "cost_usd": 0.07602400000000001,
+    "in_tokens": 8300,
+    "out_tokens": 906,
+    "cache_read": 23748,
+    "cache_write": 0,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 42.8,
+    "report_tail": "Done. The `bucket` stub is replaced with a working implementation.\n\n**Files changed:** `more_itertools/more.py` (only the `bucket` class body, lines 1181\u20131182; docstring untouched)\n\n**CHECK command:** `python -m pytest more_itertools/more.py --doctest-modules -q -k bucket`\n\n**Last line of output:** `1 passed, 113 deselected in 0.05s`"
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 11,
+    "api_ms": 119712,
+    "cost_usd": 0.136164,
+    "in_tokens": 4912,
+    "out_tokens": 2987,
+    "cache_read": 73858,
+    "cache_write": 0,
+    "tool_calls": 10,
+    "tool_errors": 4,
+    "outside_paths": [],
+    "wall_s": 120.2,
+    "report_tail": " doctest (the CHECK) passes, covering the examples and the infinite-source validator case.\n\n## Report\n\n**Files changed:** `more_itertools/more.py` (only class `bucket`):\n- `more.py:1185` \u2014 `self._validator = validator if validator is not None else (lambda x: True)` (BUG 2 fix)\n- `more.py:1189-1191` \u2014 `cached = self._cache.get(value); if cached: yield cached.popleft()` (BUG 1 fix; `self._cache[value].append(...)` for real seen keys unchanged)\n\n**CHECK command:** `python -m pytest more_itertools/more.py --doctest-modules -q -k bucket`\n\n**Last line of output:** `1 passed, 113 deselected in 0.05s`"
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 6,
+    "api_ms": 70078,
+    "cost_usd": 0.08404149999999999,
+    "in_tokens": 4250,
+    "out_tokens": 1721,
+    "cache_read": 39533,
+    "cache_write": 0,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 70.5,
+    "report_tail": "present because indexing registered it. Result: `[10, 20, 30]`. \u2713\n\n---\n\n**REPORT**\n\n- **Files changed:** `more_itertools/more.py` only \u2014 a one-line change in `bucket._get_values` (line 1189): `cached = self._cache.get(value)` \u2192 using `self._cache[value]`, so the `defaultdict` registers the key even when all its items are yielded straight from the source. Nothing else was touched (docstring, other methods, imports, `__all__` all unchanged).\n- **CHECK command:** `python -m pytest more_itertools/more.py --doctest-modules -q -k bucket`\n- **Last line of output:** `1 passed, 113 deselected in 0.05s`"
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 22858,
+   "cost_usd": 0.1121162,
+   "in_tokens": 6,
+   "out_tokens": 2358,
+   "cache_read": 23541,
+   "cache_write": 7528,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 23.9
+  },
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 12066,
+   "cost_usd": 0.06331020000000001,
+   "in_tokens": 6,
+   "out_tokens": 1122,
+   "cache_read": 23711,
+   "cache_write": 4513,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 13.3
+  }
+ ]
+}

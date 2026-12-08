@@ -1,0 +1,42 @@
+{
+ "arm": "H3-qwen4-low-tight",
+ "task": "h8-islice-helper",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 73.6,
+ "coder_wall_s": 63.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 18,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 7,
+    "api_ms": 63042,
+    "cost_usd": 0.0850885,
+    "in_tokens": 8440,
+    "out_tokens": 1079,
+    "cache_read": 31827,
+    "cache_write": 0,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 63.9,
+    "report_tail": "nged:**\n- `more_itertools/more.py` \u2014 line 2748 in `_islice_helper`: `j = max(len_iter - stop, 0)` \u2192 `j = max(len_iter + stop, 0)` (one character). No other edits.\n- `tests/test_more.py` \u2014 appended `class IsliceExtendedNegativeTests(TestCase)` at the end with `test_negative_start_negative_stop`, covering all 5 examples (`[-5:-2]`, `[-5:-1:2]`, positional `(-4, -1)`, the empty `[-3:-20]` case, and the `ValueError` for step 0). No imports added, no existing tests touched.\n\n**CHECK:** `python -m pytest tests/test_more.py -q -k IsliceExtendedNegative`\n\nLast line: `1 passed, 614 deselected in 0.16s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

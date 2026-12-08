@@ -1,0 +1,48 @@
+{
+ "arm": "H4-qwen4-low-raw",
+ "task": "h6-replace-crossfile",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 967.0,
+ "coder_wall_s": 957.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "more_itertools/recipes.py",
+  "tests/test_more.py",
+  "tests/test_recipes.py",
+  "tests/test_scratch_debug.py"
+ ],
+ "out_of_scope": [
+  "more_itertools/more.py",
+  "tests/test_scratch_debug.py"
+ ],
+ "diff_lines": 148,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 47,
+    "api_ms": 915280,
+    "cost_usd": 1.2124345000000003,
+    "in_tokens": 29152,
+    "out_tokens": 23335,
+    "cache_read": 966599,
+    "cache_write": 0,
+    "tool_calls": 46,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 957.2,
+    "report_tail": "ewer args at the end, substitutes reused, generator input.\n\n## Test command\n\n```\npython -m pytest tests/ -q\n```\nlast line: `773 passed, 21194 subtests passed in 9.07s`\n\n(the suite previously had 2 failures, both in `SeekableTest`, caused by the same off-by-one)\n\nAlso ran `python -m pytest more_itertools/recipes.py more_itertools/more.py --doctest-modules -q` \u2192 `160 passed, 5 skipped`.\n\nOne leftover: I created `tests/test_scratch_debug.py` while diagnosing and the sandbox denied `rm` for it, so I emptied it to a comment-only placeholder \u2014 please delete it, or approve the removal and I'll do it."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

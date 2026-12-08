@@ -1,0 +1,77 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h4-islice-extended",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 224.8,
+ "coder_wall_s": 154.0,
+ "lead_wall_s": 49.8,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 161,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 16,
+    "api_ms": 51325,
+    "cost_usd": 0.1720694,
+    "in_tokens": 16,
+    "out_tokens": 6905,
+    "cache_read": 118314,
+    "cache_write": 22789,
+    "tool_calls": 15,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 97.4,
+    "report_tail": "ry:** a negative `start` with a positive step, or a negative `stop`, keeps only a window of that size. With a negative step and a non-negative or omitted `stop`, it stores everything after `stop`, only up to `start` if `start` is non-negative.\n- **Errors:** a step of 0 raises `ValueError` when you first iterate, not when you create the object. Indexing with something other than a slice raises `TypeError`.\n- **Huge values:** my first test run had 58 failures on values around 10**30. I fixed this by capping slice values at `sys.maxsize // 2`, which no real iterable will reach on a 64-bit system."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 13,
+    "api_ms": 45427,
+    "cost_usd": 0.1258017,
+    "in_tokens": 10,
+    "out_tokens": 6201,
+    "cache_read": 61277,
+    "cache_write": 14411,
+    "tool_calls": 12,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 56.6,
+    "report_tail": "s/test_more.py`: added `IsliceExtendedTests.test_elements_lifecycle`. It uses weak references and checks which items are alive after each `next()` and what is left unread. It covers all the cases you listed, plus `(None, -2, 1)` and `(None, -1, -1)`.\n\n**Behaviour to know about:** with a negative step, items already yielded stay cached until the iterator finishes. This matches your `(3, -4, -1)` example, where items 2\u20134 stay alive.\n\n**Test command:** `python -m pytest tests/test_more.py`\n\n**Last line of output:** `============================= 620 passed in 4.62s ==============================`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 48790,
+   "cost_usd": 0.17010739999999996,
+   "in_tokens": 4,
+   "out_tokens": 5023,
+   "cache_read": 14597,
+   "cache_write": 8339,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 49.8
+  }
+ ]
+}

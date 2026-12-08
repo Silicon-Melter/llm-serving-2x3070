@@ -1,0 +1,76 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h2-bucket",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 93.4,
+ "coder_wall_s": 62.7,
+ "lead_wall_s": 11.3,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 42,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 8,
+    "api_ms": 18673,
+    "cost_usd": 0.078549,
+    "in_tokens": 10,
+    "out_tokens": 2202,
+    "cache_read": 62450,
+    "cache_write": 12566,
+    "tool_calls": 7,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 38.8,
+    "report_tail": "at they don't cover rest on reading the code.\n\n**Behaviour:**\n- Child iterators pull from the source only as far as they need, and cache other buckets' items along the way.\n- With a `validator`, asking for an invalid key returns nothing without advancing the source, so it works on infinite iterables. Items whose keys fail the validator are discarded rather than cached.\n- `key in s` doesn't consume the item it finds.\n\n**Choices where the docstring says nothing:**\n- Looking up a key that has no items doesn't add it to the list of keys.\n- A key stays listed after all its items have been consumed."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 8,
+    "api_ms": 13705,
+    "cost_usd": 0.04703210000000001,
+    "in_tokens": 12,
+    "out_tokens": 1673,
+    "cache_read": 61781,
+    "cache_write": 6025,
+    "tool_calls": 7,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 23.9,
+    "report_tail": "sults:**\n\n| Command | Last line of output |\n|---|---|\n| `python -m pytest tests/test_more.py -k Bucket` | `610 deselected in 0.08s` (exit code 5, no tests ran) |\n| `python -m pytest` | `755 passed in 8.53s` |\n| `python -m pytest --doctest-modules more_itertools/more.py -k bucket` | `1 passed, 113 deselected in 0.06s` |\n\n**Not verified:** a search of the Python files found no `bucket` tests, including `test_falsey_validator_is_honoured`. The falsey-validator behaviour is therefore checked only by reading the code. Please run the acceptance tests on your side, or add them here so I can run them."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 10218,
+   "cost_usd": 0.05637240000000001,
+   "in_tokens": 6,
+   "out_tokens": 868,
+   "cache_read": 17542,
+   "cache_write": 4435,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 11.3
+  }
+ ]
+}

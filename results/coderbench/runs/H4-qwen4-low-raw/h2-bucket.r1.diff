@@ -1,0 +1,206 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index dec1041..608f5e9 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1178,8 +1178,73 @@ class bucket:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, key, validator=None):
++        self._iterable = iter(iterable)
++        self._key = key
++        self._validator = validator
++        self._cache = defaultdict(deque)
++
++    def _accepts(self, value):
++        """Return whether *value* is an acceptable key.
++
++        Without a validator every key is accepted. With one, keys are checked
++        against it instead of being looked up, which avoids exhausting
++        (possibly infinite) iterables.
++        """
++        if self._validator is None:
++            return True
++        return bool(self._validator(value))
++
++    def _get_values(self, value):
++        """Yield the items of the parent iterable whose key is *value*.
++
++        Items are pulled from the parent only as they are asked for. Those
++        that don't match are cached under their own key, for the child
++        iterable of that key to pick up later.
++        """
++        cache = self._cache
++        while True:
++            # Emit a cached item, evicting it so it isn't handed out twice.
++            cached = cache.get(value)
++            if cached:
++                yield cached.popleft()
++                continue
++            # Otherwise advance the parent iterable, caching the rest.
++            try:
++                item = next(self._iterable)
++            except StopIteration:
++                return
++            item_value = self._key(item)
++            if item_value == value:
++                # Record the key even though the item goes straight out, so
++                # that the bucket is enumerated. Keys nothing matched are
++                # never added, however.
++                cache.setdefault(value, deque())
++                yield item
++            elif self._accepts(item_value):
++                cache[item_value].append(item)
++
++    def __contains__(self, value):
++        if not self._accepts(value):
++            return False
++        try:
++            item = next(self[value])
++        except StopIteration:
++            return False
++        self._cache[value].appendleft(item)
++        return True
++
++    def __iter__(self):
++        for item in self._iterable:
++            item_value = self._key(item)
++            if self._accepts(item_value):
++                self._cache[item_value].append(item)
++        yield from self._cache.keys()
++
++    def __getitem__(self, value):
++        if not self._accepts(value):
++            return iter(())
++        return self._get_values(value)
+ 
+ 
+ def spy(iterable, n=1):
+diff --git a/tests/test_bucket.py b/tests/test_bucket.py
+new file mode 100644
+index 0000000..65fceb0
+--- /dev/null
++++ b/tests/test_bucket.py
+@@ -0,0 +1,119 @@
++from itertools import count
++from unittest import TestCase
++
++import more_itertools as mi
++
++
++class BucketTests(TestCase):
++    """Tests for ``bucket()``"""
++
++    def test_docstring_example(self):
++        iterable = ['a1', 'b1', 'c1', 'a2', 'b2', 'c2', 'b3']
++        s = mi.bucket(iterable, key=lambda x: x[0])
++        self.assertEqual(sorted(s), ['a', 'b', 'c'])
++        a_iterable = s['a']
++        self.assertEqual(next(a_iterable), 'a1')
++        self.assertEqual(next(a_iterable), 'a2')
++        self.assertEqual(list(s['b']), ['b1', 'b2', 'b3'])
++        self.assertEqual(list(s['c']), ['c1', 'c2'])
++
++    def test_empty_iterable(self):
++        s = mi.bucket([], key=lambda x: x)
++        self.assertEqual(list(s), [])
++        self.assertEqual(list(s['a']), [])
++        self.assertNotIn('a', s)
++
++    def test_children_share_one_queue(self):
++        s = mi.bucket('abacda', key=lambda x: x)
++        first = s['a']
++        second = s['a']
++        # Each item is handed out once, no matter which child asks for it.
++        self.assertEqual(next(first), 'a')
++        self.assertEqual(next(second), 'a')
++        self.assertEqual(list(first), ['a'])
++        self.assertEqual(list(second), [])
++        self.assertEqual(sorted(s), ['a', 'b', 'c', 'd'])
++
++    def test_parent_is_pulled_lazily(self):
++        pulled = []
++
++        def source():
++            for item in [1, 2, 3, 4]:
++                pulled.append(item)
++                yield item
++
++        s = mi.bucket(source(), key=lambda x: x % 2)
++        child = s[1]
++        self.assertEqual(next(child), 1)
++        self.assertEqual(pulled, [1])
++        # The next match costs one look at each intervening item.
++        self.assertEqual(next(child), 3)
++        self.assertEqual(pulled, [1, 2, 3])
++        self.assertEqual(list(child), [])
++        self.assertEqual(pulled, [1, 2, 3, 4])
++
++    def test_selecting_a_bucket_on_an_infinite_iterable(self):
++        validator = lambda x: x in {1, 3, 5, 7, 9}
++        s = mi.bucket(count(1, 2), key=lambda x: x % 10, validator=validator)
++        # Neither of these drains the infinite source.
++        self.assertEqual(next(s[1]), 1)
++        self.assertIn(3, s)
++        self.assertIn(5, s)
++
++    def test_missing_key_does_not_add_a_key(self):
++        s = mi.bucket('ab', key=lambda x: x)
++        self.assertEqual(list(s['c']), [])
++        self.assertEqual(sorted(s), ['a', 'b'])
++        self.assertNotIn('c', s)
++
++    def test_missing_key_exhausts_iterable_without_validator(self):
++        it = iter([1, 2, 3])
++        s = mi.bucket(it, key=lambda x: x % 2)
++        self.assertEqual(list(s[0]), [2])
++        # selecting a bucket advanced and cached the whole iterable
++        self.assertEqual(list(it), [])
++        self.assertEqual(list(s[1]), [1, 3])
++        self.assertEqual(list(s), [1, 0])
++        # an unknown key exhausts nothing new and is not enumerated
++        self.assertEqual(list(s[5]), [])
++        self.assertEqual(list(s), [1, 0])
++
++    def test_iterating_twice(self):
++        s = mi.bucket('aab', key=lambda x: x)
++        self.assertEqual(sorted(s), ['a', 'b'])
++        self.assertEqual(sorted(s), ['a', 'b'])
++
++    def test_validator_with_infinite_iterable(self):
++        validator = lambda x: x in {1, 3, 5, 7, 9}
++        it = count(1, 2)  # infinite sequence of odd numbers
++        s = mi.bucket(it, key=lambda x: x % 10, validator=validator)
++        self.assertNotIn(2, s)
++        self.assertEqual(list(s[2]), [])
++        # keys accepted by the validator are still looked up normally
++        items = [1, 11, 4, 21]
++        s = mi.bucket(items, key=lambda x: x % 10, validator=validator)
++        self.assertEqual(sorted(s), [1])
++        self.assertEqual(list(s[1]), [1, 11, 21])
++        self.assertEqual(list(s[4]), [])
++        self.assertNotIn(4, s)
++
++    def test_validator_rejects_item_keys(self):
++        s = mi.bucket(
++            [1, 2, 3, 4], key=lambda x: x, validator=lambda k: k % 2 == 1
++        )
++        self.assertEqual(sorted(s), [1, 3])
++        self.assertEqual(list(s[2]), [])
++        self.assertEqual(list(s[4]), [])
++        self.assertNotIn(2, s)
++        self.assertIn(1, s)
++
++    def test_validator_may_return_falsey_non_bool(self):
++        s = mi.bucket([1, 2], key=lambda x: x, validator=lambda k: k * 0)
++        self.assertEqual(list(s), [])
++        self.assertEqual(list(s[1]), [])
++        self.assertNotIn(1, s)
++
++    def test_generator_input(self):
++        s = mi.bucket((c for c in 'aba'), key=lambda x: x)
++        self.assertEqual(sorted(s), ['a', 'b'])
++        self.assertEqual(list(s['a']), ['a', 'a'])
+\ No newline at end of file

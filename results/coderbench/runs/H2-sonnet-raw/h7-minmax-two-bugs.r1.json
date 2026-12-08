@@ -1,0 +1,42 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h7-minmax-two-bugs",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 53.7,
+ "coder_wall_s": 44.0,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 26,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 14,
+    "api_ms": 24148,
+    "cost_usd": 0.0841294,
+    "in_tokens": 16,
+    "out_tokens": 3009,
+    "cache_read": 85994,
+    "cache_write": 11352,
+    "tool_calls": 13,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 44.0,
+    "report_tail": "with the built-in `min` and `max` for every sequence of 1\u20136 items drawn from a small range, with and without a key.\n\n**Test command:** `python -m pytest -q`\n\n**Last line:** `763 passed, 20088 subtests passed in 8.90s`\n\nI also ran `python -m pytest -q tests more_itertools/more.py --doctest-modules` after the fixes, before adding the new tests. It had one failure, in the `IterOnlyRange` docstring in `tests/test_more.py`, which has nothing to do with `minmax`. The docstring shows `r[0]` on a class that can't be indexed, without showing the expected error. The `minmax` doctests passed in that run."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

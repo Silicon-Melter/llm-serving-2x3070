@@ -1,0 +1,113 @@
+{
+ "arm": "H4-qwen4-low-raw",
+ "task": "h5-numeric-range",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": false,
+ "rounds": 2,
+ "total_wall_s": 7291.5,
+ "coder_wall_s": 7200.6,
+ "lead_wall_s": 47.3,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 139,
+ "attempts": [
+  {
+   "coder": {
+    "ok": false,
+    "turns": null,
+    "api_ms": null,
+    "cost_usd": null,
+    "in_tokens": null,
+    "out_tokens": null,
+    "cache_read": null,
+    "cache_write": null,
+    "tool_calls": 14,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 2400.2,
+    "error": "TIMEOUT after 2400 s",
+    "report_tail": ""
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": false,
+    "turns": null,
+    "api_ms": null,
+    "cost_usd": null,
+    "in_tokens": null,
+    "out_tokens": null,
+    "cache_read": null,
+    "cache_write": null,
+    "tool_calls": 9,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 2400.2,
+    "error": "TIMEOUT after 2400 s",
+    "report_tail": ""
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": false,
+    "turns": null,
+    "api_ms": null,
+    "cost_usd": null,
+    "in_tokens": null,
+    "out_tokens": null,
+    "cache_read": null,
+    "cache_write": null,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 2400.2,
+    "error": "TIMEOUT after 2400 s",
+    "report_tail": ""
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 4,
+   "api_ms": 22847,
+   "cost_usd": 0.1189026,
+   "in_tokens": 6,
+   "out_tokens": 2184,
+   "cache_read": 23793,
+   "cache_write": 8805,
+   "tool_calls": 3,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 24.0
+  },
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 22090,
+   "cost_usd": 0.0759816,
+   "in_tokens": 4,
+   "out_tokens": 2185,
+   "cache_read": 17368,
+   "cache_write": 3599,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 23.3
+  }
+ ]
+}

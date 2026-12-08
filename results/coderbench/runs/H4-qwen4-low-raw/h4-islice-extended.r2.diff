@@ -1,0 +1,201 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 91c8392..614e735 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2699,12 +2699,90 @@ class islice_extended:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, *args):
++        if args:
++            self.iterable = iterable
++            self.slc = slice(*args)
++        else:
++            # No slice yet: pass *iterable* through until ``__getitem__``
++            # supplies one.
++            self.iterable = iterable
++            self.slc = slice(None)
++        self._check_step()
++        self._generator = None
++
++    def _check_step(self):
++        if self.slc.step is not None and self.slc.step == 0:
++            raise ValueError('Step cannot be zero')
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if self._generator is None:
++            self._generator = _islice_helper(self.iterable, self.slc)
++        return next(self._generator)
++
++    def __getitem__(self, index):
++        if not isinstance(index, slice):
++            raise TypeError(f'Only slice indices are supported, not {index!r}')
++        # Layer *index* on top of whatever this object already does.
++        new = type(self)(self)
++        new.slc = index
++        new._check_step()
++        return new
+ 
+ 
+ def _islice_helper(it, s):
+-    raise NotImplementedError
++    """Yield the items of iterator *it* which the slice *s* selects.
++
++    Negative values are supported. Only as much of *it* is held in memory as
++    the slice requires: the whole of *it* is consumed only when its length is
++    needed to resolve the slice (a negative index with a positive step, or a
++    negative *start* with a negative step).
++    """
++    start, stop, step = s.start, s.stop, s.step
++    if step is None:
++        step = 1
++    if step == 0:
++        raise ValueError('Step cannot be zero')
++
++    it = iter(it)
++
++    if step > 0:
++        if start is None:
++            start = 0
++        if start >= 0 and (stop is None or stop >= 0):
++            # The length of *it* is irrelevant here.
++            yield from islice(it, start, stop, step)
++            return
++        # A negative index: the length of *it* is needed after all.
++        yield from list(it)[start:stop:step]
++        return
++
++    # step < 0
++    if start is None or start < 0 or (stop is not None and stop < 0):
++        # The end of *it* (or its length) is needed to resolve the slice.
++        yield from list(it)[start:stop:step]
++        return
++
++    width = -step
++    if stop is None:
++        first = 0
++    else:
++        first = stop + 1
++        if first > start:
++            return
++
++    # Collect the items indexed ``first`` through ``start``, then walk them
++    # backwards. The number of items collected is bounded by the slice. If
++    # *it* is shorter than *start* suggests, the last item collected takes the
++    # place of the one at index ``start``, just as list slicing clamps.
++    collected = list(islice(it, first, start + 1))
++    i = len(collected) - 1
++    while i >= 0:
++        yield collected[i]
++        i -= width
+ 
+ 
+ def always_reversible(iterable):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 686a2cb..0b242e4 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -7274,3 +7274,98 @@ class TestRandomOrderedRange(TestCase):
+         # Without mitigation the LCG doesn't produce many distinct permutations
+         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
+         self.assertEqual(len(perms), factorial(6))
++
++
++class TestIsliceExtended(TestCase):
++    data = list('abcdefgh')
++
++    slices = [
++        (),
++        (1,),
++        (-1,),
++        (2, 5),
++        (-3, -1),
++        (-3, 5),
++        (2, -1),
++        (None, -2),
++        (-2, None),
++        (100,),
++        (-100,),
++        (5, 2),
++    ]
++    steps = [None, 1, 2, 5, -1, -2, -5, 100]
++
++    def test_matches_list_slicing(self):
++        for s in self.slices:
++            for step in self.steps:
++                for args in (s, s + (step,)):
++                    with self.subTest(args=args):
++                        index = slice(*(args or (None,)))
++                        expected = self.data[index]
++                        self.assertEqual(
++                            list(mi.islice_extended(iter(self.data), *args)),
++                            expected,
++                        )
++                        self.assertEqual(
++                            list(mi.islice_extended(iter(self.data))[index]),
++                            expected,
++                        )
++
++    def test_composes_with_slice_notation(self):
++        self.assertEqual(
++            list(mi.islice_extended(iter(self.data), 1, 7)[2:5:2]),
++            self.data[1:7][2:5:2],
++        )
++        self.assertEqual(
++            list(mi.islice_extended(iter(self.data))[::-1]),
++            self.data[::-1],
++        )
++        self.assertEqual(
++            list(mi.islice_extended(iter(self.data))[10:20:2]), []
++        )
++
++    def test_infinite_iterator(self):
++        self.assertEqual(
++            list(mi.islice_extended(count(), 110, 99, -2)),
++            [110, 108, 106, 104, 102, 100],
++        )
++        self.assertEqual(
++            list(islice(mi.islice_extended(count(), 5, None, -1), 3)),
++            [5, 4, 3],
++        )
++
++    def test_only_reads_what_it_needs(self):
++        drawn = []
++
++        def counter():
++            for i in count():
++                drawn.append(i)
++                yield i
++
++        # A negative step only pulls in the items the slice requires.
++        self.assertEqual(list(mi.islice_extended(counter(), 110, 99, -2)), [
++            110, 108, 106, 104, 102, 100
++        ])
++        self.assertEqual(len(drawn), 111)
++
++        # Nothing is read before iteration starts.
++        drawn.clear()
++        it = mi.islice_extended(counter(), 2, 4)
++        self.assertEqual(drawn, [])
++        self.assertEqual(list(it), [2, 3])
++        self.assertLessEqual(len(drawn), 5)
++
++    def test_iterator_protocol(self):
++        it = mi.islice_extended(iter(self.data), 1, 4)
++        self.assertIs(iter(it), it)
++        self.assertEqual(next(it), 'b')
++        self.assertEqual(list(it), ['c', 'd'])
++        self.assertEqual(list(mi.islice_extended(iter(self.data))), self.data)
++
++    def test_errors(self):
++        with self.assertRaises(ValueError):
++            list(mi.islice_extended(iter(self.data), 0, 5, 0))
++        with self.assertRaises(ValueError):
++            list(mi.islice_extended(iter(self.data))[::0])
++        with self.assertRaises(TypeError):
++            mi.islice_extended(iter(self.data))[0]

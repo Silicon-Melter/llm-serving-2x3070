@@ -1,0 +1,84 @@
+{
+ "arm": "H4-qwen4-low-raw",
+ "task": "h2-bucket",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 2549.8,
+ "coder_wall_s": 2470.6,
+ "lead_wall_s": 18.8,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_bucket.py"
+ ],
+ "out_of_scope": [
+  "tests/test_bucket.py"
+ ],
+ "diff_lines": 188,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 41,
+    "api_ms": 1538615,
+    "cost_usd": 1.5649780000000004,
+    "in_tokens": 29280,
+    "out_tokens": 40353,
+    "cache_read": 819506,
+    "cache_write": 0,
+    "tool_calls": 38,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 1588.2,
+    "report_tail": "put.\n\nTests run (both from the repo root):\n\n- `python -m pytest tests -q` \u2192 `765 passed, 21194 subtests passed in 8.88s`\n- `python -m pytest --doctest-modules more_itertools/more.py -q` \u2192 `113 passed, 1 skipped in 0.29s`\n\nOne note: running `--doctest-modules` across the `tests/` directory as well surfaces a pre-existing failure unrelated to this change (`tests.test_more.IterOnlyRange`'s own docstring deliberately shows a `TypeError`), which is why the doctests are run against the library module only \u2014 matching how the project's `load_tests` hook registers `DocTestSuite('more_itertools.more')`."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 20,
+    "api_ms": 871593,
+    "cost_usd": 0.8270285,
+    "in_tokens": 17650,
+    "out_tokens": 24001,
+    "cache_read": 277507,
+    "cache_write": 0,
+    "tool_calls": 18,
+    "tool_errors": 1,
+    "outside_paths": [
+     "/usr/lib/python3/dist-packages",
+     "/usr/lib/python3/dist-packages/pkg_resources/_vendor/more_itertools/more.py",
+     "/usr/lib/python3/dist-packages/pkg_resources/_vendor/more_itertools/more.py",
+     "/usr/lib/python3/dist-packages/pkg_resources/_vendor/more_itertools/more.py"
+    ],
+    "wall_s": 882.4,
+    "report_tail": "/test_bucket.py` \u2014 dropped `test_order_preserved_and_children_independent`; added `test_children_share_one_queue`, `test_parent_is_pulled_lazily` (records exactly which source items were pulled), and `test_selecting_a_bucket_on_an_infinite_iterable`, which asserts `next(s[1]) == 1`, `3 in s`, `5 in s` all return on `count(1, 2)`.\n\n**Test command**\n\n```\npython -m pytest tests/ -q\n767 passed, 21194 subtests passed in 8.92s\n```\n\nAlso checked `python -m pytest --doctest-modules more_itertools/more.py -q` \u2192 `113 passed, 1 skipped in 0.32s` (the docstring's infinite-`count` example is part of that)."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 17759,
+   "cost_usd": 0.08781440000000001,
+   "in_tokens": 4,
+   "out_tokens": 1588,
+   "cache_read": 11992,
+   "cache_write": 6705,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 18.8
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "arm": "H1-sonnet-std",
+ "task": "h1-seekable",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 125.9,
+ "coder_wall_s": 80.5,
+ "lead_wall_s": 25.5,
+ "files_changed": [
+  "more_itertools/more.py",
+  "test_scratch_seekable.py"
+ ],
+ "out_of_scope": [
+  "test_scratch_seekable.py"
+ ],
+ "diff_lines": 129,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 29391,
+    "cost_usd": 0.10774929999999999,
+    "in_tokens": 14,
+    "out_tokens": 4419,
+    "cache_read": 96153,
+    "cache_write": 13479,
+    "tool_calls": 9,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 35.0,
+    "report_tail": "on -m pytest test_scratch_seekable.py -q -p no:cacheprovider`: `1 failed, 4 passed in 0.02s`\n\nAll the behaviours you listed passed. The one failure is an extra edge case I added.\n\n**Behaviour that doesn't match**\n- **`maxlen=0` loses items:** `peek()` (and so `bool()`) consumes the item, because nothing is cached to replay. On `seekable(range(5), maxlen=0)`, `peek()` returns 0 and the following `next()` returns 1. This follows from the state model you gave, so I left it. `maxlen=1` works correctly. If `maxlen=0` should be supported, it needs a separate one-item lookahead or should be rejected."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 15,
+    "api_ms": 39781,
+    "cost_usd": 0.12974650000000001,
+    "in_tokens": 20,
+    "out_tokens": 5623,
+    "cache_read": 162165,
+    "cache_write": 14315,
+    "tool_calls": 14,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 45.5,
+    "report_tail": "s more_itertools/more.py -q` | `113 passed, 1 skipped in 0.31s` |\n| `python -m pytest tests/test_more.py -q` | `603 passed, 11318 subtests passed in 3.64s` |\n| `python -m pytest test_scratch_seekable.py -q` | `6 passed in 0.01s` |\n\nThe scratch tests include your three `maxlen=0` cases, plus `seek(0)` after a `peek()`, which doesn't skip the pending item. I didn't have your acceptance tests, so I haven't run the three that were failing.\n\n**One behaviour to know about:** with `maxlen=0`, seeking forward past a pending peeked item counts it as the first item skipped. `seek(0)` leaves it in place."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 24533,
+   "cost_usd": 0.1188612,
+   "in_tokens": 6,
+   "out_tokens": 2315,
+   "cache_read": 24766,
+   "cache_write": 8448,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 25.5
+  }
+ ]
+}

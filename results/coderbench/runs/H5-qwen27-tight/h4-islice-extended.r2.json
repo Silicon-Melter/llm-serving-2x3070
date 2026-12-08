@@ -1,0 +1,41 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h4-islice-extended",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 747.1,
+ "coder_wall_s": 737.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 102,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 9,
+    "api_ms": 736704,
+    "cost_usd": 0.5578875,
+    "in_tokens": 10874,
+    "out_tokens": 18868,
+    "cache_read": 63635,
+    "cache_write": 0,
+    "tool_calls": 6,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 737.2,
+    "report_tail": "gative `stop` with non-negative `start` (skip `start`, rolling deque window of size `-stop`), and the plain `yield from islice(...)` fallback.\n- Negative step: two cases \u2014 negative `stop` (deque of the last `n = -stop - 1` pairs, then `list(cache)[i:j:step]`) and `stop` None/non-negative (skip past `stop`, then `list(islice(it, n))` with `n` from the first matching rule, `yield from cache[i::step]`).\n- `ValueError` for `step == 0` and `TypeError` for non-slice `__getitem__` keys are raised as specified; since `_islice_helper` is a generator, the `ValueError` surfaces on iteration, as expected."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

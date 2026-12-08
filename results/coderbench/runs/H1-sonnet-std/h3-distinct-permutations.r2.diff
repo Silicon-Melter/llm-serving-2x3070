@@ -1,0 +1,96 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..57a8422 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -795,7 +795,87 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++
++    def _full(A):
++        size = len(A)
++        while True:
++            yield tuple(A)
++
++            # Find the largest i with A[i] < A[i + 1]
++            for i in range(size - 2, -1, -1):
++                if A[i] < A[i + 1]:
++                    break
++            else:
++                return
++
++            # Find the largest j with A[i] < A[j]
++            for j in range(size - 1, i, -1):
++                if A[i] < A[j]:
++                    break
++
++            A[i], A[j] = A[j], A[i]
++            A[i + 1 :] = A[:i:-1]
++
++    def _partial(A, r):
++        # A[:r] is the head and A[r:] is the tail, which is kept sorted
++        size = len(A)
++        last = r - 1
++        while True:
++            yield tuple(A[:r])
++
++            # Swap the smallest larger tail element into the last position
++            for j in range(r, size):
++                if A[last] < A[j]:
++                    A[last], A[j] = A[j], A[last]
++                    break
++            else:
++                # Find the rightmost head position that can be increased
++                for i in range(r - 2, -1, -1):
++                    if A[i] < A[i + 1]:
++                        break
++                else:
++                    return
++
++                # Put everything after i into ascending order
++                A[i + 1 :] = A[r:] + A[last:i:-1]
++
++                # Swap in the smallest element greater than A[i]
++                for j in range(i + 1, size):
++                    if A[i] < A[j]:
++                        A[i], A[j] = A[j], A[i]
++                        break
++
++    items = list(iterable)
++    size = len(items)
++    if r is None:
++        r = size
++
++    if r == 0:
++        return iter([()])
++    if not 0 < r <= size:
++        return iter(())
++
++    algorithm = _full if r == size else partial(_partial, r=r)
++
++    # sorted() leaves items in their original order if a comparison fails
++    try:
++        A = sorted(items)
++    except TypeError:
++        pass
++    else:
++        return algorithm(A)
++
++    # Unsortable: permute the index of each item's first equal element
++    keys = [items.index(item) for item in items]
++    equivalent = defaultdict(list)
++    for key, item in zip(keys, items):
++        equivalent[key].append(item)
++    sources = {key: cycle(group) for key, group in equivalent.items()}
++
++    return (
++        tuple(next(sources[key]) for key in permutation)
++        for permutation in algorithm(sorted(keys))
++    )
+ 
+ 
+ def derangements(iterable, r=None):
+diff --git a/tests/test_tmp_dp.py b/tests/test_tmp_dp.py
+new file mode 100644
+index 0000000..e69de29

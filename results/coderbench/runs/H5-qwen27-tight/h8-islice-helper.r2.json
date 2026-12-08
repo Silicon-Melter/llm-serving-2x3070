@@ -1,0 +1,42 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h8-islice-helper",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 78.1,
+ "coder_wall_s": 68.1,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 12,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 7,
+    "api_ms": 67515,
+    "cost_usd": 0.1004695,
+    "in_tokens": 8995,
+    "out_tokens": 1564,
+    "cache_read": 32789,
+    "cache_write": 0,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 68.1,
+    "report_tail": "stop, 0)` \u2192 `j = max(len_iter + stop, 0)` (the `else` branch of the negative-start block, mirroring `i = max(len_iter + start, 0)` on line 2740). Nothing else touched.\n- `tests/test_more.py` \u2014 added `IsliceExtendedNegativeTests` at the end of the file with `test_negative_start_negative_stop`, covering all 5 examples (three slicing cases, the stop-before-start empty case, and the `ValueError` for step 0). No existing tests edited, no imports added.\n\n**CHECK command:** `python -m pytest tests/test_more.py -q -k IsliceExtendedNegative`\n\n**Last line of output:** `1 passed, 614 deselected in 0.16s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

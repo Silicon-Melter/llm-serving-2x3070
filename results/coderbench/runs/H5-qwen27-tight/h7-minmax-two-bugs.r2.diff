@@ -1,0 +1,54 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 6989e84..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4916,7 +4916,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if hi < x:
+                     hi = x
+             else:
+-                if x < hi:
++                if x < lo:
+                     lo = x
+                 if hi < y:
+                     hi = y
+@@ -4931,7 +4931,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if y_key < lo_key:
+                     lo, lo_key = y, y_key
+                 if hi_key < x_key:
+-                    hi, hi_key = x, y_key
++                    hi, hi_key = x, x_key
+             else:
+                 if x_key < lo_key:
+                     lo, lo_key = x, x_key
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 7682832..8475dfc 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -7376,3 +7376,27 @@ class TestRandomOrderedRange(TestCase):
+         # Without mitigation the LCG doesn't produce many distinct permutations
+         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
+         self.assertEqual(len(perms), factorial(6))
++
++
++class MinMaxTests(TestCase):
++    def test_basic(self):
++        self.assertEqual(mi.minmax([5, 2, 3, 3, 4]), (2, 5))
++
++    def test_key_identity(self):
++        self.assertEqual(mi.minmax([1, 5, 3, 4], key=lambda v: v), (1, 5))
++
++    def test_varargs(self):
++        self.assertEqual(mi.minmax(4, 2, 6), (2, 6))
++
++    def test_key_str(self):
++        self.assertEqual(mi.minmax([5, 30], key=str), (30, 5))
++
++    def test_single_item(self):
++        self.assertEqual(mi.minmax([7]), (7, 7))
++
++    def test_empty_default(self):
++        self.assertEqual(mi.minmax([], default=(0, 0)), (0, 0))
++
++    def test_empty_raises(self):
++        with self.assertRaises(ValueError):
++            mi.minmax([])

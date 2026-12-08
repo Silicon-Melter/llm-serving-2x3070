@@ -1,0 +1,79 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index db09a28..8d5b319 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -3096,8 +3096,72 @@ class seekable:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, maxlen=None):
++        self._source = iter(iterable)
++        self._cache = [] if maxlen is None else deque(maxlen=maxlen)
++        # Positions are counted from the start of the source, so they stay
++        # meaningful after old items have been dropped from the cache.
++        self._total = 0  # number of items taken from the source
++        self._position = 0  # position of the next item to return
++        # A peeked item that the cache can't hold (only when maxlen=0)
++        self._held = []
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if self._position < self._total:
++            if self._held:
++                item = self._held.pop()
++            else:
++                start = self._total - len(self._cache)
++                item = self._cache[self._position - start]
++        else:
++            item = next(self._source)
++            self._cache.append(item)
++            self._total += 1
++
++        self._position += 1
++        return item
++
++    def __bool__(self):
++        try:
++            self.peek()
++        except StopIteration:
++            return False
++        return True
++
++    def peek(self, default=_marker):
++        try:
++            item = next(self)
++        except StopIteration:
++            if default is _marker:
++                raise
++            return default
++
++        self._position -= 1
++        if len(self._cache) < self._total - self._position:
++            self._held.append(item)
++        return item
++
++    def elements(self):
++        return SequenceView(self._cache)
++
++    def seek(self, index):
++        if index < self._total:
++            # Go no further back than the oldest item still available
++            oldest = self._total - max(len(self._cache), len(self._held))
++            self._position = max(index, oldest)
++        else:
++            self._held.clear()
++            self._position = self._total
++            consume(self, index - self._total)
++
++    def relative_seek(self, count):
++        self.seek(self._position + count)
++
++    def __getitem__(self, index):
++        return self._cache[index]
+ 
+ 
+ class run_length:

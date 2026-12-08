@@ -1,0 +1,314 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..34ac627 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -795,7 +795,64 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++    if r is not None and r < 0:
++        raise ValueError('r must be non-negative')
++
++    pool = list(iterable)
++
++    try:
++        pool.sort()
++    except TypeError:
++        # The items can't be sorted, so equal items may be scattered through
++        # the pool. Regroup them by equality (which is all the algorithm below
++        # needs) so that equal items end up next to each other.
++        groups = []
++        for item in pool:
++            for group in groups:
++                if item == group[0]:
++                    group.append(item)
++                    break
++            else:
++                groups.append([item])
++        pool = [item for group in groups for item in group]
++
++    n = len(pool)
++    if r is None:
++        r = n
++    if r > n:
++        return
++
++    if r == 0:
++        yield ()
++        return
++
++    # Equal items are adjacent in *pool*, so the recursive generator below can
++    # skip duplicates by comparing each candidate with the item already chosen
++    # at the current position. Only equality is needed: no hashing and no
++    # ordering of the items themselves.
++    result = [None] * r
++    used = [False] * n
++
++    def recurse(depth):
++        if depth == r:
++            yield tuple(result)
++            return
++
++        chosen = -1
++        for index in range(n):
++            if used[index]:
++                continue
++            # Skip items equal to one already tried at this depth: they would
++            # produce a permutation that was just yielded.
++            if chosen >= 0 and pool[index] == pool[chosen]:
++                continue
++            chosen = index
++            used[index] = True
++            result[depth] = pool[index]
++            yield from recurse(depth + 1)
++            used[index] = False
++
++    yield from recurse(0)
+ 
+ 
+ def derangements(iterable, r=None):
+diff --git a/tests/test_scratch_dp.py b/tests/test_scratch_dp.py
+new file mode 100644
+index 0000000..312a3e7
+--- /dev/null
++++ b/tests/test_scratch_dp.py
+@@ -0,0 +1,238 @@
++"""Tests for :func:`more_itertools.distinct_permutations`.
++
++Covers the documented behaviour (equivalence with ``set(permutations())``,
++sorted output for sortable items, ``r``-length permutations) plus the cases
++the docstring calls out: items that can't be hashed, sorted, or compared with
++each other, and equal-but-not-identical items.
++"""
++
++from __future__ import annotations
++
++from collections import Counter
++from itertools import permutations, islice
++from random import Random
++
++from pytest import raises
++
++from more_itertools import distinct_permutations, ilen, multinomial
++
++
++class TestDocstring:
++    def test_basic(self):
++        assert sorted(distinct_permutations([1, 0, 1])) == [
++            (0, 1, 1),
++            (1, 0, 1),
++            (1, 1, 0),
++        ]
++
++    def test_r(self):
++        assert sorted(distinct_permutations([1, 0, 1], r=2)) == [
++            (0, 1),
++            (1, 0),
++            (1, 1),
++        ]
++        assert sorted(distinct_permutations(range(3), r=2)) == [
++            (0, 1),
++            (0, 2),
++            (1, 0),
++            (1, 2),
++            (2, 0),
++            (2, 1),
++        ]
++
++    def test_equal_not_identical(self):
++        assert list(distinct_permutations([1, True, '3'])) == [
++            (1, True, '3'),
++            (1, '3', True),
++            ('3', 1, True),
++        ]
++        assert list(distinct_permutations([1, 2, '3'])) == [
++            (1, 2, '3'),
++            (1, '3', 2),
++            (2, 1, '3'),
++            (2, '3', 1),
++            ('3', 1, 2),
++            ('3', 2, 1),
++        ]
++
++    def test_sorted_order_guarantee(self):
++        # Sortable input -> tuples come out in sorted order.
++        for items in ([1, 0, 1], 'banana', [3, 1, 2], [2, 2, 1, 1]):
++            got = list(distinct_permutations(items))
++            assert got == sorted(got), items
++            got = list(distinct_permutations(items, r=2))
++            assert got == sorted(got), (items, 2)
++
++
++class TestBruteForce:
++    def test_matches_set_of_permutations(self):
++        rng = Random(42)
++        for _ in range(200):
++            n = rng.randint(0, 6)
++            items = [rng.randint(0, 3) for _ in range(n)]
++            expected = set(permutations(items))
++            with raises(ValueError):
++                list(distinct_permutations(items, r=-1))
++            for r in range(0, n + 2):
++                got = list(distinct_permutations(items, r=r))
++                assert set(got) == set(permutations(items, r=r)), (items, r)
++                assert len(set(got)) == len(got), (items, r)
++                assert all(len(p) == r for p in got), (items, r)
++
++    def test_matches_multinomial(self):
++        for word in [
++            'plain',
++            'pizza',
++            'coffee',
++            'honolulu',
++            'assists',
++            'abracadabra',
++        ]:
++            assert ilen(distinct_permutations(word)) == multinomial(
++                *Counter(word).values()
++            ), word
++
++    def test_r_lengths(self):
++        for r in range(0, 5):
++            got = list(distinct_permutations('aab', r=r))
++            assert set(got) == set(permutations('aab', r=r)), r
++            assert len(got) == len(set(got)), r
++            assert all(len(p) == r for p in got), r
++
++    def test_all_identical(self):
++        assert list(distinct_permutations('aaaa')) == [('a',) * 4]
++        assert list(distinct_permutations('aaaa', r=2)) == [('a', 'a')]
++        assert list(distinct_permutations('aaaa', r=5)) == []
++
++
++class TestEdgeCases:
++    def test_empty(self):
++        assert list(distinct_permutations([])) == [()]
++        assert list(distinct_permutations([], r=0)) == [()]
++        assert list(distinct_permutations([], r=1)) == []
++        assert list(distinct_permutations([], r=3)) == []
++
++    def test_single(self):
++        assert list(distinct_permutations([1])) == [(1,)]
++        assert list(distinct_permutations([1], r=1)) == [(1,)]
++        assert list(distinct_permutations([1], r=0)) == [()]
++
++    def test_negative_r(self):
++        # Mirrors distinct_combinations() and itertools.permutations().
++        with raises(ValueError):
++            list(distinct_permutations([1, 2, 3], r=-1))
++        with raises(ValueError):
++            list(permutations([1, 2, 3], -1))
++        with raises(ValueError):
++            list(distinct_permutations([], r=-1))
++
++    def test_generator_input(self):
++        assert set(distinct_permutations(x for x in [1, 0, 1])) == {
++            (0, 1, 1),
++            (1, 0, 1),
++            (1, 1, 0),
++        }
++        assert set(distinct_permutations(iter('aab'), r=2)) == {
++            ('a', 'a'),
++            ('a', 'b'),
++            ('b', 'a'),
++        }
++
++    def test_is_lazy(self):
++        gen = distinct_permutations([1, 0, 1])
++        assert next(islice(gen, 1, None)) == (1, 0, 1)
++        assert next(gen) == (1, 1, 0)
++
++    def test_unhashable(self):
++        items = [[1], [1], [2]]
++        got = list(distinct_permutations(items))
++        assert got == [
++            ([1], [1], [2]),
++            ([1], [2], [1]),
++            ([2], [1], [1]),
++        ], got
++        assert list(distinct_permutations([[1], [2], [1]], r=2)) == [
++            ([1], [1]),
++            ([1], [2]),
++            ([2], [1]),
++        ]
++
++    def test_custom_unhashable(self):
++        class Thing:
++            def __init__(self, name):
++                self.name = name
++
++            def __eq__(self, other):
++                return isinstance(other, Thing) and self.name == other.name
++
++            __hash__ = None
++
++        a, b, c = Thing('a'), Thing('a'), Thing('b')
++        got = list(distinct_permutations([a, b, c]))
++        assert len(got) == 3, got
++        assert {tuple(t.name for t in p) for p in got} == {
++            ('a', 'a', 'b'),
++            ('a', 'b', 'a'),
++            ('b', 'a', 'a'),
++        }
++
++    def test_non_comparable(self):
++        items = [1, 2, None, (3,)]
++        got = list(distinct_permutations(items))
++        assert set(got) == set(permutations(items))
++        assert len(got) == 24
++
++    def test_non_comparable_unsortedible_with_dupes(self):
++        # Mixed types where sorting fails and duplicates exist.
++        items = ['a', 1, 'a', 1]
++        got = list(distinct_permutations(items))
++        assert len(got) == 6, got
++        assert len({tuple(map(repr, p)) for p in got}) == 6
++
++    def test_none_and_mixed(self):
++        items = [None, None, 1]
++        got = list(distinct_permutations(items))
++        assert len(got) == 3, got
++        assert set(got) == set(permutations(items))
++
++    def test_equal_but_not_identical(self):
++        got = list(distinct_permutations([True, 1]))
++        assert len(got) == 1, got
++        assert got[0][0] in (True, 1)
++
++    def test_large_input(self):
++        assert ilen(distinct_permutations('abracadabra')) == 83160
++
++    def test_r_larger_than_input(self):
++        assert list(distinct_permutations('abc', r=4)) == []
++
++    def test_input_not_mutated(self):
++        items = [3, 1, 2, 1]
++        snapshot = list(items)
++        first = list(distinct_permutations(items))
++        assert items == snapshot
++        assert list(distinct_permutations(items)) == first
++
++    def test_sort_raises_midway(self):
++        # Sorting [1, 'a', 2, 'a'] blows up part-way through, leaving the
++        # pool scrambled; the equality regrouping must still find both 'a's.
++        items = [1, 'a', 2, 'a']
++        got = list(distinct_permutations(items))
++        expected = {tuple(map(repr, p)) for p in permutations(items)}
++        assert {tuple(map(repr, p)) for p in got} == expected, got
++        assert len(got) == len(expected) == 12, got  # 4! / 2!
++        # Nothing was lost or invented.
++        assert sorted(map(repr, got[0])) == sorted(map(repr, items))
++
++    def test_equal_across_types(self):
++        # 1 == 1.0 but they sort adjacently, so they must collapse.
++        items = [1, 1.0, 2]
++        got = list(distinct_permutations(items))
++        assert set(got) == set(permutations(items)), got
++        assert len(got) == len(set(permutations(items))) == 3, got
++
++    def test_deep_recursion_small_r(self):
++        # r is small; the pool is large. Must not blow the stack.
++        got = list(distinct_permutations(range(500), r=2))
++        assert len(got) == 500 * 499
++        assert got[:2] == [(0, 1), (0, 2)]

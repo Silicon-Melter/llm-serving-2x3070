@@ -1,0 +1,46 @@
+{
+ "arm": "H3-qwen4-low-tight",
+ "task": "h4-islice-extended",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 256.1,
+ "coder_wall_s": 246.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 104,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 19,
+    "api_ms": 235617,
+    "cost_usd": 0.31545200000000007,
+    "in_tokens": 11164,
+    "out_tokens": 6509,
+    "cache_read": 193814,
+    "cache_write": 0,
+    "tool_calls": 18,
+    "tool_errors": 5,
+    "outside_paths": [
+     "/tmp/islice_verify/verify.py",
+     "/tmp/islice_verify/verify.py",
+     "/tmp/islice_verify/test_verify.py",
+     "/tmp/islice_verify/test_verify.py"
+    ],
+    "wall_s": 246.3,
+    "report_tail": "ep infinite case terminates.\n\nThe full suite also passes: `759 passed, 19239 subtests passed`.\n\nTwo notes on things worth knowing:\n\n- One of my own scratch assertions failed initially \u2014 I'd expected `islice_extended(count(110), 99, None, -2)` to start at 110, but index 99 of `count(110)` is 209. The implementation was right and my expectation was wrong; I corrected the test, not the code.\n- I couldn't delete the `/tmp/islice_verify` scratch directory (outside the session's allowed paths, and the prompt was declined). It's harmless and outside the repo, but it's still there if you want it gone."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

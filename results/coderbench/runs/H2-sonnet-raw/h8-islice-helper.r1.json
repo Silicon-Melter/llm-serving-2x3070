@@ -1,0 +1,42 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h8-islice-helper",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 54.7,
+ "coder_wall_s": 45.0,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 21,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 14,
+    "api_ms": 23806,
+    "cost_usd": 0.089609,
+    "in_tokens": 20,
+    "out_tokens": 2820,
+    "cache_read": 116930,
+    "cache_write": 12419,
+    "tool_calls": 13,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 45.0,
+    "report_tail": "dex past the end of the data, so the loop popped more items than the cache held.\n\n**Files changed:**\n- `more_itertools/more.py`: the one-character fix.\n- `tests/test_more.py`: added `IsliceExtendedTests`, since I found no existing tests for `islice_extended`. It compares results with ordinary list slicing for several lengths (including empty), starts and stops from -12 to 12 or `None`, and steps of \u00b11, \u00b12, \u00b13 or `None`. It also checks that a zero step raises `ValueError`.\n\n**Test command:** `python -m pytest tests -q 2>&1`\n\n**Last line of output:** `761 passed, 42899 subtests passed in 10.08s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

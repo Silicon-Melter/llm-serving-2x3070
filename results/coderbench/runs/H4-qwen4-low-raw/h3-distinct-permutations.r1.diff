@@ -1,0 +1,209 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..f935d78 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -795,7 +795,34 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++    pool = list(iterable)
++    try:
++        pool = sorted(pool)
++    except TypeError:
++        # The items are not comparable, so they stay in the order
++        # they were given and the output won't be sorted.
++        pass
++    if r is None:
++        r = len(pool)
++    elif r < 0:
++        raise ValueError('r must be non-negative')
++    yield from _distinct_permutations(pool, r)
++
++
++def _distinct_permutations(pool, r):
++    "Yield the distinct *r*-length permutations of the items in *pool*."
++    if r == 0:
++        yield ()
++        return
++    tried = []
++    for i, item in enumerate(pool):
++        if any(item == seen for seen in tried):
++            # An equal item was already used at this position, so every
++            # permutation built from this one has already been yielded.
++            continue
++        tried.append(item)
++        for tail in _distinct_permutations(pool[:i] + pool[i + 1:], r - 1):
++            yield (item,) + tail
+ 
+ 
+ def derangements(iterable, r=None):
+diff --git a/tests/test_scratch_distinct_permutations.py b/tests/test_scratch_distinct_permutations.py
+new file mode 100644
+index 0000000..f8f313a
+--- /dev/null
++++ b/tests/test_scratch_distinct_permutations.py
+@@ -0,0 +1,163 @@
++from itertools import permutations
++from random import Random
++
++from more_itertools import distinct_permutations, ilen, multinomial
++from collections import Counter
++
++
++def test_docstring_examples():
++    assert sorted(distinct_permutations([1, 0, 1])) == [
++        (0, 1, 1),
++        (1, 0, 1),
++        (1, 1, 0),
++    ]
++    assert sorted(distinct_permutations([1, 0, 1], r=2)) == [(0, 1), (1, 0), (1, 1)]
++    assert sorted(distinct_permutations(range(3), r=2)) == [
++        (0, 1),
++        (0, 2),
++        (1, 0),
++        (1, 2),
++        (2, 0),
++        (2, 1),
++    ]
++    # The two "surprising behavior" examples, in the documented order.
++    assert list(distinct_permutations([1, True, '3'])) == [
++        (1, True, '3'),
++        (1, '3', True),
++        ('3', 1, True),
++    ]
++    assert list(distinct_permutations([1, 2, '3'])) == [
++        (1, 2, '3'),
++        (1, '3', 2),
++        (2, 1, '3'),
++        (2, '3', 1),
++        ('3', 1, 2),
++        ('3', 2, 1),
++    ]
++
++
++def test_sorted_output_when_sortable():
++    for xs in ['abc', 'aab', [3, 1, 2], [1, 1, 0], range(4)]:
++        pool = list(xs)
++        got = list(distinct_permutations(xs))
++        assert got == sorted(got), (pool, got)
++        assert got == sorted(set(map(tuple, permutations(pool))))
++
++
++def test_matches_set_of_permutations():
++    rng = Random(42)
++    for _ in range(300):
++        n = rng.randint(0, 6)
++        pool = [rng.randint(0, 3) for _ in range(n)]
++        for r in [None, 0, 1, 2, 3, n, n + 1]:
++            got = list(distinct_permutations(pool, r=r))
++            if r is None:
++                expected = set(map(tuple, permutations(pool)))
++            else:
++                expected = set(map(tuple, permutations(pool, r)))
++            assert len(set(got)) == len(got), (pool, r, got)
++            assert set(got) == expected, (pool, r, got)
++        assert multinomial(*Counter(pool).values()) == ilen(
++            distinct_permutations(pool)
++        )
++
++
++def test_edge_cases():
++    assert list(distinct_permutations([])) == [()]
++    assert list(distinct_permutations([], r=0)) == [()]
++    assert list(distinct_permutations([1], r=0)) == [()]
++    assert list(distinct_permutations([1, 2], r=0)) == [()]
++    assert list(distinct_permutations([1, 2], r=3)) == []
++    assert list(distinct_permutations(iter([1, 0, 1]))) == [(0, 1, 1), (1, 0, 1), (1, 1, 0)]
++
++
++def test_unhashable_and_unsortable():
++    # Unhashable but sortable.
++    assert sorted(distinct_permutations([[1], [1], [2]])) == [
++        ([1], [1], [2]),
++        ([1], [2], [1]),
++        ([2], [1], [1]),
++    ]
++    # Unsortable (and the items are not comparable at all).
++    got = list(distinct_permutations([1, 'a', 2]))
++    assert len(set(got)) == len(got) == 6
++    assert set(got) == set(map(tuple, permutations([1, 'a', 2])))
++    # Unhashable and unsortable: a custom class with no __hash__ but an __eq__.
++    class Thing:
++        def __init__(self, name):
++            self.name = name
++
++        def __eq__(self, other):
++            return isinstance(other, Thing) and other.name == self.name
++
++        def __repr__(self):
++            return f'Thing({self.name!r})'
++
++    a, b, c = Thing('a'), Thing('a'), Thing('b')
++    got = list(distinct_permutations([a, b, c]))
++    assert len(got) == 3
++    assert {tuple(t.name for t in g) for g in got} == {('a', 'a', 'b'), ('a', 'b', 'a'), ('b', 'a', 'a')}
++    # r with unhashable items
++    assert len(list(distinct_permutations([a, b, c], r=2))) == 3
++    assert len(list(distinct_permutations([a, b, c], r=1))) == 2
++
++
++def test_multinomial_counts():
++    assert ilen(distinct_permutations('abracadabra')) == 83160
++    pool = list('abracadabra')
++    for r in range(6):
++        assert set(distinct_permutations(pool, r=r)) == set(
++            map(tuple, permutations(pool, r))
++        )
++
++
++def test_laziness_and_reusability():
++    it = distinct_permutations([1, 0, 1])
++    assert next(it) == (0, 1, 1)
++    assert list(it) == [(1, 0, 1), (1, 1, 0)]
++    # The input iterable is consumed once, at call time or lazily, but the
++    # result must not depend on being re-iterated.
++    assert list(distinct_permutations([1, 0, 1])) == list(distinct_permutations([1, 0, 1]))
++
++
++def test_performance():
++    from time import monotonic
++    start = monotonic()
++    assert ilen(distinct_permutations(range(9))) == 362880
++    elapsed = monotonic() - start
++    assert elapsed < 60, elapsed
++
++
++def test_negative_r():
++    try:
++        list(distinct_permutations([1, 2], r=-1))
++    except ValueError:
++        pass
++    else:
++        raise AssertionError('expected ValueError for negative r')
++
++
++def test_no_duplicate_generation():
++    # A generate-and-filter implementation would build every permutation,
++    # including the duplicates. Count the full-length tuples that are built.
++    import more_itertools.more as mi_more
++
++    built = []
++    original = mi_more._distinct_permutations
++    full_r = 3
++
++    def counting(pool, r):
++        for item in original(pool, r):
++            if len(item) == full_r:
++                built.append(item)
++            yield item
++
++    mi_more._distinct_permutations = counting
++    try:
++        out = list(distinct_permutations([1, 1, 2]))
++    finally:
++        mi_more._distinct_permutations = original
++    assert out == [(1, 1, 2), (1, 2, 1), (2, 1, 1)]
++    assert len(built) == len(out) == 3
++    # ... whereas permutations() would build 6 of them.
++    assert len(list(permutations([1, 1, 2]))) == 6

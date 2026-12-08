@@ -1,0 +1,42 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h8-islice-helper",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 106.7,
+ "coder_wall_s": 96.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 20,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 7,
+    "api_ms": 96365,
+    "cost_usd": 0.1232335,
+    "in_tokens": 9653,
+    "out_tokens": 2307,
+    "cache_read": 34587,
+    "cache_write": 0,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 96.9,
+    "report_tail": ")` at the end of the file, with one method `test_negative_start_negative_stop` covering all 5 examples:\n   - `list(mi.islice_extended(range(10))[-5:-2])` \u2192 `[5, 6, 7]`\n   - `list(mi.islice_extended(range(10))[-5:-1:2])` \u2192 `[5, 7]`\n   - `list(mi.islice_extended(range(10), -4, -1))` \u2192 `[6, 7, 8]`\n   - `list(mi.islice_extended(range(10))[-3:-20])` \u2192 `[]` (stop-before-start edge case)\n   - `list(mi.islice_extended(range(10))[::0])` raises `ValueError`\n\n**CHECK command:** `python -m pytest tests/test_more.py -q -k IsliceExtendedNegative`\n\n**Last line of output:** `1 passed, 614 deselected in 0.17s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

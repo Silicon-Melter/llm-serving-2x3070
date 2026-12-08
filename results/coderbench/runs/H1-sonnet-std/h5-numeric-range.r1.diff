@@ -1,0 +1,365 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 958e8ac..fe4b065 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2316,8 +2316,158 @@ class numeric_range(Sequence):
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, *args):
++        argc = len(args)
++        if argc == 0:
++            raise TypeError(
++                'numeric_range expected at least 1 argument, got 0'
++            )
++        elif argc == 1:
++            (stop,) = args
++            start = type(stop)(0)
++            step = type(stop - start)(1)
++        elif argc == 2:
++            start, stop = args
++            step = type(stop - start)(1)
++        elif argc == 3:
++            start, stop, step = args
++        else:
++            raise TypeError(
++                f'numeric_range expected at most 3 arguments, got {argc}'
++            )
++
++        self._start = start
++        self._stop = stop
++        self._step = step
++        self._zero = type(step)(0)
++        if step == self._zero:
++            raise ValueError('numeric_range step must not be zero')
++        self._growing = step > self._zero
++
++    def _length(self):
++        # Unlike __len__, this is not limited to sys.maxsize
++        if self._growing:
++            distance = self._stop - self._start
++            step = self._step
++        else:
++            distance = self._start - self._stop
++            step = -self._step
++
++        if distance <= self._zero:
++            return 0
++
++        q, r = divmod(distance, step)
++        return int(q) + int(r != self._zero)
++
++    def _find(self, value):
++        # Return the index of value, or None if it isn't in the range
++        try:
++            if self._growing:
++                if not self._start <= value < self._stop:
++                    return None
++                q = divmod(value - self._start, self._step)[0]
++            else:
++                if not self._stop < value <= self._start:
++                    return None
++                q = divmod(self._start - value, -self._step)[0]
++        except (TypeError, ArithmeticError):
++            return None
++
++        # Rounding can leave q one short of the index (e.g. with floats),
++        # so check both candidates against the items themselves
++        length = self._length()
++        for i in (int(q), int(q) + 1):
++            if 0 <= i < length and self._item(i) == value:
++                return i
++        return None
++
++    def _item(self, i):
++        return self._start + i * self._step
++
++    def __bool__(self):
++        if self._growing:
++            return self._start < self._stop
++        return self._start > self._stop
++
++    def __contains__(self, value):
++        return self._find(value) is not None
++
++    def __eq__(self, other):
++        if not isinstance(other, numeric_range):
++            return NotImplemented
++
++        length = self._length()
++        if length != other._length():
++            return False
++        if length == 0:
++            return True
++        if self._start != other._start:
++            return False
++        return length == 1 or self._step == other._step
++
++    def __hash__(self):
++        length = self._length()
++        if length == 0:
++            return hash(range(0))
++        step = None if length == 1 else self._step
++        return hash((length, self._start, step))
++
++    def __getitem__(self, key):
++        if isinstance(key, slice):
++            indices = range(self._length())[key]
++            start = self._item(indices.start)
++            step = self._step * indices.step
++            result = numeric_range(start, self._item(indices.stop), step)
++            size = len(indices)
++            if result._length() != size:
++                # Rounding moved the stop value across an item boundary, so
++                # place it halfway past the last item instead.
++                stop = start + (size - 1) * step + step / 2 if size else start
++                result = numeric_range(start, stop, step)
++            return result
++
++        from operator import index
++
++        try:
++            i = index(key)
++        except TypeError:
++            raise TypeError(
++                'numeric range indices must be integers or slices, '
++                f'not {type(key).__name__}'
++            ) from None
++        length = self._length()
++        if i < 0:
++            i += length
++        if not 0 <= i < length:
++            raise IndexError('numeric range object index out of range')
++        return self._item(i)
++
++    def __iter__(self):
++        return map(self._item, range(self._length()))
++
++    def __len__(self):
++        return self._length()
++
++    def __reduce__(self):
++        return numeric_range, (self._start, self._stop, self._step)
++
++    def __repr__(self):
++        args = f'{self._start!r}, {self._stop!r}'
++        if self._step != 1:
++            args = f'{args}, {self._step!r}'
++        return f'numeric_range({args})'
++
++    def __reversed__(self):
++        return map(self._item, reversed(range(self._length())))
++
++    def count(self, value):
++        return int(value in self)
++
++    def index(self, value):
++        i = self._find(value)
++        if i is None:
++            raise ValueError(f'{value!r} is not in numeric range')
++        return i
+ 
+ 
+ def count_cycle(iterable, n=None):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 3408f52..d08883a 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -6824,3 +6824,195 @@ class TestRandomOrderedRange(TestCase):
+         # Without mitigation the LCG doesn't produce many distinct permutations
+         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
+         self.assertEqual(len(perms), factorial(6))
++
++
++class NumericRangeTests(TestCase):
++    def test_bad_key_message(self):
++        r = mi.numeric_range(3)
++        for key, name in [('0', 'str'), (None, 'NoneType')]:
++            with self.subTest(key=key):
++                with self.assertRaisesRegex(
++                    TypeError,
++                    '^numeric range indices must be integers or slices, '
++                    f'not {name}$',
++                ):
++                    r[key]
++
++    def test_inexact_step_membership(self):
++        for args in [(0.0, 1.0, 0.1), (1.0, 0.0, -0.1)]:
++            r = mi.numeric_range(*args)
++            for i, v in enumerate(r):
++                with self.subTest(args=args, i=i):
++                    self.assertIn(v, r)
++                    self.assertEqual(r.count(v), 1)
++                    self.assertEqual(r.index(v), i)
++
++    def test_constructor(self):
++        day = timedelta(days=1)
++        d1 = datetime(2019, 1, 1)
++        d4 = datetime(2019, 1, 4)
++        D = Decimal
++        F = Fraction
++        for args, expected in [
++            ((3,), [0, 1, 2]),
++            ((1, 4), [1, 2, 3]),
++            ((1, 6, 2), [1, 3, 5]),
++            ((3.0,), [0.0, 1.0, 2.0]),
++            ((1.5, 4.0), [1.5, 2.5, 3.5]),
++            ((1.0, 2.0, 0.5), [1.0, 1.5]),
++            ((D(3),), [D(0), D(1), D(2)]),
++            ((D('2.1'), D('4.1')), [D('2.1'), D('3.1')]),
++            ((D(0), D(1), D('0.5')), [D(0), D('0.5')]),
++            ((F(3),), [F(0), F(1), F(2)]),
++            ((F(1, 2), F(5, 2)), [F(1, 2), F(3, 2)]),
++            ((F(0), F(1), F(1, 3)), [F(0), F(1, 3), F(2, 3)]),
++            ((2 * day,), [0 * day, day]),
++            ((d1, d4), [d1, d1 + day, d1 + 2 * day]),
++            ((d1, d4, 2 * day), [d1, d1 + 2 * day]),
++            ((d4, d1, -2 * day), [d4, d4 - 2 * day]),
++            ((3, -1, -1.0), [3.0, 2.0, 1.0, 0.0]),
++        ]:
++            with self.subTest(args=args):
++                r = mi.numeric_range(*args)
++                actual = list(r)
++                self.assertEqual(actual, expected)
++                self.assertEqual(
++                    list(map(type, actual)), list(map(type, expected))
++                )
++                self.assertEqual(len(r), len(expected))
++                self.assertEqual(list(reversed(r)), expected[::-1])
++
++    def test_bad_arguments(self):
++        for args in [(), (1, 2, 3, 4)]:
++            with self.subTest(args=args):
++                with self.assertRaises(TypeError):
++                    mi.numeric_range(*args)
++
++        for args in [(1, 2, 0), (1.0, 2.0, 0.0), (1, 1, timedelta(0))]:
++            with self.subTest(args=args):
++                with self.assertRaises(ValueError):
++                    mi.numeric_range(*args)
++
++    def test_empty(self):
++        for args in [(5, 1), (1, 5, -1), (0,)]:
++            with self.subTest(args=args):
++                r = mi.numeric_range(*args)
++                self.assertEqual(len(r), 0)
++                self.assertFalse(r)
++                self.assertEqual(list(r), [])
++
++    def test_float_len(self):
++        r = mi.numeric_range(0, 1, 0.3)
++        self.assertEqual(len(r), 4)
++        self.assertIs(type(len(r)), int)
++        self.assertTrue(r)
++
++    def test_indexing(self):
++        r = mi.numeric_range(1.0, 3.0, 0.5)
++        self.assertEqual([r[i] for i in range(4)], [1.0, 1.5, 2.0, 2.5])
++        self.assertEqual([r[i] for i in range(-4, 0)], [1.0, 1.5, 2.0, 2.5])
++        for i in [4, -5]:
++            with self.assertRaises(IndexError):
++                r[i]
++        for key in ['0', 1.0, None]:
++            with self.assertRaises(TypeError):
++                r[key]
++
++    def test_slicing(self):
++        bounds = [None, -20, -5, -2, -1, 0, 1, 2, 5, 20]
++        steps = [None, -3, -2, -1, 1, 2, 3]
++        for args in [(0, 7, 1), (1, 12, 3), (10, -4, -3), (5, 5, 1)]:
++            r = mi.numeric_range(*args)
++            for parts in product(bounds, bounds, steps):
++                s = slice(*parts)
++                with self.subTest(args=args, s=s):
++                    self.assertEqual(list(r[s]), list(range(*args)[s]))
++
++        with self.assertRaises(ValueError):
++            mi.numeric_range(3)[::0]
++        with self.assertRaises(TypeError):
++            mi.numeric_range(3)[1.0:]
++
++    def test_slicing_float_rounding(self):
++        r = mi.numeric_range(0, 1, 0.1)
++        for stop in range(11):
++            with self.subTest(stop=stop):
++                self.assertEqual(len(r[:stop]), stop)
++
++    def test_membership(self):
++        for args in [(1, 12, 3), (10, -4, -3)]:
++            r = mi.numeric_range(*args)
++            expected = list(range(*args))
++            for value in range(-10, 20):
++                with self.subTest(args=args, value=value):
++                    self.assertEqual(value in r, value in expected)
++                    self.assertEqual(r.count(value), expected.count(value))
++                    if value in expected:
++                        self.assertEqual(r.index(value), expected.index(value))
++                    else:
++                        with self.assertRaises(ValueError):
++                            r.index(value)
++
++        r = mi.numeric_range(3)
++        for value in ['a', None, Decimal('NaN'), float('nan'), float('inf')]:
++            with self.subTest(value=value):
++                self.assertNotIn(value, r)
++                self.assertEqual(r.count(value), 0)
++                with self.assertRaises(ValueError):
++                    r.index(value)
++
++    def test_large(self):
++        r = mi.numeric_range(10**30)
++        self.assertEqual(r[-1], 10**30 - 1)
++        self.assertEqual(r.index(10**29), 10**29)
++        self.assertIn(10**29, r)
++        self.assertTrue(r)
++        self.assertEqual(r[10:20], mi.numeric_range(10, 20))
++
++    def test_equality_and_hash(self):
++        for a, b in [
++            ((0,), (5, 1)),
++            ((0, 1, 1), (0, 1, 5)),
++            ((0, 4, 2), (0, 3, 2)),
++            ((3,), (0.0, 3.0, 1.0)),
++        ]:
++            with self.subTest(a=a, b=b):
++                x = mi.numeric_range(*a)
++                y = mi.numeric_range(*b)
++                self.assertEqual(x, y)
++                self.assertEqual(hash(x), hash(y))
++
++        r = mi.numeric_range(3)
++        for other in [mi.numeric_range(4), mi.numeric_range(1, 4), range(3)]:
++            self.assertNotEqual(r, other)
++        self.assertNotEqual(r, [0, 1, 2])
++        self.assertNotEqual(mi.numeric_range(0, 4, 2), mi.numeric_range(2))
++
++    def test_repr(self):
++        for args, expected in [
++            ((3,), 'numeric_range(0, 3)'),
++            ((1, 5, 2), 'numeric_range(1, 5, 2)'),
++            (
++                (Decimal('1.5'), Decimal('3')),
++                "numeric_range(Decimal('1.5'), Decimal('3'))",
++            ),
++            (
++                (datetime(2019, 1, 1), datetime(2019, 1, 2)),
++                'numeric_range(datetime.datetime(2019, 1, 1, 0, 0), '
++                'datetime.datetime(2019, 1, 2, 0, 0), '
++                'datetime.timedelta(days=1))',
++            ),
++        ]:
++            with self.subTest(args=args):
++                self.assertEqual(repr(mi.numeric_range(*args)), expected)
++
++    def test_pickle(self):
++        for args in [(3,), (1.0, 2.0, 0.5), (Decimal(3),), (Fraction(3),)]:
++            with self.subTest(args=args):
++                r = mi.numeric_range(*args)
++                self.assertEqual(loads(dumps(r)), r)
++
++    def test_abcs(self):
++        r = mi.numeric_range(3)
++        self.assertIsInstance(r, Sequence)
++        self.assertIsInstance(r, Hashable)

@@ -1,0 +1,212 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 958e8ac..e739e7a 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2316,8 +2316,206 @@ class numeric_range(Sequence):
+ 
+     """
+ 
++    _EMPTY_HASH = hash(range(0, 0))
++
+     def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++        if kwargs:
++            raise TypeError('numeric_range() takes no keyword arguments')
++
++        argc = len(args)
++        if argc == 1:
++            self._stop = args[0]
++            self._start = type(self._stop)(0)
++            self._step = type(self._stop - self._start)(1)
++        elif argc == 2:
++            self._start, self._stop = args
++            self._step = type(self._stop - self._start)(1)
++        elif argc == 3:
++            self._start, self._stop, self._step = args
++        elif argc == 0:
++            raise TypeError(
++                f'numeric_range expected at least 1 argument, got {argc}'
++            )
++        else:
++            raise TypeError(
++                f'numeric_range expected at most 3 arguments, got {argc}'
++            )
++
++        self._zero = type(self._step)(0)
++
++        if self._step == self._zero:
++            raise ValueError('numeric_range() arg 3 must not be zero')
++
++        self._growing = self._step > self._zero
++
++    @cached_property
++    def _len(self):
++        if self._growing:
++            start, stop, step = self._start, self._stop, self._step
++        else:
++            start, stop, step = self._stop, self._start, -self._step
++
++        distance = stop - start
++        if distance <= self._zero:
++            return 0
++
++        q, r = divmod(distance, step)
++        n = int(q) + int(r != self._zero)
++
++        # divmod() can be off by one for inexact types such as floats and
++        # datetimes, so correct the guess against the same test __iter__ uses.
++        def _in_bounds(k):
++            try:
++                value = self._start + k * self._step
++            except OverflowError:
++                return False
++            if self._growing:
++                return value < self._stop
++            return value > self._stop
++
++        while n > 0 and not _in_bounds(n - 1):
++            n -= 1
++        while _in_bounds(n):
++            n += 1
++
++        return n
++
++    def __len__(self):
++        return self._len
++
++    def __bool__(self):
++        if self._growing:
++            return self._start < self._stop
++        return self._start > self._stop
++
++    def _get_by_index(self, i):
++        if i < 0:
++            i += self._len
++
++        if i < 0 or i >= self._len:
++            raise IndexError('numeric range object index out of range')
++
++        return self._start + i * self._step
++
++    def __iter__(self):
++        values = (self._start + n * self._step for n in count())
++
++        if self._growing:
++            return takewhile(partial(gt, self._stop), values)
++        return takewhile(partial(lt, self._stop), values)
++
++    def __getitem__(self, key):
++        if isinstance(key, slice):
++            r = range(self._len)[key]
++            return numeric_range(
++                self._start + r.start * self._step,
++                self._start + r.stop * self._step,
++                self._step * r.step,
++            )
++
++        from operator import index as _index
++
++        try:
++            i = _index(key)
++        except TypeError:
++            raise TypeError(
++                'numeric range indices must be integers or slices, not '
++                f'{type(key).__name__}'
++            ) from None
++
++        return self._get_by_index(i)
++
++    def _find(self, value):
++        """Return the index of *value*, or None if it isn't yielded.
++
++        The arithmetic estimate is only a starting point: for inexact types
++        such as floats the nearest few candidates are checked against the
++        actual element values.
++        """
++        try:
++            if self._growing:
++                q = divmod(value - self._start, self._step)[0]
++            else:
++                q = divmod(self._start - value, -self._step)[0]
++        except TypeError:
++            return None
++
++        try:
++            k = int(q)
++        except (TypeError, ValueError, OverflowError):
++            return None
++
++        length = self._len
++        for c in (k - 1, k, k + 1):
++            if not 0 <= c < length:
++                continue
++            try:
++                if self._start + c * self._step == value:
++                    return c
++            except (TypeError, OverflowError):
++                pass
++        return None
++
++    def __contains__(self, elem):
++        return self._find(elem) is not None
++
++    def index(self, value, start=0, stop=None):
++        pos = self._find(value)
++
++        if pos is not None and pos in range(self._len)[start:stop]:
++            return pos
++
++        raise ValueError(f'{value} is not in numeric range')
++
++    def count(self, value):
++        return int(value in self)
++
++    def __eq__(self, other):
++        if not isinstance(other, numeric_range):
++            return False
++
++        if not self or not other:
++            return not self and not other
++
++        if len(self) != len(other):
++            return False
++
++        if len(self) == 1:
++            return self._start == other._start
++
++        return (
++            self._start == other._start
++            and self._step == other._step
++            and self._get_by_index(-1) == other._get_by_index(-1)
++        )
++
++    def __hash__(self):
++        if not self:
++            return self._EMPTY_HASH
++        if len(self) == 1:
++            # The step is irrelevant for single-item ranges, and must not
++            # take part in the hash, to stay consistent with __eq__.
++            return hash((self._start, self._start))
++        return hash((self._start, self._get_by_index(-1), self._step))
++
++    def __reversed__(self):
++        # Rebuild from the indices rather than a new numeric_range: the
++        # arithmetic differs for floats, and start - step overflows at
++        # datetime.min / datetime.max.
++        return (
++            self._start + i * self._step for i in reversed(range(self._len))
++        )
++
++    def __repr__(self):
++        if self._step == 1:
++            return f'numeric_range({self._start!r}, {self._stop!r})'
++        return (
++            f'numeric_range({self._start!r}, {self._stop!r}, '
++            f'{self._step!r})'
++        )
++
++    def __reduce__(self):
++        return (numeric_range, (self._start, self._stop, self._step))
+ 
+ 
+ def count_cycle(iterable, n=None):

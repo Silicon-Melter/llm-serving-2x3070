@@ -1,0 +1,97 @@
+diff --git a/more_itertools/recipes.py b/more_itertools/recipes.py
+index bd0d5bd..4ab1721 100644
+--- a/more_itertools/recipes.py
++++ b/more_itertools/recipes.py
+@@ -197,7 +197,7 @@ def consume(iterator, n=None):
+         deque(iterator, maxlen=0)
+     else:
+         # advance to the empty slice starting at position n
+-        next(islice(iterator, n, n + 1), None)
++        next(islice(iterator, n, n), None)
+ 
+ 
+ def nth(iterable, n, default=None):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 65188d0..300d86f 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -3765,6 +3765,11 @@ class SeekableTest(PeekableMixinTests, TestCase):
+         s.seek(0)  # Back to 0
+         self.assertEqual(list(s), iterable)  # No difference in result
+ 
++    def test_seek_past_cache(self):
++        s = mi.seekable(iter(range(10)))
++        s.seek(3)
++        self.assertEqual(next(s), 3)
++
+     def test_elements(self):
+         iterable = map(str, count())
+ 
+@@ -5058,6 +5063,32 @@ class WindowedCompleteTests(TestCase):
+         self.assertEqual(actual, expected)
+ 
+ 
++class ReplaceTests(TestCase):
++    """Tests for ``replace()``"""
++
++    def test_window_size_three(self):
++        iterable = [0, 1, 2, 5, 0, 1, 2, 5]
++        pred = lambda *a: a == (0, 1, 2)
++        actual = list(mi.replace(iterable, pred, [3, 4], window_size=3))
++        self.assertEqual(actual, [3, 4, 5, 3, 4, 5])
++
++    def test_window_size_two_keeps_next_item(self):
++        pred = lambda *a: a == (1, 2)
++        actual = list(mi.replace([0, 1, 2, 3, 4], pred, [9], window_size=2))
++        self.assertEqual(actual, [0, 9, 3, 4])
++
++    def test_count(self):
++        iterable = [0, 1, 2, 0, 1, 2]
++        pred = lambda *a: a == (0, 1)
++        actual = list(mi.replace(iterable, pred, [9], count=1, window_size=2))
++        self.assertEqual(actual, [9, 2, 0, 1, 2])
++
++    def test_window_size_one(self):
++        pred = lambda x: x == 1
++        actual = list(mi.replace([1, 0, 1, 1, 2], pred, [8, 9]))
++        self.assertEqual(actual, [8, 9, 0, 8, 9, 8, 9, 2])
++
++
+ class AllUniqueTests(TestCase):
+     def test_basic(self):
+         for iterable, expected in [
+diff --git a/tests/test_recipes.py b/tests/test_recipes.py
+index 0989efa..08e23ea 100644
+--- a/tests/test_recipes.py
++++ b/tests/test_recipes.py
+@@ -53,6 +53,30 @@ class TakeTests(TestCase):
+         self.assertEqual(t, [0, 1, 2, 3, 4])
+ 
+ 
++class ConsumeTests(TestCase):
++    """Tests for ``consume()``"""
++
++    def test_advances_exactly_n(self):
++        it = iter(range(10))
++        mi.consume(it, 3)
++        self.assertEqual(next(it), 3)
++
++    def test_zero(self):
++        it = iter(range(10))
++        mi.consume(it, 0)
++        self.assertEqual(next(it), 0)
++
++    def test_n_past_end(self):
++        it = iter(range(3))
++        mi.consume(it, 5)
++        self.assertEqual(list(it), [])
++
++    def test_none(self):
++        it = iter(range(10))
++        mi.consume(it)
++        self.assertEqual(list(it), [])
++
++
+ class TabulateTests(TestCase):
+     """Tests for ``tabulate()``"""
+ 

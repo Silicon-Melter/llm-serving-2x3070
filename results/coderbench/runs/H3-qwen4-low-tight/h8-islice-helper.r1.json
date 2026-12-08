@@ -1,0 +1,42 @@
+{
+ "arm": "H3-qwen4-low-tight",
+ "task": "h8-islice-helper",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 75.6,
+ "coder_wall_s": 65.6,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 12,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 7,
+    "api_ms": 64793,
+    "cost_usd": 0.08361,
+    "in_tokens": 8449,
+    "out_tokens": 1018,
+    "cache_read": 31830,
+    "cache_write": 0,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 65.6,
+    "report_tail": "Done.\n\n**Files changed**\n- `more_itertools/more.py:2748` \u2014 `j = max(len_iter - stop, 0)` \u2192 `j = max(len_iter + stop, 0)`. Single character, no other edits.\n- `tests/test_more.py` \u2014 appended `class IsliceExtendedNegativeTests(TestCase)` at the end of the file, with `test_negative_start_negative_stop` covering all 5 examples (four `assertEqual` cases plus the `assertRaises(ValueError)` for step 0).\n\n**CHECK**\n```\npython -m pytest tests/test_more.py -q -k IsliceExtendedNegative\n```\nLast line: `1 passed, 614 deselected in 0.17s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,88 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..fd98609 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -795,7 +795,79 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++
++    def _next_permutation(A, last):
++        # Advance A to the next lexicographic permutation, changing a position
++        # no later than last. Return False if there is none.
++        for i in range(last, -1, -1):
++            if A[i] < A[i + 1]:
++                break
++        else:
++            return False
++
++        for j in range(len(A) - 1, i, -1):
++            if A[i] < A[j]:
++                break
++
++        A[i], A[j] = A[j], A[i]
++        A[i + 1 :] = A[: i - len(A) : -1]
++        return True
++
++    def _full(A):
++        while True:
++            yield tuple(A)
++            if not _next_permutation(A, len(A) - 2):
++                return
++
++    def _partial(A, r):
++        # A[:r] is the head and A[r:] is the tail, which is kept sorted
++        size = len(A)
++        while True:
++            yield tuple(A[:r])
++
++            # Try to increase the last head element using the tail
++            pivot = A[r - 1]
++            for j in range(r, size):
++                if pivot < A[j]:
++                    A[r - 1], A[j] = A[j], pivot
++                    break
++            else:
++                # No tail element is larger, so reversing the tail leaves
++                # A[r - 1:] non-increasing. Advance an earlier position.
++                A[r:] = A[: r - 1 - size : -1]
++                if not _next_permutation(A, r - 2):
++                    return
++
++    def _generate(A, r):
++        if r == 0:
++            return iter([()])
++        if r < 0 or r > len(A):
++            return iter(())
++        return _full(A) if r == len(A) else _partial(A, r)
++
++    items = list(iterable)
++    if r is None:
++        r = len(items)
++
++    # Sort a copy: a failed in-place sort could leave items partly reordered
++    try:
++        sorted_items = sorted(items)
++    except TypeError:
++        pass
++    else:
++        return _generate(sorted_items, r)
++
++    # Unsortable: permute the index of each item's first equal element
++    keys = [items.index(item) for item in items]
++    groups = defaultdict(list)
++    for key, item in zip(keys, items):
++        groups[key].append(item)
++    cycles = {key: cycle(group) for key, group in groups.items()}
++
++    return (
++        tuple(next(cycles[key]) for key in permutation)
++        for permutation in _generate(sorted(keys), r)
++    )
+ 
+ 
+ def derangements(iterable, r=None):
+diff --git a/tests/test_zz_throwaway.py b/tests/test_zz_throwaway.py
+new file mode 100644
+index 0000000..e69de29

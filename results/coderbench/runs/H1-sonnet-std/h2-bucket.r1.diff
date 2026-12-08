@@ -1,0 +1,173 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index dec1041..39142ca 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1178,8 +1178,70 @@ class bucket:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, key, validator=None):
++        self._it = iter(iterable)
++        self._key = key
++        # Every accepted key seen so far stays in the cache, even once its
++        # deque is empty, so that __iter__ can list it.
++        self._cache = defaultdict(deque)
++        self._validator = (
++            (lambda x: True) if validator is None else validator
++        )
++
++    def __contains__(self, value):
++        if not self._validator(value):
++            return False
++
++        try:
++            item = next(self[value])
++        except StopIteration:
++            return False
++
++        self._cache[value].appendleft(item)
++        return True
++
++    def _get_values(self, value):
++        while True:
++            # Use get() so that looking up an absent key does not add it
++            if self._cache.get(value):
++                yield self._cache[value].popleft()
++                continue
++
++            for item in self._it:
++                item_value = self._key(item)
++                if item_value == value:
++                    self._cache[item_value]  # Record the key
++                    yield item
++                    break
++                elif self._validator(item_value):
++                    self._cache[item_value].append(item)
++            else:
++                return
++
++    def __iter__(self):
++        yielded = set()
++        while True:
++            # Child iterators may add keys while we are suspended at a yield
++            if len(self._cache) > len(yielded):
++                for value in list(self._cache):
++                    if value not in yielded:
++                        yielded.add(value)
++                        yield value
++                continue
++
++            for item in self._it:
++                item_value = self._key(item)
++                if self._validator(item_value):
++                    self._cache[item_value].append(item)
++                    break
++            else:
++                return
++
++    def __getitem__(self, value):
++        if not self._validator(value):
++            return iter(())
++
++        return self._get_values(value)
+ 
+ 
+ def spy(iterable, n=1):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 49a4694..99262c2 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -1057,6 +1057,91 @@ class SubstringsIndexesTests(TestCase):
+ 
+ 
+ 
++class BucketTests(TestCase):
++    """Tests for ``bucket()``"""
++
++    def _bucket(self):
++        iterable = ['a1', 'b1', 'c1', 'a2', 'b2', 'c2', 'b3']
++        return mi.bucket(iterable, key=lambda x: x[0])
++
++    def test_basic(self):
++        s = self._bucket()
++        self.assertEqual(sorted(list(s)), ['a', 'b', 'c'])
++        a_iterable = s['a']
++        self.assertEqual(next(a_iterable), 'a1')
++        self.assertEqual(next(a_iterable), 'a2')
++        with self.assertRaises(StopIteration):
++            next(a_iterable)
++        self.assertEqual(list(s['b']), ['b1', 'b2', 'b3'])
++        self.assertEqual(list(s['c']), ['c1', 'c2'])
++
++    def test_contains(self):
++        s = self._bucket()
++        self.assertIn('a', s)
++        self.assertIn('b', s)
++        self.assertNotIn('z', s)
++        self.assertEqual(list(s['a']), ['a1', 'a2'])
++        # Looking up a missing key doesn't add it
++        self.assertEqual(list(s), ['a', 'b', 'c'])
++
++    def test_key_order(self):
++        s = mi.bucket('abcabc', key=lambda x: x)
++        self.assertEqual(list(s), ['a', 'b', 'c'])
++
++    def test_iter_after_partial_use(self):
++        s = self._bucket()
++        self.assertEqual(next(s['b']), 'b1')
++        self.assertEqual(list(s), ['a', 'b', 'c'])
++        self.assertEqual(list(s['a']), ['a1', 'a2'])
++        self.assertEqual(list(s['b']), ['b2', 'b3'])
++        self.assertEqual(list(s['c']), ['c1', 'c2'])
++
++    def test_consume_while_iterating(self):
++        s = self._bucket()
++        actual = [(k, list(s[k])) for k in s]
++        expected = [
++            ('a', ['a1', 'a2']),
++            ('b', ['b1', 'b2', 'b3']),
++            ('c', ['c1', 'c2']),
++        ]
++        self.assertEqual(actual, expected)
++
++    def test_validator_infinite_source(self):
++        s = mi.bucket(
++            count(1, 2),
++            key=lambda x: x % 10,
++            validator=lambda x: x in {1, 3, 5, 7, 9},
++        )
++        self.assertNotIn(2, s)
++        self.assertEqual(list(s[2]), [])
++        self.assertEqual(next(s[3]), 3)
++        self.assertEqual(next(s[5]), 5)
++        self.assertEqual(list(islice(s[1], 3)), [1, 11, 21])
++
++    def test_validator_rejects_are_not_cached(self):
++        s = mi.bucket(range(10), key=lambda x: x, validator=lambda x: x < 5)
++        self.assertEqual(list(s[3]), [3])
++        self.assertEqual(list(s[7]), [])
++        self.assertEqual(list(s), [0, 1, 2, 3, 4])
++
++    def test_empty(self):
++        s = mi.bucket([], key=lambda x: x)
++        self.assertEqual(list(s), [])
++        self.assertNotIn(0, s)
++        self.assertEqual(list(s[0]), [])
++
++    def test_shared_cache(self):
++        s = self._bucket()
++        it1 = s['a']
++        it2 = s['a']
++        self.assertEqual(next(it1), 'a1')
++        self.assertEqual(next(it2), 'a2')
++        with self.assertRaises(StopIteration):
++            next(it1)
++        with self.assertRaises(StopIteration):
++            next(it2)
++
++
+ class SpyTests(TestCase):
+     """Tests for ``spy()``"""
+ 

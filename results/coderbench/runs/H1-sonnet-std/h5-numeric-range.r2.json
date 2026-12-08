@@ -1,0 +1,79 @@
+{
+ "arm": "H1-sonnet-std",
+ "task": "h5-numeric-range",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 164.5,
+ "coder_wall_s": 128.3,
+ "lead_wall_s": 16.7,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 337,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 15,
+    "api_ms": 85124,
+    "cost_usd": 0.2660493,
+    "in_tokens": 18,
+    "out_tokens": 14018,
+    "cache_read": 196053,
+    "cache_write": 26557,
+    "tool_calls": 14,
+    "tool_errors": 4,
+    "outside_paths": [
+     "/tmp/h5_numeric_range_probe.py"
+    ],
+    "wall_s": 94.2,
+    "report_tail": "t running it wasn't approved, so they come from reasoning about the code and are untested:\n- `in` and `index` use an exact remainder, so some items the range yields may not count as members. An example is `3 * 0.1` in `numeric_range(0, 1, 0.1)`.\n- Rounding in `divmod` or in the slice's new endpoints could make a float range or slice differ by one item from what you'd expect.\n\n`Decimal` ranges with more items than the context precision can count (about 10^28) will raise from `divmod`.\n\nThe unrun probe script is still at `/tmp/h5_numeric_range_probe.py`; it's outside the repo and safe to delete."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 28814,
+    "cost_usd": 0.11457220000000001,
+    "in_tokens": 12,
+    "out_tokens": 4157,
+    "cache_read": 98582,
+    "cache_write": 15780,
+    "tool_calls": 9,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 34.1,
+    "report_tail": "lures.\n\n**Choices and limits**\n- **Candidate order:** I try `q-1` first, so if rounding makes two neighbouring items equal, `index` returns the earlier of those it checks.\n- **Very coarse floats:** \"`v in r` exactly when `v == r[i]`\" can still fail when the step is close to or below the float spacing at `start` (for example `start=1e15`, `step=0.1`). The right index may then be more than one away from `q`, or `index` may not return the first duplicate. A fixed number of O(1) checks doesn't guarantee either case.\n- **Key check:** it uses `hasattr(key, '__index__')`, so no new import was needed."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 15715,
+   "cost_usd": 0.1274098,
+   "in_tokens": 4,
+   "out_tokens": 1590,
+   "cache_read": 17409,
+   "cache_write": 11514,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 16.7
+  }
+ ]
+}

@@ -1,0 +1,231 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 958e8ac..8847787 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -32,6 +32,7 @@ from random import random, randrange, shuffle, uniform
+ from operator import (
+     attrgetter,
+     getitem,
++    index,
+     is_not,
+     itemgetter,
+     lt,
+@@ -2316,8 +2317,213 @@ class numeric_range(Sequence):
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, *args):
++        argc = len(args)
++        if argc == 1:
++            (stop,) = args
++            start = type(stop)(0)
++            step = type(stop - start)(1)
++        elif argc == 2:
++            start, stop = args
++            step = type(stop - start)(1)
++        elif argc == 3:
++            start, stop, step = args
++        elif argc == 0:
++            raise TypeError(
++                'numeric_range expected at least 1 argument, got 0'
++            )
++        else:
++            raise TypeError(
++                f'numeric_range expected at most 3 arguments, got {argc}'
++            )
++
++        zero = type(step)(0)
++        if step == zero:
++            raise ValueError('numeric_range() arg 3 must not be zero')
++
++        self._start, self._stop, self._step = start, stop, step
++        self._ascending = step > zero
++
++    def _item(self, i):
++        return self._start + i * self._step
++
++    def _precedes(self, a, b):
++        """Return True if *a* comes strictly before *b* in range order."""
++        return a < b if self._ascending else a > b
++
++    @cached_property
++    def _len(self):
++        if not self._precedes(self._start, self._stop):
++            return 0
++
++        def inside(i):
++            try:
++                return self._precedes(self._item(i), self._stop)
++            except OverflowError:  # e.g. past datetime.max
++                return False
++
++        # Division only gives an estimate (floats round), so the length is
++        # settled by searching for the first index that is not inside.
++        try:
++            guess = max(int((self._stop - self._start) // self._step), 1)
++        except ArithmeticError:
++            guess = 1
++
++        low, high, delta = 0, guess, 1  # inside(low) is always true
++        if inside(guess):
++            low, high = guess, guess + 1
++            while inside(high):
++                delta *= 2
++                low, high = high, high + delta
++        else:
++            while high - delta > 0 and not inside(high - delta):
++                high -= delta
++                delta *= 2
++            low = max(high - delta, 0)
++
++        while high - low > 1:
++            mid = (low + high) // 2
++            if inside(mid):
++                low = mid
++            else:
++                high = mid
++
++        return high
++
++    def _bisect(self, value, after):
++        """Return the first index whose item is not before *value* (or, if
++        *after* is true, the first index whose item is after *value*).
++        """
++        low, high = 0, self._len
++        while low < high:
++            mid = (low + high) // 2
++            item = self._item(mid)
++            if after:
++                advance = not self._precedes(value, item)
++            else:
++                advance = self._precedes(item, value)
++            if advance:
++                low = mid + 1
++            else:
++                high = mid
++
++        return low
++
++    def _find(self, value):
++        """Return the index of the first item equal to *value*, or None."""
++        try:
++            if value != value:  # NaN is never found
++                return None
++            i = self._bisect(value, after=False)
++        except TypeError:  # Not orderable against the items
++            return None
++
++        if i < self._len and self._item(i) == value:
++            return i
++        return None
++
++    def __bool__(self):
++        return self._len > 0
++
++    def __contains__(self, elem):
++        return self._find(elem) is not None
++
++    def __eq__(self, other):
++        if not isinstance(other, numeric_range):
++            return NotImplemented
++
++        n = self._len
++        if n != other._len:
++            return False
++        if n == 0:
++            return True
++        if self._item(0) != other._item(0):
++            return False
++        return n == 1 or self._step == other._step
++
++    def __hash__(self):
++        n = self._len
++        if n == 0:
++            return hash(range(0))
++        return hash((n, self._item(0), self._step if n > 1 else None))
++
++    def __getitem__(self, key):
++        if isinstance(key, slice):
++            return self._slice(key)
++
++        try:
++            i = index(key)
++        except TypeError:
++            raise TypeError(
++                'numeric range indices must be integers or slices, '
++                f'not {type(key).__name__}'
++            ) from None
++
++        if i < 0:
++            i += self._len
++        if not 0 <= i < self._len:
++            raise IndexError('numeric range object index out of range')
++        return self._item(i)
++
++    def _slice(self, key):
++        first, last, stride = key.indices(self._len)
++        n = 0
++        if (first < last) if stride > 0 else (first > last):
++            n = (abs(last - first) - 1) // abs(stride) + 1
++        step = self._step * stride
++
++        # The bounds may fall outside what the type can represent.
++        try:
++            start = self._item(first)
++        except OverflowError:
++            start = self._start
++        try:
++            stop = self._item(last)
++        except OverflowError:
++            stop = self._stop if stride > 0 else self._start
++
++        result = numeric_range(start, stop, step)
++        # Rounding may add or drop an item; pin the stop to the right length.
++        if result._len != n:
++            result = numeric_range(start, start + n * step, step)
++        return result
++
++    def __iter__(self):
++        i = 0
++        while i < self._len:
++            yield self._item(i)
++            i += 1
++
++    def __reversed__(self):
++        i = self._len
++        while i > 0:
++            i -= 1
++            yield self._item(i)
++
++    def __len__(self):
++        return self._len
++
++    def __reduce__(self):
++        return numeric_range, (self._start, self._stop, self._step)
++
++    def __repr__(self):
++        args = [self._start, self._stop]
++        if self._step != 1:
++            args.append(self._step)
++        return f"numeric_range({', '.join(map(repr, args))})"
++
++    def count(self, value):
++        # Float rounding can make neighboring items equal.
++        i = self._find(value)
++        if i is None:
++            return 0
++        return self._bisect(value, after=True) - i
++
++    def index(self, value):
++        i = self._find(value)
++        if i is None:
++            raise ValueError(f'{value!r} is not in numeric range')
++        return i
+ 
+ 
+ def count_cycle(iterable, n=None):
+diff --git a/tests/test_numeric_range_tmp.py b/tests/test_numeric_range_tmp.py
+new file mode 100644
+index 0000000..e69de29

@@ -1,0 +1,171 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index db09a28..34506f2 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -3096,8 +3096,101 @@ class seekable:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, maxlen=None):
++        self._source = iter(iterable)
++        if maxlen is None:
++            self._cache = []
++        else:
++            self._cache = deque([], maxlen)
++        # The number of items that have been read from the source.
++        self._pulled = 0
++        # The position in the source of the item that ``next()`` returns.
++        self._index = 0
++        # A one-item lookahead slot used by ``peek()``. It holds an item that
++        # has been read from the source but not (yet) counted in ``_pulled``
++        # or stored in ``_cache``. ``_marker`` means the slot is empty.
++        self._peeked = _marker
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        # The cache holds the items read from the source positions
++        # ``_pulled - len(_cache)`` up to (but not including) ``_pulled``.
++        start = self._pulled - len(self._cache)
++        if start <= self._index < self._pulled:
++            item = self._cache[self._index - start]
++        else:
++            # Either we've caught up with the source or the item we're after
++            # is no longer cached, so read the next item from the source.
++            self._index = self._pulled
++            if self._peeked is not _marker:
++                # ``peek()`` already read this item into the lookahead slot.
++                item = self._peeked
++                self._peeked = _marker
++            else:
++                item = next(self._source)
++            self._pulled += 1
++            self._cache.append(item)
++        self._index += 1
++        return item
++
++    def __bool__(self):
++        try:
++            self.peek()
++        except StopIteration:
++            return False
++        return True
++
++    def peek(self, default=_marker):
++        # If the item is already in the cache window (we seeked backwards),
++        # return it from the cache without disturbing any state.
++        start = self._pulled - len(self._cache)
++        if start <= self._index < self._pulled:
++            return self._cache[self._index - start]
++        # The item isn't cached. If the lookahead slot is already full, return
++        # what's in it rather than reading the source again. This keeps
++        # repeated peeks free and uses bounded memory.
++        if self._peeked is not _marker:
++            return self._peeked
++        # Otherwise read one item from the source into the slot. We don't move
++        # ``_index``, don't count it in ``_pulled``, and don't append to
++        # ``_cache`` -- ``__next__`` will do that when the item is consumed.
++        try:
++            self._peeked = next(self._source)
++        except StopIteration:
++            if default is _marker:
++                raise
++            return default
++        return self._peeked
++
++    def elements(self):
++        return SequenceView(self._cache)
++
++    def seek(self, index):
++        # Items that have fallen out of the cache can't be visited anymore,
++        # so don't move before the start of the cache.
++        self._index = max(index, self._pulled - len(self._cache))
++        # Read ahead from the source, caching the items, until we get there.
++        while self._pulled < self._index:
++            if self._peeked is not _marker:
++                # Use up the lookahead slot before touching the source, so a
++                # peeked item isn't skipped or replayed out of order.
++                item = self._peeked
++                self._peeked = _marker
++            else:
++                try:
++                    item = next(self._source)
++                except StopIteration:
++                    break
++            self._pulled += 1
++            self._cache.append(item)
++
++    def relative_seek(self, count):
++        self.seek(self._index + count)
++
++    def __getitem__(self, index):
++        return self._cache[index]
+ 
+ 
+ class run_length:
+diff --git a/tests/test_scratch_seekable.py b/tests/test_scratch_seekable.py
+new file mode 100644
+index 0000000..ba635b4
+--- /dev/null
++++ b/tests/test_scratch_seekable.py
+@@ -0,0 +1,56 @@
++from more_itertools import seekable
++
++
++def test_peek_then_list_maxlen_zero():
++    s = seekable([10, 20, 30], maxlen=0)
++    assert s.peek() == 10
++    assert list(s) == [10, 20, 30]
++
++
++def test_bool_does_not_drop():
++    s = seekable([10, 20, 30])
++    assert bool(s) is True
++    assert list(s) == [10, 20, 30]
++
++
++def test_repeated_peeks_bounded():
++    s = seekable([10, 20, 30])
++    assert s.peek() == 10
++    assert s.peek() == 10
++    assert s.peek() == 10
++    # Source not consumed by repeated peeks.
++    assert next(s) == 10
++    assert list(s) == [20, 30]
++
++
++def test_peek_default_at_end():
++    s = seekable([])
++    assert s.peek(default="empty") == "empty"
++    try:
++        s.peek()
++    except StopIteration:
++        pass
++    else:
++        raise AssertionError("expected StopIteration")
++
++
++def test_maxlen_positive_peek_next_same():
++    s = seekable([10, 20, 30, 40], maxlen=2)
++    assert s.peek() == 10
++    assert next(s) == 10
++    assert s.peek() == 20
++    assert next(s) == 20
++    assert list(s) == [30, 40]
++
++
++def test_peek_then_seek_forward():
++    s = seekable([0, 1, 2, 3, 4])
++    assert s.peek() == 0
++    s.seek(3)
++    assert list(s) == [3, 4]
++
++
++def test_zero_cache_bool():
++    s = seekable([], maxlen=0)
++    assert bool(s) is False
++    assert list(s) == []
+\ No newline at end of file

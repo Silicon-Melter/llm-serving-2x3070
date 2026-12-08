@@ -1,0 +1,56 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 6989e84..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4916,7 +4916,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if hi < x:
+                     hi = x
+             else:
+-                if x < hi:
++                if x < lo:
+                     lo = x
+                 if hi < y:
+                     hi = y
+@@ -4931,7 +4931,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if y_key < lo_key:
+                     lo, lo_key = y, y_key
+                 if hi_key < x_key:
+-                    hi, hi_key = x, y_key
++                    hi, hi_key = x, x_key
+             else:
+                 if x_key < lo_key:
+                     lo, lo_key = x, x_key
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 7682832..ed20fbe 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -47,6 +47,29 @@ def load_tests(loader, tests, ignore):
+     return tests
+ 
+ 
++class MinMaxTests(TestCase):
++    """Tests for ``minmax()``"""
++
++    def test_exhaustive(self):
++        """Compare against ``min()`` and ``max()`` for all short inputs."""
++        for n in range(1, 8):
++            for items in product(range(n), repeat=n):
++                for key in (None, lambda x: -x):
++                    self.assertEqual(
++                        mi.minmax(iter(items), key=key),
++                        (min(items, key=key), max(items, key=key)),
++                        (items, key),
++                    )
++
++    def test_arguments(self):
++        self.assertEqual(mi.minmax(5, 2, 3, 3, 4), (2, 5))
++        self.assertEqual(mi.minmax(2, 1, key=lambda x: -x), (2, 1))
++
++    def test_empty(self):
++        self.assertRaises(ValueError, lambda: mi.minmax([]))
++        self.assertIsNone(mi.minmax([], default=None))
++
++
+ class ChunkedTests(TestCase):
+     """Tests for ``chunked()``"""
+ 

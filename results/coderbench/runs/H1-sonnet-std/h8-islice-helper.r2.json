@@ -1,0 +1,42 @@
+{
+ "arm": "H1-sonnet-std",
+ "task": "h8-islice-helper",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 44.1,
+ "coder_wall_s": 34.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 34,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 14,
+    "api_ms": 27605,
+    "cost_usd": 0.10020240000000002,
+    "in_tokens": 16,
+    "out_tokens": 3875,
+    "cache_read": 110324,
+    "cache_write": 12597,
+    "tool_calls": 13,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 34.4,
+    "report_tail": "st_more`, which does use the hook, but it needed approval and didn't run.\n- I ran the doctests separately with `python -m pytest --doctest-modules more_itertools/more.py -q`:\n```\n........................................................................ [ 63%]\n.....s....................................                               [100%]\n113 passed, 1 skipped in 0.31s\n```\n\n**Other observations**\n- There were no failures, and the full loop found no other mismatches with list slicing within its ranges.\n- I didn't run the new tests against the old code, so I haven't seen them fail without the fix."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

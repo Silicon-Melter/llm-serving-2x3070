@@ -1,0 +1,41 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h3-distinct-permutations",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 79.9,
+ "coder_wall_s": 70.0,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 46,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 5,
+    "api_ms": 69488,
+    "cost_usd": 0.0966835,
+    "in_tokens": 8710,
+    "out_tokens": 1628,
+    "cache_read": 24867,
+    "cache_write": 0,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 70.0,
+    "report_tail": "tor `fill(pos)` choosing group indices in increasing order (no duplicates ever generated), and at `pos == r` a fresh `taken` counter so the k-th use of a group yields its k-th original member (keeps `1`/`True` in input order). Ends with `yield from fill(0)`.\n\n**CHECK command run:**\n```\npython -m pytest --doctest-modules more_itertools/more.py tests/test_recipes.py -q -k \"distinct_permutations or Multinomial\"\n```\n**Last line of output:**\n```\n2 passed, 257 deselected, 5 subtests passed in 0.10s\n```\n\nNo failures or errors; the `distinct_permutations` doctests and the `MultinomialTests` both pass."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

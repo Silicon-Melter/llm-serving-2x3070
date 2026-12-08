@@ -1,0 +1,53 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index dec1041..39eb17e 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1178,8 +1178,46 @@ class bucket:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, key, validator=None):
++        self._it = iter(iterable)
++        self._key = key
++        if validator is None:
++            validator = lambda x: True
++        self._validator = validator
++        # Maps each key seen so far to its not-yet-consumed items. Only
++        # _advance() adds entries, so lookups never invent keys.
++        self._cache = {}
++
++    def _advance(self):
++        """Cache the next item from the source iterable. Return ``False`` if
++        the source is exhausted. Items with invalid keys are discarded.
++        """
++        for item in self._it:
++            item_key = self._key(item)
++            if self._validator(item_key):
++                self._cache.setdefault(item_key, deque()).append(item)
++                return True
++        return False
++
++    def __contains__(self, value):
++        if not self._validator(value):
++            return False
++
++        while not self._cache.get(value):
++            if not self._advance():
++                return False
++        return True
++
++    def __iter__(self):
++        while self._advance():
++            pass
++        yield from self._cache
++
++    def __getitem__(self, value):
++        # __contains__ pulls from the source until an item is available,
++        # without consuming it.
++        while value in self:
++            yield self._cache[value].popleft()
+ 
+ 
+ def spy(iterable, n=1):

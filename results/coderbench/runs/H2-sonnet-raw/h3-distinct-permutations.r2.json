@@ -1,0 +1,41 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h3-distinct-permutations",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 60.9,
+ "coder_wall_s": 51.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 47,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 30950,
+    "cost_usd": 0.0846787,
+    "in_tokens": 12,
+    "out_tokens": 3831,
+    "cache_read": 60807,
+    "cache_write": 10066,
+    "tool_calls": 9,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 51.3,
+    "report_tail": "doesn't use recursion, so long inputs won't hit Python's recursion limit.\n\n**One choice for you to check:** the docstring doesn't say what a negative `r` should do. I made it raise `ValueError`, as `itertools.permutations` does, and the error appears when you first iterate. If you'd rather it yield nothing, it's a one-line change.\n\n**Test coverage:** the only existing tests I found for this function are its doctests and a count check in `tests/test_recipes.py`. The edge cases above (unhashable or unsortable items, `r` limits) follow from the code but I haven't run them, and I didn't add tests."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,46 @@
+{
+ "arm": "H4-qwen4-low-raw",
+ "task": "h6-replace-crossfile",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 1526.2,
+ "coder_wall_s": 1516.6,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/recipes.py",
+  "tests/test_more.py",
+  "tests/test_recipes.py",
+  "tests/test_scratch_probe.py"
+ ],
+ "out_of_scope": [
+  "tests/test_scratch_probe.py"
+ ],
+ "diff_lines": 338,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 52,
+    "api_ms": 1474314,
+    "cost_usd": 2.138986,
+    "in_tokens": 33401,
+    "out_tokens": 39992,
+    "cache_read": 1944362,
+    "cache_write": 0,
+    "tool_calls": 51,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 1516.6,
+    "report_tail": "d`. Doctests also pass (`python -m pytest --doctest-modules more_itertools/ -q` \u2192 `160 passed, 5 skipped`); note pytest doesn't honor the files' `load_tests` hooks, so I ran those separately.\n\n## One thing needing your approval\n\nI created a scratch probe file, `tests/test_scratch_probe.py`, while working out the semantics. Its coverage is now duplicated by the permanent tests above, so it should be deleted \u2014 but `rm` was blocked pending approval, so it's still there (passing, harmless, just redundant). Say the word and I'll remove it; the `795` count includes its 21 tests, so it'd drop to 774."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

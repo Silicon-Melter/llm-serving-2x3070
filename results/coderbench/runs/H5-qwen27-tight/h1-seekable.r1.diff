@@ -1,0 +1,83 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index db09a28..8e2c923 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -3096,8 +3096,76 @@ class seekable:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, maxlen=None):
++        self._source = iter(iterable)
++        if maxlen is None:
++            self._cache = []
++        else:
++            self._cache = deque([], maxlen)
++        self._index = None
++        self._peeked = _marker
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if self._index is not None:
++            try:
++                item = self._cache[self._index]
++            except IndexError:
++                self._index = None
++            else:
++                self._index += 1
++                return item
++        if self._peeked is not _marker:
++            item = self._peeked
++            self._peeked = _marker
++            self._cache.append(item)
++            return item
++        item = next(self._source)
++        self._cache.append(item)
++        return item
++
++    def __bool__(self):
++        try:
++            self.peek()
++        except StopIteration:
++            return False
++        return True
++
++    def peek(self, default=_marker):
++        if self._peeked is not _marker:
++            return self._peeked
++        try:
++            peeked = next(self)
++        except StopIteration:
++            if default is _marker:
++                raise
++            return default
++        if getattr(self._cache, 'maxlen', None) == 0:
++            self._peeked = peeked
++            return peeked
++        if self._index is None:
++            self._index = len(self._cache)
++        self._index -= 1
++        return peeked
++
++    def elements(self):
++        return SequenceView(self._cache)
++
++    def __getitem__(self, index):
++        return self._cache[index]
++
++    def seek(self, index):
++        self._index = index
++        remainder = index - len(self._cache)
++        if remainder > 0:
++            consume(self, remainder)
++
++    def relative_seek(self, count):
++        if self._index is None:
++            self._index = len(self._cache)
++        self.seek(max(self._index + count, 0))
+ 
+ 
+ class run_length:

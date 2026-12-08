@@ -1,0 +1,62 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index dec1041..7711371 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1178,8 +1178,55 @@ class bucket:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, key, validator=None):
++        self._it = iter(iterable)
++        self._key = key
++        self._cache = defaultdict(deque)
++        if validator is None:
++            self._validator = lambda x: True
++        else:
++            self._validator = validator
++
++    def __contains__(self, value):
++        if not self._validator(value):
++            return False
++        try:
++            item = next(self[value])
++        except StopIteration:
++            return False
++        self._cache[value].appendleft(item)
++        return True
++
++    def _get_values(self, value):
++        while True:
++            dq = self._cache.get(value)
++            if dq:
++                yield dq.popleft()
++            else:
++                while True:
++                    try:
++                        item = next(self._it)
++                    except StopIteration:
++                        return
++                    item_value = self._key(item)
++                    if item_value == value:
++                        self._cache.setdefault(value, deque())
++                        yield item
++                        break
++                    elif self._validator(item_value):
++                        self._cache[item_value].append(item)
++
++    def __getitem__(self, value):
++        if not self._validator(value):
++            return iter(())
++        return self._get_values(value)
++
++    def __iter__(self):
++        for item in self._it:
++            item_value = self._key(item)
++            if self._validator(item_value):
++                self._cache[item_value].append(item)
++        return iter(self._cache)
+ 
+ 
+ def spy(iterable, n=1):

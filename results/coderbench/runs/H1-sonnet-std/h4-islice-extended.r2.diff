@@ -1,0 +1,220 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 91c8392..d18e757 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2699,12 +2699,88 @@ class islice_extended:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, *args):
++        it = iter(iterable)
++        if args:
++            self._iterator = _islice_helper(it, slice(*args))
++        else:
++            self._iterator = it
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        return next(self._iterator)
++
++    def __getitem__(self, key):
++        if isinstance(key, slice):
++            return islice_extended(_islice_helper(self._iterator, key))
++
++        raise TypeError('islice_extended.__getitem__ argument must be a slice')
+ 
+ 
+ def _islice_helper(it, s):
+-    raise NotImplementedError
++    start = s.start
++    stop = s.stop
++    if s.step == 0:
++        raise ValueError('step argument must be a non-zero integer or None.')
++    step = 1 if s.step is None else s.step
++
++    if step > 0:
++        if start is not None and start < 0:
++            # Only the last -start items can be part of the result
++            cache = deque(enumerate(it, 1), maxlen=-start)
++            length = cache[-1][0] if cache else 0
++            i, j, _ = s.indices(length)
++            # The cache begins at position i. Pop each item so that it is
++            # released once it has been yielded or skipped.
++            for offset in range(j - i):
++                if offset % step == 0:
++                    yield cache.popleft()[1]
++                else:
++                    cache.popleft()
++        elif stop is not None and stop < 0:
++            consume(it, start or 0)
++            # An item is known to precede stop once -stop items follow it
++            cache = deque(islice(it, -stop))
++            for index, item in enumerate(it):
++                if index % step == 0:
++                    yield cache.popleft()
++                else:
++                    cache.popleft()
++                cache.append(item)
++        else:
++            yield from islice(it, start, stop, step)
++    elif (stop is not None and stop < 0) or start is None or start < 0:
++        numbered = enumerate(it, 1)
++        if stop is not None and stop < 0:
++            # Only the last -stop - 1 items can be part of the result
++            cache = deque(numbered, maxlen=-stop - 1)
++        else:
++            # Items up to and including position stop are never needed
++            if stop is not None:
++                consume(numbered, stop + 1)
++            cache = deque(numbered)
++        # enumerate reuses its result tuple, so it can keep a discarded
++        # item alive
++        del numbered
++        length = cache[-1][0] if cache else 0
++        i, j, _ = s.indices(length)
++        if i > j:
++            # Convert the positions to offsets from the end of the cache
++            last = length - 1
++            for _, item in islice(reversed(cache), last - i, last - j, -step):
++                yield item
++    else:
++        if stop is None:
++            cache = list(islice(it, start + 1))
++        else:
++            # Items up to and including position stop are never needed
++            consume(it, stop + 1)
++            if start <= stop:
++                return
++            cache = list(islice(it, start - stop))
++        yield from islice(reversed(cache), 0, None, -step)
+ 
+ 
+ def always_reversible(iterable):
+diff --git a/test_tmp_islice.py b/test_tmp_islice.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/test_tmp_lifecycle.py b/test_tmp_lifecycle.py
+new file mode 100644
+index 0000000..35e40b0
+--- /dev/null
++++ b/test_tmp_lifecycle.py
+@@ -0,0 +1,115 @@
++import weakref
++from itertools import count
++
++import pytest
++
++from more_itertools import islice_extended
++
++V = [None] + list(range(-12, 13))
++STEPS = [None] + [s for s in range(-4, 5) if s]
++
++
++class Item:
++    def __init__(self, i):
++        self.i = i
++
++
++class Source:
++    def __init__(self, n):
++        self.items = [Item(i) for i in range(n)]
++        self.refs = [weakref.ref(x) for x in self.items]
++        self.items.reverse()
++        self.read = 0
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if not self.items:
++            raise StopIteration
++        self.read += 1
++        return self.items.pop()
++
++    def alive(self):
++        return [int(r() is not None) for r in self.refs]
++
++
++def states(n, sl, chained):
++    src = Source(n)
++    if chained:
++        it = islice_extended(src)[slice(*sl)]
++    else:
++        it = islice_extended(src, *sl)
++    out = [(src.alive(), None, 0)]
++    while True:
++        value = None
++        try:
++            value = next(it)
++        except StopIteration:
++            out.append((src.alive(), None, src.read))
++            return out
++        out.append((src.alive(), value.i, src.read))
++
++
++def test_reported_case():
++    got = [s[0] for s in states(3, (None, -3, -1), False)]
++    assert got == [[1, 1, 1], [0, 1, 1], [0, 1, 1], [0, 0, 0]]
++
++
++@pytest.mark.parametrize('chained', [False, True])
++def test_lifecycle_grid(chained):
++    for n in range(5):
++        for a in V:
++            for b in V:
++                for c in STEPS:
++                    got = states(n, (a, b, c), chained)
++                    values = [v for _, v, _ in got[1:-1]]
++                    assert values == list(range(n))[a:b:c]
++                    for k, (alive, v, read) in enumerate(got[1:], 1):
++                        if k == len(got) - 1:
++                            window = set()
++                        elif (c or 1) > 0:
++                            # released as the output advances
++                            window = set(range(v, read))
++                            if a is not None and a < 0:
++                                window &= set(range(max(n + a, 0), n))
++                        elif b is not None and b < 0:
++                            window = set(range(max(n + b + 1, 0), n))
++                        else:
++                            low = 0 if b is None else b + 1
++                            high = n if a is None or a < 0 else a + 1
++                            window = set(range(low, min(high, n)))
++                        want = [
++                            int(i >= read or i in window or i == v)
++                            for i in range(n)
++                        ]
++                        assert alive == want, (n, a, b, c, k, alive, want)
++
++
++def test_outputs():
++    for n in range(11):
++        for a in V:
++            for b in V:
++                for c in STEPS:
++                    want = list(range(n))[a:b:c]
++                    got = islice_extended(iter(range(n)), a, b, c)
++                    assert list(got) == want
++                    got = islice_extended(iter(range(n)))[a:b:c]
++                    assert list(got) == want
++
++
++def test_misc():
++    got = list(islice_extended(count(), 110, 99, -2))
++    assert got == [110, 108, 106, 104, 102, 100]
++    assert list(islice_extended(count())[10:20:2]) == [10, 12, 14, 16, 18]
++    assert list(islice_extended(count(), 5)) == list(range(5))
++    for args, limit in [((3, 7), 7), ((7, 3, -1), 8), ((7, None, -2), 8)]:
++        src = Source(100)
++        list(islice_extended(src, *args))
++        assert src.read <= limit
++    with pytest.raises(ValueError):
++        next(islice_extended([1], None, None, 0))
++    with pytest.raises(TypeError):
++        islice_extended([1])[3]
++    obj = islice_extended([1])
++    assert iter(obj) is obj

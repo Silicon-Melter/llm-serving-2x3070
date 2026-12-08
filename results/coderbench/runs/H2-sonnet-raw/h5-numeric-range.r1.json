@@ -1,0 +1,77 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h5-numeric-range",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 126.5,
+ "coder_wall_s": 97.2,
+ "lead_wall_s": 9.6,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 258,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 15,
+    "api_ms": 73501,
+    "cost_usd": 0.2039934,
+    "in_tokens": 16,
+    "out_tokens": 10180,
+    "cache_read": 142214,
+    "cache_write": 21985,
+    "tool_calls": 14,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 84.0,
+    "report_tail": "wn start and step, so its values can differ from the original's in the last digits.\n- **Reverse-slicing at the datetime limits:** a reversed slice that runs down to `datetime.min` (or the mirror case at `datetime.max`) can raise `OverflowError`, because there is no representable stop value past the end.\n- **Infinite stop:** iteration works, but `len()` raises `OverflowError`, and containment or indexing on such a range isn't reliable. The docstring doesn't cover this case.\n- **Complex numbers:** something like `1+0j in numeric_range(3)` returns `False`, whereas built-in `range` returns `True`."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 5,
+    "api_ms": 8365,
+    "cost_usd": 0.0395232,
+    "in_tokens": 8,
+    "out_tokens": 1103,
+    "cache_read": 40652,
+    "cache_write": 6103,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 13.2,
+    "report_tail": "cted at least 1 argument, got 0\") and for more than 3 (\"expected at most 3 arguments, got N\").\n- **Bad key type:** `__getitem__` now raises `TypeError` with \"numeric range indices must be integers or slices, not <typename>\". Integer-like keys still go through `index()` as before.\n\n**Files changed in this pass:** `more_itertools/more.py`. `tests/test_more.py` already showed as modified before I started, and I didn't touch it.\n\n**Test command:** `python -m pytest tests/test_more.py`\n\n**Last line of output:**\n```\n============================= 602 passed in 3.50s ==============================\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 8508,
+   "cost_usd": 0.094748,
+   "in_tokens": 4,
+   "out_tokens": 849,
+   "cache_read": 13880,
+   "cache_write": 9372,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 9.6
+  }
+ ]
+}

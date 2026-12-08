@@ -1,0 +1,84 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index dec1041..538e6c2 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1178,8 +1178,50 @@ class bucket:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, key, validator=None):
++        self._it = iter(iterable)
++        self._key = key
++        self._validator = (lambda x: True) if validator is None else validator
++        # Maps each key seen so far to its not-yet-consumed items. Entries are
++        # only created by _advance(), so lookups never invent keys.
++        self._cache = {}
++
++    def __contains__(self, value):
++        if not self._validator(value):
++            return False
++
++        while not self._cache.get(value):
++            if not self._advance():
++                return False
++
++        return True
++
++    def __iter__(self):
++        while self._advance():
++            pass
++
++        yield from self._cache
++
++    def __getitem__(self, value):
++        if not self._validator(value):
++            return iter(())
++
++        return self._get_values(value)
++
++    def _advance(self):
++        """Cache the next item from the source. Return False if there is none."""
++        for item in self._it:
++            item_key = self._key(item)
++            if self._validator(item_key):
++                self._cache.setdefault(item_key, deque()).append(item)
++            return True
++
++        return False
++
++    def _get_values(self, value):
++        """Yield the items in the bucket for *value*."""
++        while value in self:
++            yield self._cache[value].popleft()
+ 
+ 
+ def spy(iterable, n=1):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 49a4694..ff04a20 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -119,6 +119,22 @@ class ChunkedTests(TestCase):
+         )
+ 
+ 
++class BucketFalseyValidatorTests(TestCase):
++    def test_falsey_validator_is_honoured(self):
++        class Validator:
++            def __bool__(self):
++                return False
++
++            def __call__(self, key):
++                return key != 10
++
++        D = mi.bucket([10, 20, 11], key=lambda x: x // 10 * 10, validator=Validator())
++        self.assertNotIn(10, D)
++        self.assertEqual(list(D[10]), [])
++        self.assertEqual(list(D[20]), [20])
++        self.assertEqual(list(D), [20])
++
++
+ class FirstTests(TestCase):
+     def test_many(self):
+         # Also try it on a generator expression to make sure it works on

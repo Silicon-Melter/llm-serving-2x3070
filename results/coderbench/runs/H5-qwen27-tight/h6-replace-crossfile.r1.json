@@ -1,0 +1,41 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h6-replace-crossfile",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 207.3,
+ "coder_wall_s": 197.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/recipes.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 2,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 5,
+    "api_ms": 195717,
+    "cost_usd": 0.17532299999999998,
+    "in_tokens": 7601,
+    "out_tokens": 4972,
+    "cache_read": 26036,
+    "cache_write": 0,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "outside_paths": [],
+    "wall_s": 197.4,
+    "report_tail": "ecipes.py` (line 200 only \u2014 `islice` stop argument `n + 1` \u2192 `n`; nothing else touched)\n\n**CHECK command:**\n```\npython -m pytest --doctest-modules more_itertools/recipes.py more_itertools/more.py tests/test_recipes.py tests/test_more.py -q -k \"consume or replace or side_effect\"\n```\n\n**Last line of output:**\n```\n25 passed, 1 skipped, 897 deselected, 84 subtests passed in 1.28s\n```\n\nNo failures or errors. The `consume` doctest (which now expects `next(i)` \u2192 `4` after `consume(i, 3)`) and the `replace` doctests both pass, confirming the off-by-one in `consume` is fixed without touching `replace`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

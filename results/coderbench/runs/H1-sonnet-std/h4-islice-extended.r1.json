@@ -1,0 +1,81 @@
+{
+ "arm": "H1-sonnet-std",
+ "task": "h4-islice-extended",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 231.8,
+ "coder_wall_s": 142.5,
+ "lead_wall_s": 68.2,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_tmp_check.py",
+  "tests/test_tmp_islice.py"
+ ],
+ "out_of_scope": [
+  "tests/test_tmp_check.py",
+  "tests/test_tmp_islice.py"
+ ],
+ "diff_lines": 96,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 18,
+    "api_ms": 75035,
+    "cost_usd": 0.19571840000000001,
+    "in_tokens": 20,
+    "out_tokens": 10487,
+    "cache_read": 163164,
+    "cache_write": 18623,
+    "tool_calls": 17,
+    "tool_errors": 4,
+    "outside_paths": [],
+    "wall_s": 84.6,
+    "report_tail": "deselected in 0.03s`\n\nThe first run of the temporary tests gave `1 failed, 4 passed`: the huge-step case above, which the lower clamp fixed.\n\n**What the temporary tests covered**\n- The full comparison with list slicing you described, for both call forms.\n- Huge values, on source lengths 0 and 5.\n- The three `count()` cases.\n- Read limits for `(3, 7)` and for negative steps with non-negative `start` and `stop`.\n- The step-0 `ValueError`, the `TypeError` for a non-slice key, and `iter(obj) is obj`.\n\nI found no differences from list slicing in the cases tested. I didn't run a linter or formatter."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 16,
+    "api_ms": 52680,
+    "cost_usd": 0.1578464,
+    "in_tokens": 18,
+    "out_tokens": 7763,
+    "cache_read": 150164,
+    "cache_write": 16291,
+    "tool_calls": 15,
+    "tool_errors": 4,
+    "outside_paths": [],
+    "wall_s": 57.9,
+    "report_tail": "d in 0.26s` |\n| `python -m pytest tests/test_more.py -q` | `614 passed, 9363 subtests passed in 3.52s` |\n| `python -m pytest --doctest-modules more_itertools/more.py -q` | `113 passed, 1 skipped in 0.31s` |\n| `python -m pytest tests/test_more.py -q -k IsliceExtended` | `614 deselected in 0.06s` (exit code 5, nothing ran) |\n\nThe temporary test covered:\n- **Values:** the full comparison with list slicing, for both call styles.\n- **Spec behaviour:** the `count()` examples, read limits, step 0, the `TypeError` and `iter(obj) is obj`.\n- **Lifetimes:** weakref traces for 10 argument sets on 5 items."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 4,
+   "api_ms": 67027,
+   "cost_usd": 0.2658784,
+   "in_tokens": 8,
+   "out_tokens": 6796,
+   "cache_read": 41472,
+   "cache_write": 15204,
+   "tool_calls": 3,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 68.2
+  }
+ ]
+}

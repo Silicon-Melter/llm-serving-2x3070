@@ -1,0 +1,83 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 6989e84..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4916,7 +4916,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if hi < x:
+                     hi = x
+             else:
+-                if x < hi:
++                if x < lo:
+                     lo = x
+                 if hi < y:
+                     hi = y
+@@ -4931,7 +4931,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if y_key < lo_key:
+                     lo, lo_key = y, y_key
+                 if hi_key < x_key:
+-                    hi, hi_key = x, y_key
++                    hi, hi_key = x, x_key
+             else:
+                 if x_key < lo_key:
+                     lo, lo_key = x, x_key
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 7682832..36a9224 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -7376,3 +7376,56 @@ class TestRandomOrderedRange(TestCase):
+         # Without mitigation the LCG doesn't produce many distinct permutations
+         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
+         self.assertEqual(len(perms), factorial(6))
++
++
++class TestMinmax(TestCase):
++    def test_empty(self):
++        with self.assertRaises(ValueError):
++            list(mi.minmax([]))
++
++        self.assertEqual(mi.minmax([], default=(0, 0)), (0, 0))
++
++    def test_single_element(self):
++        self.assertEqual(mi.minmax([42]), (42, 42))
++        self.assertEqual(mi.minmax(42, 42), (42, 42))
++
++    def test_multiple_arguments(self):
++        self.assertEqual(mi.minmax(4, 2, 6), (2, 6))
++
++    def test_reported_regression(self):
++        # The minimum used to be reported incorrectly for this input.
++        self.assertEqual(mi.minmax([5, 2, 3, 3, 4]), (2, 5))
++
++    def test_matches_builtin_min_and_max(self):
++        for size in range(1, 40):
++            for _ in range(20):
++                items = [randrange(-50, 50) for _ in range(size)]
++                expected = (min(items), max(items))
++                with self.subTest(items=items):
++                    self.assertEqual(mi.minmax(items), expected)
++                    self.assertEqual(mi.minmax(iter(items)), expected)
++
++    def test_key(self):
++        self.assertEqual(mi.minmax([5, 30], key=str), (30, 5))
++        # Distinct key values, so the tied-element ambiguity doesn't apply.
++        self.assertEqual(
++            mi.minmax(['a', 'dddd', 'dd'], key=len), ('a', 'dddd')
++        )
++        self.assertEqual(mi.minmax([], key=str, default=(0, 0)), (0, 0))
++
++    def test_key_matches_builtin(self):
++        key = lambda x: (x % 7, -x)
++        for size in range(1, 40):
++            items = [randrange(-50, 50) for _ in range(size)]
++            expected = (min(items, key=key), max(items, key=key))
++            with self.subTest(items=items):
++                self.assertEqual(mi.minmax(items, key=key), expected)
++
++    def test_generator_input(self):
++        self.assertEqual(mi.minmax(x for x in [5, 2, 3, 3, 4]), (2, 5))
++
++    def test_odd_and_even_lengths(self):
++        self.assertEqual(mi.minmax([1, 2, 3]), (1, 3))
++        self.assertEqual(mi.minmax([3, 2, 1]), (1, 3))
++        self.assertEqual(mi.minmax([2, 1, 3, 4]), (1, 4))
++        self.assertEqual(mi.minmax([4, 3, 1, 2]), (1, 4))

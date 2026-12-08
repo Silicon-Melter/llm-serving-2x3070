@@ -1,0 +1,42 @@
+{
+ "arm": "H1-sonnet-std",
+ "task": "h7-minmax-two-bugs",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 163.9,
+ "coder_wall_s": 154.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 39,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 14,
+    "api_ms": 32659,
+    "cost_usd": 0.1085335,
+    "in_tokens": 18,
+    "out_tokens": 4868,
+    "cache_read": 112895,
+    "cache_write": 12132,
+    "tool_calls": 13,
+    "tool_errors": 2,
+    "outside_paths": [],
+    "wall_s": 154.3,
+    "report_tail": "regression_key - AssertionError:...\nFAILED tests/test_more.py::MinMaxTests::test_regression_no_key - AssertionErr...\n1337 failed, 3 passed, 614 deselected, 4126 subtests passed in 115.90s (0:01:55)\n```\n\nI filtered the per-subtest failure lines (`SUBFAIL`) out of that output. The large failure count comes from `test_brute_force` subtests failing on the old code.\n\n**After the fix**\n\n`python -m pytest tests/test_more.py -q`:\n```\n620 passed, 15672 subtests passed in 3.85s\n```\n\n`python -m pytest --doctest-modules more_itertools/more.py -q`:\n```\n113 passed, 1 skipped in 0.31s\n```\n\nI did not use git."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

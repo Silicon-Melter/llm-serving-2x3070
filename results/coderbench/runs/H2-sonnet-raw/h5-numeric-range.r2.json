@@ -1,0 +1,79 @@
+{
+ "arm": "H2-sonnet-raw",
+ "task": "h5-numeric-range",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 165.3,
+ "coder_wall_s": 125.8,
+ "lead_wall_s": 19.8,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_numeric_range_tmp.py"
+ ],
+ "out_of_scope": [
+  "tests/test_numeric_range_tmp.py"
+ ],
+ "diff_lines": 210,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 16,
+    "api_ms": 71024,
+    "cost_usd": 0.1911335,
+    "in_tokens": 14,
+    "out_tokens": 9861,
+    "cache_read": 106675,
+    "cache_write": 20457,
+    "tool_calls": 15,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 101.5,
+    "report_tail": " to the same float.\n- **Float slices:** a slice is a new `numeric_range` with its own start and step, so its values can differ from the original items in the last digits.\n- **Steps too small for the float type:** with something like `numeric_range(1e16, 1e16 + 10, 0.5)`, a slice can even have the wrong length. My test skips the slice-length check for that case.\n- **Huge ranges:** as with `range`, `len()` raises `OverflowError` beyond the platform's index size, but indexing and `in` still work.\n- **Complex numbers:** `1+0j in numeric_range(3)` returns `False`, whereas `range(3)` returns `True`."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 10,
+    "api_ms": 14457,
+    "cost_usd": 0.06846719999999999,
+    "in_tokens": 10,
+    "out_tokens": 1975,
+    "cache_read": 62332,
+    "cache_write": 10616,
+    "tool_calls": 9,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 24.3,
+    "report_tail": "om both the index and disk before shipping.\n\n**Test results**\n\n1. `python -m pytest tests/test_more.py -k NumericRange` exited with code 5 (no tests selected):\n   ```\n   =========================== 597 deselected in 0.07s ============================\n   ```\n2. `python -m pytest tests`:\n   ```\n   ============================= 742 passed in 8.55s ==============================\n   ```\n\nNothing in this copy of `tests/test_more.py` matches `NumericRange`, so your acceptance tests don't seem to be here. That means I haven't confirmed that the two failing tests now pass. Please run them on your side."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 6,
+   "api_ms": 18496,
+   "cost_usd": 0.176155,
+   "in_tokens": 8,
+   "out_tokens": 1801,
+   "cache_read": 48955,
+   "cache_write": 16289,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 19.8
+  }
+ ]
+}

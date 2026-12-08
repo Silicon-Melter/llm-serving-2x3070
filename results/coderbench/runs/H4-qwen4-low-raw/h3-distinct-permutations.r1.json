@@ -1,0 +1,45 @@
+{
+ "arm": "H4-qwen4-low-raw",
+ "task": "h3-distinct-permutations",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 2410.1,
+ "coder_wall_s": 2400.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_scratch_distinct_permutations.py"
+ ],
+ "out_of_scope": [
+  "tests/test_scratch_distinct_permutations.py"
+ ],
+ "diff_lines": 192,
+ "attempts": [
+  {
+   "coder": {
+    "ok": false,
+    "turns": null,
+    "api_ms": null,
+    "cost_usd": null,
+    "in_tokens": null,
+    "out_tokens": null,
+    "cache_read": null,
+    "cache_write": null,
+    "tool_calls": 39,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 2400.2,
+    "error": "TIMEOUT after 2400 s",
+    "report_tail": ""
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

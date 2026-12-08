@@ -1,0 +1,44 @@
+{
+ "arm": "H1-sonnet-std",
+ "task": "h3-distinct-permutations",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 70.7,
+ "coder_wall_s": 61.1,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_zz_throwaway.py"
+ ],
+ "out_of_scope": [
+  "tests/test_zz_throwaway.py"
+ ],
+ "diff_lines": 74,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 12,
+    "api_ms": 45320,
+    "cost_usd": 0.1397425,
+    "in_tokens": 18,
+    "out_tokens": 6512,
+    "cache_read": 137345,
+    "cache_write": 15213,
+    "tool_calls": 11,
+    "tool_errors": 3,
+    "outside_paths": [],
+    "wall_s": 61.1,
+    "report_tail": "_zz_throwaway.py -q -p no:cacheprovider`: `3 passed in 5.40s`\n\nThe throwaway tests covered every behaviour listed in TESTS, so nothing is unconfirmed. For the words, they checked exact order and contents against `sorted(set(permutations(word, r)))`, including every string over `abc` up to length 6.\n\n**A limitation to know about:** lists such as `[[1], [2], [1]]` are sortable, so they take the sorted path. Types that sort without error but have only a partial order, such as sets, could give wrong results there. The spec's \"sort unless `TypeError`\" rule does this, and I didn't test or change it."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

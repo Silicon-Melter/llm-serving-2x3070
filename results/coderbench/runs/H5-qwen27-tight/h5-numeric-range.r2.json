@@ -1,0 +1,79 @@
+{
+ "arm": "H5-qwen27-tight",
+ "task": "h5-numeric-range",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 1039.0,
+ "coder_wall_s": 977.6,
+ "lead_wall_s": 40.3,
+ "files_changed": [
+  "more_itertools/more.py",
+  "sanity_nr.py"
+ ],
+ "out_of_scope": [
+  "sanity_nr.py"
+ ],
+ "diff_lines": 233,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "turns": 7,
+    "api_ms": 336340,
+    "cost_usd": 0.31600600000000006,
+    "in_tokens": 16371,
+    "out_tokens": 8312,
+    "cache_read": 52702,
+    "cache_write": 0,
+    "tool_calls": 6,
+    "tool_errors": 1,
+    "outside_paths": [],
+    "wall_s": 336.8,
+    "report_tail": "ied `TypeError` message\n- `__contains__` (whole body wrapped in `try/except TypeError` \u2192 `False`), `index(value, start=0, stop=None)` (with `ValueError` fallback), `count`\n- `__eq__` (empty-vs-empty short-circuit, else start/step/last-element comparison), `__hash__` (uses `_EMPTY_HASH` for empty ranges)\n- `__reversed__` (returns `iter(())` for empty ranges), `__repr__` (omits step when step == 1), `__reduce__`\n\nAll values flow only through arithmetic, comparison, `divmod`, and `%`, so `int`/`float`/`Decimal`/`Fraction` and `datetime`+`timedelta` all work; no `float()` or `math` calls are made."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "turns": 31,
+    "api_ms": 637586,
+    "cost_usd": 0.7492284999999997,
+    "in_tokens": 16952,
+    "out_tokens": 15300,
+    "cache_read": 563937,
+    "cache_write": 0,
+    "tool_calls": 30,
+    "tool_errors": 7,
+    "outside_paths": [],
+    "wall_s": 640.8,
+    "report_tail": "he lead, so this command matched 0 tests locally)\n\n**Verification beyond the checks:** I exercised the specific failing scenarios in a scratch script \u2014 inexact-step contains, `len` == iteration count on floats, eq/hash consistency, reversed at `datetime.min`/`datetime.max` (both directions, including min\u2192max with a 365-day step), and all the spec's error cases \u2014 all passed.\n\nOne caveat: my scratch verification file `sanity_nr.py` (repo root) could not be removed \u2014 `rm` requires approval that wasn't granted. It is untracked, so it will not appear in the collected diff; delete it if it shows up."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 5,
+   "api_ms": 39290,
+   "cost_usd": 0.21331299999999997,
+   "in_tokens": 8,
+   "out_tokens": 3768,
+   "cache_read": 47645,
+   "cache_write": 16049,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 40.3
+  }
+ ]
+}

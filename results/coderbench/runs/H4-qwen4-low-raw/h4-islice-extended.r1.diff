@@ -1,0 +1,230 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 91c8392..46eec45 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2699,12 +2699,73 @@ class islice_extended:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, *args):
++        if len(args) == 1 and isinstance(args[0], slice):
++            s = args[0]
++        elif not args:
++            s = slice(None)
++        else:
++            s = slice(*args)
++
++        for value in (s.start, s.stop, s.step):
++            if value is not None and not isinstance(value, int):
++                raise TypeError(
++                    'Slice indices must be integers or None, not '
++                    + type(value).__name__ + '.'
++                )
++        if s.step == 0:
++            raise ValueError('Slice step must not be zero.')
++
++        self._iterable = iterable
++        self._slice = s
++        self._iterator = None
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if self._iterator is None:
++            self._iterator = _islice_helper(iter(self._iterable), self._slice)
++        return next(self._iterator)
++
++    def __getitem__(self, index):
++        return islice_extended(self, index)
+ 
+ 
+ def _islice_helper(it, s):
+-    raise NotImplementedError
++    """Yield the items of *it* which are selected by the slice *s*.
++
++    Negative values of *start*, *stop* and *step* are supported. Only the
++    items which are actually needed are read from *it*, and only those which
++    cannot be produced lazily are cached.
++    """
++    step = 1 if s.step is None else s.step
++    start, stop = s.start, s.stop
++
++    if step > 0:
++        if (start is None or start >= 0) and (stop is None or stop >= 0):
++            # Nothing is negative, so nothing needs to be cached.
++            return islice(it, start, stop, step)
++
++        if start is not None and start < 0 and stop is None:
++            # Only the last ``-start`` items can possibly be selected, so
++            # only those are kept.
++            buf = deque(it, maxlen=-start)
++            return islice(buf, max(0, len(buf) + start), None, step)
++
++        # The length of *it* is needed to resolve the negative indices.
++        return iter(list(it)[s])
++
++    # Negative step.
++    if start is not None and start >= 0 and (stop is None or stop >= 0):
++        # The result is a reversed window of *it*, so only the items with
++        # indices in ``[stop + 1, start]`` can be selected.
++        first = 0 if stop is None else stop + 1
++        buf = deque(islice(it, first, start + 1))
++        return islice(reversed(buf), 0, None, -step)
++
++    # The length of *it* is needed to resolve the negative indices.
++    return iter(list(it)[s])
+ 
+ 
+ def always_reversible(iterable):
+diff --git a/tests/test_scratch_debug.py b/tests/test_scratch_debug.py
+new file mode 100644
+index 0000000..7af0639
+--- /dev/null
++++ b/tests/test_scratch_debug.py
+@@ -0,0 +1,21 @@
++from more_itertools import islice_extended
++from more_itertools.more import _islice_helper
++
++
++def test_debug():
++    DATA = list(range(10))
++    a = islice_extended(iter(DATA), -6)
++    print('a slice:', a._slice)
++    print('a items:', list(a))
++
++    b = islice_extended(iter(DATA))[::-6]
++    print('b slice:', b._slice)
++    print('b items:', list(b))
++
++    c = islice_extended(iter(DATA), -6)
++    d = c[::2]
++    print('d slice:', d._slice, 'd iterable is c:', d._iterable is c)
++    print('d items:', list(d))
++
++    print('helper:', list(_islice_helper(iter(DATA), slice(-6))))
++    print('helper2:', list(_islice_helper(iter(DATA), slice(None, None, 2))))
+\ No newline at end of file
+diff --git a/tests/test_scratch_islice.py b/tests/test_scratch_islice.py
+new file mode 100644
+index 0000000..4deeba7
+--- /dev/null
++++ b/tests/test_scratch_islice.py
+@@ -0,0 +1,114 @@
++from itertools import count
++
++import pytest
++
++from more_itertools import islice_extended
++
++
++DATA = list(range(10))
++
++ARGS = [
++    (-4, -1), (2, -8, -2), (-8, 2, -2), (-8, -2, -2), (8, -2, -2),
++    (8, None, -2), (None, None, -1), (2, None, -1), (-1, None, -1),
++    (None, 8, -1), (-1, 8, -1), (1, None, -2), (3, None, -2),
++    (None, None, -3), (-1, None, -3), (None, 8, -3), (None, -1, -3),
++    (-1, -1, -3), (None, None, 3), (2, None, 3), (-1, None, 3),
++    (-10, None, 3), (None, -1, 3), (None, -10, 3), (-10, -10, 3),
++    (0,), (0, None), (0, 0), (None, 0, None), (0, 4, 1), (0, 4, 2),
++    (-3,), (None,), (5,), (-20,), (20,), (2, -3), (-5, -2),
++    (None, -2), (8, None), (None, None), (3, 3), (3, 2), (9, None, -1),
++]
++
++
++@pytest.mark.parametrize('args', ARGS)
++def test_positions(args):
++    s = slice(*args)
++    assert list(islice_extended(iter(DATA), *args)) == DATA[s]
++
++
++@pytest.mark.parametrize('args', ARGS)
++def test_slice_notation(args):
++    assert list(islice_extended(iter(DATA))[slice(*args)]) == DATA[slice(*args)]
++
++
++@pytest.mark.parametrize('args', ARGS)
++def test_slice_object_argument(args):
++    s = slice(*args)
++    assert list(islice_extended(iter(DATA), s)) == DATA[s]
++
++
++def test_docstring_examples():
++    assert list(islice_extended(iter('abcdefgh'), -4, -1)) == ['e', 'f', 'g']
++    assert list(islice_extended(count(), 110, 99, -2)) == [
++        110, 108, 106, 104, 102, 100
++    ]
++    it = islice_extended(map(str, count()))[10:20:2]
++    assert list(it) == ['10', '12', '14', '16', '18']
++
++
++def test_no_arguments():
++    assert list(islice_extended(iter(DATA))) == DATA
++
++
++def test_composed():
++    assert list(islice_extended(range(20), 2, 18)[2::3]) == [4, 7, 10, 13, 16]
++    assert list(islice_extended(range(20))[2:18:2]) == [2, 4, 6, 8, 10, 12, 14, 16]
++    assert list(islice_extended(iter(DATA))[-6:][::2]) == [4, 6, 8]
++    assert list(islice_extended(iter(DATA), -6)) == [0, 1, 2, 3]
++
++
++def test_lazy_positive():
++    consumed = []
++
++    def gen():
++        for i in range(100):
++            consumed.append(i)
++            yield i
++
++    assert list(islice_extended(gen(), 2, 5)) == [2, 3, 4]
++    assert len(consumed) == 5
++
++
++def test_lazy_negative_start_no_stop():
++    consumed = []
++
++    def gen():
++        for i in range(1000):
++            consumed.append(i)
++            yield i
++
++    assert list(islice_extended(gen(), -3, None)) == [997, 998, 999]
++    assert list(islice_extended(gen())[-3:]) == [997, 998, 999]
++    assert len(consumed) == 2000
++
++
++def test_lazy_negative_step():
++    consumed = []
++
++    def gen():
++        for i in range(1000):
++            consumed.append(i)
++            yield i
++
++    assert list(islice_extended(gen(), 10, 5, -2)) == [10, 8, 6]
++    assert len(consumed) == 11
++
++
++def test_errors():
++    with pytest.raises(ValueError):
++        list(islice_extended(range(4), 0, 4, 0))
++    with pytest.raises(TypeError):
++        list(islice_extended(range(4), 1, '2'))
++    with pytest.raises(TypeError):
++        list(islice_extended(range(4), 1, 2, '3'))
++
++
++def test_matches_python_slicing_wide():
++    data = list(range(-7, 7))
++    for start in (None, -20, -9, -3, -1, 0, 1, 3, 9, 13, 14, 30):
++        for stop in (None, -20, -9, -3, -1, 0, 1, 3, 9, 13, 14, 30):
++            for step in (None, -4, -1, 1, 2, 5):
++                s = slice(start, stop, step)
++                expected = data[s]
++                actual = list(islice_extended(iter(data), start, stop, step))
++                assert actual == expected, (start, stop, step)
+\ No newline at end of file
