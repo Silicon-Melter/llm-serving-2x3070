@@ -1,0 +1,31 @@
+{
+ "goal": "Public, reproducible study of LLM serving on two 8 GB cards.",
+ "steps": [
+  [
+   "done",
+   "Milestones M0 to M5",
+   "pushed"
+  ],
+  [
+   "done",
+   "H6 and H7 phase 1",
+   "pushed"
+  ],
+  [
+   "next",
+   "Stock vLLM retest",
+   "may reset the PC, so it needs your OK at the time"
+  ],
+  [
+   "later",
+   "Phase 1 confirmation run",
+   "not blocking"
+  ],
+  [
+   "later",
+   "M6 write-up",
+   "old README draft can be reused"
+  ]
+ ],
+ "moves": []
+}
