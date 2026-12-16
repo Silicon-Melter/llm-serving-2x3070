@@ -1,0 +1,86 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index dec1041..454979d 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1178,8 +1178,36 @@ class bucket:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, key, validator=None):
++        self._it = iter(iterable)
++        self._key = key
++        self._validator = validator if validator is not None else lambda x: True
++        self._cache = defaultdict(deque)
++
++    def _cache_items(self):
++        for item in self._it:
++            value = self._key(item)
++            if self._validator(value):
++                self._cache[value].append(item)
++                yield value
++
++    def __iter__(self):
++        consume(self._cache_items())
++        yield from self._cache
++
++    def __contains__(self, value):
++        if not self._validator(value):
++            return False
++        if self._cache.get(value):
++            return True
++        for key in self._cache_items():
++            if key is value or key == value:
++                return True
++        return False
++
++    def __getitem__(self, value):
++        while value in self:
++            yield self._cache[value].popleft()
+ 
+ 
+ def spy(iterable, n=1):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 49a4694..3579144 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -1100,6 +1100,38 @@ class SpyTests(TestCase):
+         )
+ 
+ 
++class BucketTests(TestCase):
++    def test_interleaved_reads(self):
++        source = iter(['a1', 'b1', 'a2', 'b2', 'a3'])
++        buckets = mi.bucket(source, key=itemgetter(0))
++        a = buckets['a']
++        self.assertIn('b', buckets)
++        self.assertIn('b', buckets)
++        self.assertEqual(next(a), 'a1')
++        self.assertEqual(next(buckets['a']), 'a2')
++        self.assertEqual(list(buckets['b']), ['b1', 'b2'])
++        self.assertNotIn('b', buckets)
++        self.assertEqual(list(a), ['a3'])
++
++    def test_missing_key(self):
++        source = iter([2, 1, 4])
++        buckets = mi.bucket(source, key=lambda n: n % 2)
++        self.assertEqual(list(buckets[3]), [])
++        self.assertEqual(list(source), [])
++        self.assertEqual(list(buckets), [0, 1])
++        self.assertEqual(list(buckets[0]), [2, 4])
++        self.assertEqual(list(buckets[1]), [1])
++
++    def test_validator(self):
++        source = iter([1, 2, 3])
++        buckets = mi.bucket(source, key=lambda n: n, validator=lambda n: n % 2)
++        self.assertNotIn(2, buckets)
++        self.assertEqual(list(buckets[2]), [])
++        self.assertEqual(next(source), 1)
++        self.assertEqual(list(buckets), [3])
++        self.assertEqual(list(buckets[3]), [3])
++
++
+ class InterleaveTests(TestCase):
+     def test_even(self):
+         actual = list(mi.interleave([1, 4, 7], [2, 5, 8], [3, 6, 9]))

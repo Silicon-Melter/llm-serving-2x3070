@@ -1,0 +1,32 @@
+{
+ "arm": "H9-codex-high-raw",
+ "task": "h1-seekable",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 140.2,
+ "coder_wall_s": 130.5,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 56,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 130.5,
+    "exit": 0,
+    "report_tail": "Implemented `seekable` in `more_itertools/more.py`, including forward and backward seeking, bounded caching, peeking, truth testing, and cache indexing.\n\n**Files changed:** `more_itertools/more.py`\n\n**Test command:** `python -m pytest -q`\n\n**Last line of output:**\n```text\n748 passed, 21194 subtests passed in 20.45s\n```\n\nAll existing tests passed. The library\u2019s doctests also passed, with five skipped."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

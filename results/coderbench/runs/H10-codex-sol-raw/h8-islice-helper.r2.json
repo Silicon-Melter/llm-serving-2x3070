@@ -1,0 +1,33 @@
+{
+ "arm": "H10-codex-sol-raw",
+ "task": "h8-islice-helper",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 70.2,
+ "coder_wall_s": 60.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 21,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 60.4,
+    "exit": 0,
+    "report_tail": "2])` now returns `[5, 6, 7]`. The crash happened because subtracting the negative stop placed the endpoint past the end of the input, causing the code to pop from an empty deque.\n\n- [more_itertools/more.py](/work/more_itertools/more.py:2747) now adds the negative stop to the input length and clamps the result at zero.\n- [tests/test_more.py](/work/tests/test_more.py:1495) covers the reported slice, empty and short inputs, out-of-range bounds, equal and reversed endpoints, and a step greater than one.\n\nRan `python -m pytest -q`. Last line:\n\n```text\n760 passed, 19263 subtests passed in 17.79s\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

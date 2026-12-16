@@ -1,0 +1,83 @@
+{
+ "arm": "H11-codex-luna-raw",
+ "task": "h2-bucket",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": false,
+ "rounds": 2,
+ "total_wall_s": 235.4,
+ "coder_wall_s": 166.6,
+ "lead_wall_s": 37.9,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 55,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 48.9,
+    "exit": 0,
+    "report_tail": "Implemented `bucket` in [more.py](/work/more_itertools/more.py): buckets items by key, caches items for other buckets, and supports validator checks, membership, and key iteration.\n\nTest command: `python -m pytest -q`  \nLast line: `755 passed, 21194 subtests passed in 17.90s`"
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 79.4,
+    "exit": 0,
+    "report_tail": "Updated `bucket` in [more.py](/work/more_itertools/more.py) to validate keys, read the source when checking membership or iterating, and cache only accepted keys.\n\nThe full suite passed: `python -m pytest` \u2014 `755 passed in 18.22s`. The requested `-k Bucket` filter selected no tests in this checkout (`610 deselected`)."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 38.3,
+    "exit": 0,
+    "report_tail": "Updated [more.py](/work/more_itertools/more.py) so `bucket` keeps keys visible after their values are consumed and records keys when matching items are yielded directly.\n\n- `python -m pytest tests/test_more.py -k Bucket` \u2014 **610 deselected, 0 selected**; this repository has no tests matching `Bucket`.\n- `python -m pytest` \u2014 **755 passed in 18.59s**."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 18592,
+   "cost_usd": 0.1037296,
+   "in_tokens": 4,
+   "out_tokens": 1991,
+   "cache_read": 11148,
+   "cache_write": 7708,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 19.5
+  },
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 17414,
+   "cost_usd": 0.0704334,
+   "in_tokens": 4,
+   "out_tokens": 1946,
+   "cache_read": 12367,
+   "cache_write": 3628,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 18.4
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "arm": "H9-codex-high-raw",
+ "task": "h6-replace-crossfile",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 151.0,
+ "coder_wall_s": 141.3,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "more_itertools/recipes.py",
+  "tests/test_more.py",
+  "tests/test_recipes.py"
+ ],
+ "out_of_scope": [
+  "more_itertools/more.py"
+ ],
+ "diff_lines": 33,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 141.3,
+    "exit": 0,
+    "report_tail": "Fixed an off-by-one error in `consume()` that caused `replace()` and `seekable()` to skip an extra item. Also fixed `replace()` emitting `None` for empty input with larger windows.\n\n**Files changed**\n- `more_itertools/recipes.py`\n- `more_itertools/more.py`\n- `tests/test_recipes.py`\n- `tests/test_more.py`\n\n**Test command:** `python -m pytest -q`\n\n**Last line of output:**\n```text\n757 passed, 21199 subtests passed in 19.12s\n```\n\nLibrary doctests also passed, with 5 skipped. A separate extended doctest run exposed an unrelated failure in the `IterOnlyRange` test helper."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

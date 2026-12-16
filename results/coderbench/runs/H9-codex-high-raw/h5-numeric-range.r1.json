@@ -1,0 +1,59 @@
+{
+ "arm": "H9-codex-high-raw",
+ "task": "h5-numeric-range",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 454.6,
+ "coder_wall_s": 425.0,
+ "lead_wall_s": 9.8,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 300,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 371.7,
+    "exit": 0,
+    "report_tail": "Implemented `numeric_range` with range-style sequence behavior, numeric type preservation, and edge-case handling.\n\n**Files changed**\n- `more_itertools/more.py` \u2014 implementation.\n- `tests/test_more.py` \u2014 regression tests.\n\n**Test command:** `python -m pytest -q`\n\n**Last line of output:**\n```text\n749 passed, 21183 subtests passed in 19.15s\n```\n\nAll standard tests and library doctests passed. An additional doctest run exposed an unrelated, outdated exception example in `IterOnlyRange`, which I left unchanged."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 53.3,
+    "exit": 0,
+    "report_tail": "Fixed `numeric_range.__getitem__` to use `operator.index` and raise the exact requested `TypeError` for invalid keys, including on sliced ranges.\n\n**Files changed**\n- `more_itertools/more.py`\n- `tests/test_more.py`\n\n**Test results**\n\n`python -m pytest tests/test_more.py -k NumericRange`\n```text\n====================== 8 passed, 597 deselected in 0.14s =======================\n```\n\n`python -m pytest`\n```text\n============================= 750 passed in 17.79s =============================\n```\n\nAll tests pass."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 8800,
+   "cost_usd": 0.094004,
+   "in_tokens": 4,
+   "out_tokens": 860,
+   "cache_read": 14380,
+   "cache_write": 9239,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 9.8
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 6989e84..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4916,7 +4916,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if hi < x:
+                     hi = x
+             else:
+-                if x < hi:
++                if x < lo:
+                     lo = x
+                 if hi < y:
+                     hi = y
+@@ -4931,7 +4931,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if y_key < lo_key:
+                     lo, lo_key = y, y_key
+                 if hi_key < x_key:
+-                    hi, hi_key = x, y_key
++                    hi, hi_key = x, x_key
+             else:
+                 if x_key < lo_key:
+                     lo, lo_key = x, x_key

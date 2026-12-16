@@ -1,0 +1,33 @@
+{
+ "arm": "H10-codex-sol-raw",
+ "task": "h8-islice-helper",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 108.4,
+ "coder_wall_s": 98.6,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 17,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 98.6,
+    "exit": 0,
+    "report_tail": "extended` so `[-5:-2]` returns `[5, 6, 7]`. The code subtracted an already-negative stop, placing it past the end of the iterator and causing a pop from an empty deque.\n\n- [more_itertools/more.py](/work/more_itertools/more.py:2748) now adds the negative stop to the iterator length and clamps it at zero.\n- [tests/test_more.py](/work/tests/test_more.py:1495) covers the reported slice, a step greater than one, out-of-range bounds, equal bounds, and empty input.\n\nRan `python -m pytest`. The last line was:\n\n```text\n============================= 760 passed in 18.69s =============================\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,33 @@
+{
+ "arm": "H9-codex-high-raw",
+ "task": "h1-seekable",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 140.3,
+ "coder_wall_s": 130.7,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 109,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 130.7,
+    "exit": 0,
+    "report_tail": "th forward and backward seeking, relative seeking, peeking, cache indexing, and bounded cache support.\n\n**Files changed**\n- `more_itertools/more.py` \u2014 implemented `seekable`.\n- `tests/test_more.py` \u2014 added regression and edge-case tests.\n\n**Test results**\n\n`python -m pytest -q`\n```text\n756 passed, 21194 subtests passed in 18.83s\n```\n\n`python -m pytest -q --doctest-modules more_itertools`\n```text\n159 passed, 5 skipped in 0.36s\n```\n\nAll existing tests and library doctests passed. An additional doctest scan of the test files exposed an unrelated failure in `IterOnlyRange`, which I left unchanged."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

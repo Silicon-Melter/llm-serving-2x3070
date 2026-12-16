@@ -1,0 +1,59 @@
+{
+ "arm": "H8-freehand-raw",
+ "task": "h5-numeric-range",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 548.1,
+ "coder_wall_s": 518.6,
+ "lead_wall_s": 9.7,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 308,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 452.7,
+    "exit": 0,
+    "report_tail": "al`, `Fraction`, and datetime/timedelta values. Added regression tests covering negative steps, empty ranges, slicing, floating-point boundaries, and large ranges.\n\n**Files changed**\n- `more_itertools/more.py`\n- `tests/test_more.py`\n\n**Test results**\n\n`python -m pytest -q`\n```text\n748 passed, 21193 subtests passed in 18.95s\n```\n\n`python -m pytest -q --doctest-modules more_itertools`\n```text\n159 passed, 5 skipped in 0.37s\n```\n\nAll standard tests and library doctests pass. An additional doctest run over the test files exposed an unrelated legacy `IterOnlyRange` example, which was left unchanged."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 65.9,
+    "exit": 0,
+    "report_tail": " rest of the class is unchanged.\n\n**Files changed**\n- `more_itertools/more.py` \u2014 added index validation using `operator.index`.\n- `tests/test_more.py` \u2014 updated `test_errors` to verify exact error messages for both string and float keys using `assertRaisesRegex`.\n\n**Test results**\n\n| Command | Last line of output |\n|---|---|\n| `python -m pytest tests/test_more.py` | `603 passed in 8.52s` |\n| `python -m pytest` | `748 passed in 18.61s` |\n\nAll available tests pass. The separate `test_bad_key` acceptance test was not present in this checkout, but both specified cases are covered by `test_errors`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 8710,
+   "cost_usd": 0.09001200000000001,
+   "in_tokens": 4,
+   "out_tokens": 749,
+   "cache_read": 14760,
+   "cache_write": 9008,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 9.7
+  }
+ ]
+}

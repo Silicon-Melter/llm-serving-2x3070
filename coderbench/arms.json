@@ -66,5 +66,40 @@
   "style": "raw",
   "local": true,
   "settings": "/media/earth/SSD2/llm-serving/jobs/qwen-local.json"
+ },
+ "H7-codex-raw": {
+  "harness": "codex",
+  "model": "",
+  "style": "raw",
+  "local": false,
+  "_note": "Codex defaults: model gpt-6.3-astra, reasoning effort none (its log says so). Stopped after a few tasks: not comparable with Freehand's default effort (high)."
+ },
+ "H8-freehand-raw": {
+  "harness": "freehand",
+  "model": "gpt-6.3-astra",
+  "style": "raw",
+  "local": false,
+  "settings": "high"
+ },
+ "H9-codex-high-raw": {
+  "harness": "codex",
+  "model": "gpt-6.3-astra",
+  "style": "raw",
+  "local": false,
+  "settings": "high"
+ },
+ "H10-codex-sol-raw": {
+  "harness": "codex",
+  "model": "gpt-6.2-sol",
+  "style": "raw",
+  "local": false,
+  "settings": "medium"
+ },
+ "H11-codex-luna-raw": {
+  "harness": "codex",
+  "model": "gpt-6-luna",
+  "style": "raw",
+  "local": false,
+  "settings": "medium"
  }
 }

@@ -1,0 +1,72 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index dec1041..7ff1726 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1178,8 +1178,65 @@ class bucket:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, key, validator=None):
++        # Keep each bucket's unconsumed items in a deque.  A child iterator
++        # drains its deque first, then advances the shared source until it
++        # finds another item for its key.
++        self._it = iter(iterable)
++        self._key = key
++        self._validator = validator
++        self._cache = defaultdict(deque)
++        self._exhausted = False
++
++    def _fill(self, target=_marker):
++        while not self._exhausted and (
++            target is _marker
++            or not (self._cache.get(target) and self._cache[target])
++        ):
++            try:
++                item = next(self._it)
++            except StopIteration:
++                self._exhausted = True
++                break
++            self._cache_item(item)
++
++    def _cache_item(self, item):
++        key = self._key(item)
++        if self._validator is not None and not self._validator(key):
++            return
++        self._cache[key].append(item)
++
++    def __contains__(self, value):
++        if self._validator is not None and not self._validator(value):
++            return False
++        self._fill(value)
++        cache = self._cache.get(value)
++        return bool(cache)
++
++    def __iter__(self):
++        self._fill()
++        return iter(self._cache)
++
++    def __getitem__(self, value):
++        if value not in self:
++            return iter(())
++
++        def _get_values():
++            cache = self._cache[value]
++            while True:
++                if cache:
++                    yield cache.popleft()
++                elif self._exhausted:
++                    return
++                else:
++                    try:
++                        item = next(self._it)
++                    except StopIteration:
++                        self._exhausted = True
++                        return
++                    self._cache_item(item)
++
++        return _get_values()
+ 
+ 
+ def spy(iterable, n=1):

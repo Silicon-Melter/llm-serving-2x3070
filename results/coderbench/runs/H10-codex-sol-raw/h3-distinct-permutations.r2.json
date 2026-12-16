@@ -1,0 +1,32 @@
+{
+ "arm": "H10-codex-sol-raw",
+ "task": "h3-distinct-permutations",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 108.6,
+ "coder_wall_s": 98.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 74,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 98.9,
+    "exit": 0,
+    "report_tail": "Implemented `distinct_permutations` in [more_itertools/more.py](/work/more_itertools/more.py:753). It generates each permutation once, preserves sorted output for sortable inputs, and supports unhashable and unsortable items. Negative `r` yields no results, a case the docstring leaves unspecified.\n\nTest command `python -m pytest -q`\n\nLast line `758 passed, 21161 subtests passed in 18.70s`"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

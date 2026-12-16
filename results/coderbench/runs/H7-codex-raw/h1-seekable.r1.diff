@@ -1,0 +1,73 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index db09a28..f89ed72 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -3096,8 +3096,66 @@ class seekable:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, maxlen=None):
++        self._source = iter(iterable)
++        self._cache = [] if maxlen is None else deque(maxlen=maxlen)
++        self._peeked = _marker
++        self._zero_cache = maxlen == 0
++        self._index = 0
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if self._index < len(self._cache):
++            item = self._cache[self._index]
++            self._index += 1
++            return item
++
++        if self._peeked is _marker:
++            item = next(self._source)
++        else:
++            item, self._peeked = self._peeked, _marker
++        self._cache.append(item)
++        # A full deque evicts an item, so its end stays at the same index.
++        self._index = len(self._cache)
++        return item
++
++    def __bool__(self):
++        try:
++            self.peek()
++        except StopIteration:
++            return False
++        return True
++
++    def peek(self, default=_marker):
++        try:
++            if self._zero_cache:
++                if self._peeked is _marker:
++                    self._peeked = next(self._source)
++                return self._peeked
++            item = next(self)
++        except StopIteration:
++            if default is _marker:
++                raise
++            return default
++
++        self._index -= 1
++        return item
++
++    def elements(self):
++        return SequenceView(self._cache)
++
++    def seek(self, index):
++        self._index = min(index, len(self._cache))
++        if index > self._index:
++            consume(self, index - self._index)
++
++    def relative_seek(self, count):
++        self.seek(max(self._index + count, 0))
++
++    def __getitem__(self, index):
++        return self._cache[index]
+ 
+ 
+ class run_length:

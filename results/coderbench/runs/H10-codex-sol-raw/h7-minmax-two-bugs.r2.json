@@ -1,0 +1,33 @@
+{
+ "arm": "H10-codex-sol-raw",
+ "task": "h7-minmax-two-bugs",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 121.8,
+ "coder_wall_s": 112.1,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 62,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 112.1,
+    "exit": 0,
+    "report_tail": "Fixed `minmax([5, 2, 3, 3, 4])` to return `(2, 5)`. Also fixed keyed maximum tracking and ensured `key` is called exactly once per input item.\n\nFiles changed\n\n- [more_itertools/more.py](/work/more_itertools/more.py:4859)\n- [tests/test_more.py](/work/tests/test_more.py:7351)\n\n`python -m pytest -q` ended with `763 passed, 20090 subtests passed in 17.90s`.\n\nThe targeted `minmax` doctest passed. Broader doctest runs encountered unrelated failures in `docs/conf.py` and `IterOnlyRange`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

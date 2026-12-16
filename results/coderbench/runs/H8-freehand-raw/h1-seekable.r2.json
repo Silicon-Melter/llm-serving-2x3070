@@ -1,0 +1,33 @@
+{
+ "arm": "H8-freehand-raw",
+ "task": "h1-seekable",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 157.4,
+ "coder_wall_s": 147.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 117,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 147.4,
+    "exit": 0,
+    "report_tail": "ith forward and backward seeking, relative seeking, non-consuming lookahead, truth-value testing, cache indexing, live cache views, and bounded caching.\n\n**Files changed**\n- `more_itertools/more.py` \u2014 implemented `seekable`.\n- `tests/test_more.py` \u2014 added five regression tests covering normal behavior and edge cases.\n\n**Test commands and last lines of output**\n\n`python -m pytest -q`\n```text\n753 passed, 21194 subtests passed in 18.13s\n```\n\n`python -m pytest -q --doctest-modules more_itertools`\n```text\n159 passed, 5 skipped in 0.37s\n```\n\nAll existing tests and `seekable` docstring examples pass."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

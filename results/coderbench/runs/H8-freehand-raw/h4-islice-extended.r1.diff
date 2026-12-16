@@ -1,0 +1,200 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 91c8392..fd2c103 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -32,6 +32,7 @@ from random import random, randrange, shuffle, uniform
+ from operator import (
+     attrgetter,
+     getitem,
++    index,
+     is_not,
+     itemgetter,
+     lt,
+@@ -2699,12 +2700,89 @@ class islice_extended:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, *args):
++        it = iter(iterable)
++        self._it = _islice_helper(it, slice(*args)) if args else it
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        return next(self._it)
++
++    def __getitem__(self, index):
++        if not isinstance(index, slice):
++            raise TypeError('islice_extended indices must be slices')
++        return islice_extended(_islice_helper(self._it, index))
+ 
+ 
+ def _islice_helper(it, s):
+-    raise NotImplementedError
++    step = 1 if s.step is None else index(s.step)
++    if step == 0:
++        raise ValueError('slice step cannot be zero')
++
++    start = None if s.start is None else index(s.start)
++    stop = None if s.stop is None else index(s.stop)
++
++    if step > 0:
++        start = 0 if start is None else min(start, maxsize)
++        if start >= 0 and (stop is None or stop >= 0):
++            # islice requires indices that fit in a platform-sized integer.
++            end = maxsize if stop is None else min(stop, maxsize)
++            return islice(it, start, end, min(step, maxsize))
++
++    return _islice_cached(it, start, stop, step)
++
++
++def _islice_cached(it, start, stop, step):
++    if step > 0 and start >= 0:
++        # A negative stop requires a full window of lookahead, even when
++        # the stride skips some of the items in it.
++        consume(it, start)
++        size = min(-stop, maxsize)
++        cache = deque(islice(it, size), maxlen=size)
++        for i, incoming in enumerate(it):
++            if i % step == 0:
++                yield cache.popleft()
++            cache.append(incoming)
++        return
++
++    if step < 0 and (stop is None or stop >= 0):
++        # Skip through the excluded stop, even for an empty slice. A
++        # nonnegative start bounds the read, including on infinite inputs.
++        skip = 0 if stop is None else min(stop + 1, maxsize)
++        consume(it, skip)
++        if start is not None and start >= 0:
++            size = min(max(start + 1 - skip, 0), maxsize)
++            it = islice(it, size)
++        cache = deque(it)
++        length = skip + len(cache)
++    else:
++        # The lower bound is relative to the end. Count the entire input
++        # while retaining just the suffix that can contribute to the slice.
++        size = -start if step > 0 else -stop - 1
++        cache = deque(maxlen=min(size, maxsize))
++        length = ilen(map(cache.append, it))
++
++    start, stop, step = slice(start, stop, step).indices(length)
++    if step > 0:
++        pop = cache.popleft
++        size = stop - start
++    else:
++        if start <= stop:
++            return
++        # Keep the entire buffer alive until the reverse slice is exhausted.
++        cache = list(cache)
++        offset = length - len(cache)
++        for i in range(start, stop, step):
++            yield cache[i - offset]
++        return
++
++    for i in range(size):
++        if i % step == 0:
++            yield pop()
++        else:
++            pop()
+ 
+ 
+ def always_reversible(iterable):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 686a2cb..2293d03 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -3800,6 +3800,90 @@ class ExactlyNTests(TestCase):
+         self.assertFalse(mi.exactly_n([], 1))
+ 
+ 
++class IsliceExtendedTests(TestCase):
++    def test_slice_equivalence(self):
++        huge = 10**50
++        bounds = (None, -huge, -9, -4, -2, -1, 0, 1, 4, 9, huge)
++        steps = (None, 1, 2, 7, huge, -1, -2, -7, -huge)
++        for n in (0, 1, 5, 10):
++            items = list(range(n))
++            for args in product(bounds, bounds, steps):
++                s = slice(*args)
++                expected = items[s]
++                result = mi.islice_extended(iter(items), *args)
++                self.assertEqual(list(result), expected, (n, s))
++                result = mi.islice_extended(iter(items))[s]
++                self.assertEqual(list(result), expected, (n, s))
++
++    def test_iterator_and_chaining(self):
++        it = mi.islice_extended(range(10))
++        self.assertIs(iter(it), it)
++        self.assertEqual(next(it), 0)
++        self.assertEqual(list(it[:6][::-2]), [6, 4, 2])
++        self.assertEqual(list(mi.islice_extended(it, -1)), [7, 8])
++
++    def test_negative_stop_lookahead(self):
++        source = count()
++        it = mi.islice_extended(source, 2, -3, 2)
++        self.assertEqual(list(islice(it, 3)), [2, 4, 6])
++        self.assertEqual(next(source), 10)
++
++    def test_bounded_reverse(self):
++        source = count()
++        it = mi.islice_extended(source)[110:99:-2]
++        self.assertEqual(list(it), [110, 108, 106, 104, 102, 100])
++        self.assertEqual(next(source), 111)
++
++    def test_disjoint_prefix_and_tail(self):
++        for s in (slice(-3, 5), slice(4, -4, -1)):
++            source = iter(range(20))
++            self.assertEqual(list(mi.islice_extended(source)[s]), [])
++            self.assertEqual(list(source), [])
++
++    def test_elements_lifecycle(self):
++        # The source holds unread items. Forward slices release items as
++        # they go, while reverse slices keep the whole buffer until exhaustion.
++        def live_indices(source):
++            if platform.python_implementation() != 'CPython':
++                gc.collect()
++            alive = source.weakReferencesState()
++            return tuple(i for i, live in enumerate(alive) if live)
++
++        # Slice arguments, live indices after each yield, then after exhaustion.
++        cases = [
++            ((None, -2, 2), [(1, 2, 3, 4), (3, 4)], ()),
++            ((-4, -1, 2), [(2, 3, 4), (4,)], ()),
++            ((None, None, -1), [(0, 1, 2, 3, 4)] * 5, ()),
++            ((None, 0, -1), [(1, 2, 3, 4)] * 4, ()),
++            ((3, 1, -1), [(2, 3, 4)] * 2, (4,)),
++            ((3, -4, -1), [(2, 3, 4)] * 2, ()),
++            ((3, 0, -2), [(1, 2, 3, 4)] * 2, (4,)),
++            ((-2, None, -2), [(0, 1, 2, 3, 4)] * 2, ()),
++            ((3, -5, -2), [(1, 2, 3, 4)] * 2, ()),
++            ((-2, 0, 1), [], ()),
++            ((1, 3, -1), [], (4,)),
++            ((1, -1, -1), [], ()),
++        ]
++        for args, states, final in cases:
++            with self.subTest(args=args):
++                source = IteratorWithWeakReferences.FROM_SIZE(5)
++                sliced = mi.islice_extended(source, *args)
++                for expected in states:
++                    next(sliced)
++                    self.assertEqual(live_indices(source), expected)
++                with self.assertRaises(StopIteration):
++                    next(sliced)
++                self.assertEqual(live_indices(source), final)
++
++    def test_invalid_slices(self):
++        with self.assertRaises(ValueError):
++            list(mi.islice_extended([], 1, 2, 0))
++        with self.assertRaises(TypeError):
++            mi.islice_extended([])[0]
++        with self.assertRaises(TypeError):
++            list(mi.islice_extended([])[:1.5])
++
++
+ class AlwaysReversibleTests(TestCase):
+     """Tests for ``always_reversible()``"""
+ 

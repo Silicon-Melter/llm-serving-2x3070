@@ -1,0 +1,33 @@
+{
+ "arm": "H8-freehand-raw",
+ "task": "h3-distinct-permutations",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 179.7,
+ "coder_wall_s": 169.9,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 98,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 169.9,
+    "exit": 0,
+    "report_tail": "Implemented `distinct_permutations` to generate unique permutations directly, without generating and filtering duplicates. It supports partial permutations, sorted output for sortable inputs, unhashable and unsortable elements, and empty inputs.\n\n**Files changed**\n- `more_itertools/more.py` \u2014 implemented the function.\n- `tests/test_more.py` \u2014 added six regression tests covering ordering, edge cases, and repeated elements.\n\n**Test command:** `python -m pytest -q`\n\n**Last line of output:**\n```text\n764 passed, 21168 subtests passed in 18.62s\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

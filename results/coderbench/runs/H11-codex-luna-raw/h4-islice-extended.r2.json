@@ -1,0 +1,83 @@
+{
+ "arm": "H11-codex-luna-raw",
+ "task": "h4-islice-extended",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": false,
+ "rounds": 2,
+ "total_wall_s": 486.2,
+ "coder_wall_s": 310.6,
+ "lead_wall_s": 68.6,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 137,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 86.5,
+    "exit": 0,
+    "report_tail": "Implemented `islice_extended` and `_islice_helper` in [more.py](/work/more_itertools/more.py). Ordinary forward slices stream through `itertools.islice`; slices with negative indices consume and cache the input so their positions can be determined.\n\nTest command: `python -m pytest`  \nLast line: `============================= 759 passed in 18.92s =============================`"
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 122.8,
+    "exit": 0,
+    "report_tail": "Implemented `islice_extended` as a shared-stream iterator and added sign-aware slicing logic with bounded tail caching in [more.py](/work/more_itertools/more.py).\n\n- Focused command: `python -m pytest tests/test_more.py -k islice` \u2014 **0 selected** (pytest exited 5; no tests matched `islice`).\n- Full suite: `python -m pytest` \u2014 **759 passed in 18.23s**."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 101.3,
+    "exit": 0,
+    "report_tail": "Changed [more_itertools/more.py](/work/more_itertools/more.py).\n\n- `python -m pytest tests/test_more.py -k IsliceExtended` \u2014 `614 deselected, 0 selected` (exit 5; no matching tests in the checked-in file).\n- `python -m pytest` \u2014 `759 passed in 18.49s`."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 4,
+   "api_ms": 29496,
+   "cost_usd": 0.1305838,
+   "in_tokens": 6,
+   "out_tokens": 3140,
+   "cache_read": 24359,
+   "cache_write": 7861,
+   "tool_calls": 3,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 30.4
+  },
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 37227,
+   "cost_usd": 0.1332214,
+   "in_tokens": 6,
+   "out_tokens": 3821,
+   "cache_read": 27567,
+   "cache_write": 6408,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 38.2
+  }
+ ]
+}

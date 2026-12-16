@@ -1,0 +1,92 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..d678145 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -32,6 +32,7 @@ from random import random, randrange, shuffle, uniform
+ from operator import (
+     attrgetter,
+     getitem,
++    index,
+     is_not,
+     itemgetter,
+     lt,
+@@ -795,7 +796,78 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++    items = list(iterable)
++    size = len(items)
++    r = size if r is None else index(r)
++    if r == 0:
++        yield ()
++        return
++    if not 0 < r <= size:
++        return
++
++    try:
++        ordered = sorted(items)
++    except TypeError:
++        groups = []
++    else:
++        groups = [list(group) for _, group in groupby(ordered)]
++        # Partial orders can leave equal items in nonadjacent groups.
++        try:
++            strictly_ordered = all(
++                left[0] < right[0]
++                for left, right in zip(groups, islice(groups, 1, None))
++            )
++        except TypeError:
++            strictly_ordered = False
++        if not strictly_ordered:
++            items = ordered
++            groups = []
++
++    if not groups:
++        for item in items:
++            for group in groups:
++                if group[0] is item or group[0] == item:
++                    group.append(item)
++                    break
++            else:
++                groups.append([item])
++
++    if len(groups) == size:
++        yield from permutations((group[0] for group in groups), r)
++        return
++
++    for group in groups:
++        group.reverse()
++
++    # Link the groups with unused items in output order. Remove a group when
++    # it runs out and restore it when backtracking.
++    end = len(groups)
++    successors = list(range(1, end + 1)) + [0]
++    previous = end
++    stack = []
++    result = [None] * r
++
++    while True:
++        group_index = successors[previous]
++        depth = len(stack)
++        if depth == r or group_index == end:
++            if depth == r:
++                yield tuple(result)
++            if not stack:
++                return
++            previous, group_index = stack.pop()
++            group = groups[group_index]
++            if not group:
++                successors[previous] = group_index
++            group.append(result[depth - 1])
++            previous = group_index
++        else:
++            group = groups[group_index]
++            result[depth] = group.pop()
++            if not group:
++                successors[previous] = successors[group_index]
++            stack.append((previous, group_index))
++            previous = end
+ 
+ 
+ def derangements(iterable, r=None):

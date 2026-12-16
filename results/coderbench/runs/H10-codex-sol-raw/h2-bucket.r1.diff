@@ -1,0 +1,53 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index dec1041..14e0375 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1178,8 +1178,46 @@ class bucket:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, key, validator=None):
++        self._it = iter(iterable)
++        self._key = key
++        self._validator = (lambda value: True) if validator is None else validator
++        self._cache = defaultdict(deque)
++
++    def __contains__(self, value):
++        if not self._validator(value):
++            return False
++        return self._get_bucket(value) is not None
++
++    def __iter__(self):
++        for item in self._it:
++            item_key = self._key(item)
++            if self._validator(item_key):
++                self._cache[item_key].append(item)
++        return iter(self._cache)
++
++    def _get_bucket(self, value):
++        items = self._cache.get(value)
++        if items:
++            return items
++
++        for item in self._it:
++            item_key = self._key(item)
++            if self._validator(item_key):
++                items = self._cache[item_key]
++                items.append(item)
++                if items is self._cache.get(value):
++                    return items
++        return None
++
++    def _get_values(self, value):
++        while items := self._get_bucket(value):
++            yield items.popleft()
++
++    def __getitem__(self, value):
++        if not self._validator(value):
++            return iter(())
++        return self._get_values(value)
+ 
+ 
+ def spy(iterable, n=1):

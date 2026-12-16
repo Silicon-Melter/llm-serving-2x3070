@@ -1,0 +1,32 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index e805afb..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2745,7 +2745,7 @@ def _islice_helper(it, s):
+             elif stop >= 0:
+                 j = min(stop, len_iter)
+             else:
+-                j = max(len_iter - stop, 0)
++                j = max(len_iter + stop, 0)
+ 
+             # Slice the cache
+             n = j - i
+diff --git a/tests/test_islice_extended_negative_start_stop.py b/tests/test_islice_extended_negative_start_stop.py
+new file mode 100644
+index 0000000..4e206b7
+--- /dev/null
++++ b/tests/test_islice_extended_negative_start_stop.py
+@@ -0,0 +1,13 @@
++from more_itertools import islice_extended
++
++
++def test_negative_start_and_stop():
++    assert list(islice_extended(range(10))[-5:-2]) == [5, 6, 7]
++
++
++def test_negative_start_and_stop_empty_range():
++    assert list(islice_extended(range(10))[-2:-5]) == []
++
++
++def test_negative_start_and_stop_with_step():
++    assert list(islice_extended(range(10))[-5:-1:2]) == [5, 7]

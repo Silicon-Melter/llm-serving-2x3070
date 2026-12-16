@@ -1,0 +1,75 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..b08c25e 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1,6 +1,7 @@
+ __lazy_modules__ = frozenset({'queue', 'threading'})
+ 
+ import math
++import operator
+ import types
+ 
+ from collections import Counter, defaultdict, deque
+@@ -795,7 +796,61 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++    # Sorting is both a convenient way to provide the documented ordering and
++    # to put equal elements next to one another.  Some values cannot be
++    # compared, though, so preserve their input order in that case.
++    items = list(iterable)
++    try:
++        items = sorted(items)
++        sorted_items = True
++    except TypeError:
++        sorted_items = False
++
++    n = len(items)
++    if r is None:
++        r = n
++    else:
++        r = operator.index(r)
++        if r < 0:
++            raise ValueError('r must be non-negative')
++        if r > n:
++            return
++
++    # Build equality classes without requiring hashability.  In the sortable
++    # case equal values are adjacent; in the fallback case use a linear scan.
++    values = []
++    counts = []
++    if sorted_items:
++        for item in items:
++            if values and item == values[-1]:
++                counts[-1] += 1
++            else:
++                values.append(item)
++                counts.append(1)
++    else:
++        for item in items:
++            for i, value in enumerate(values):
++                if item == value:
++                    counts[i] += 1
++                    break
++            else:
++                values.append(item)
++                counts.append(1)
++
++    result = [None] * r
++
++    def generate(position):
++        if position == r:
++            yield tuple(result)
++            return
++        for i, value in enumerate(values):
++            if counts[i]:
++                counts[i] -= 1
++                result[position] = value
++                yield from generate(position + 1)
++                counts[i] += 1
++
++    yield from generate(0)
+ 
+ 
+ def derangements(iterable, r=None):

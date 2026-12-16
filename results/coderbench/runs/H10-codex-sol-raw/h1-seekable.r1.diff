@@ -1,0 +1,86 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index db09a28..fcfb6ed 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -32,6 +32,7 @@ from random import random, randrange, shuffle, uniform
+ from operator import (
+     attrgetter,
+     getitem,
++    index as _index,
+     is_not,
+     itemgetter,
+     lt,
+@@ -3096,8 +3097,71 @@ class seekable:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, maxlen=None):
++        self._source = iter(iterable)
++        self._cache = [] if maxlen is None else deque(maxlen=maxlen)
++        self._position = 0
++        self._lookahead = ()
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if self._position < len(self._cache):
++            item = self._cache[self._position]
++            self._position += 1
++            return item
++
++        if self._lookahead:
++            (item,) = self._lookahead
++            self._lookahead = ()
++        else:
++            item = next(self._source)
++        self._cache.append(item)
++        self._position = len(self._cache)
++        return item
++
++    def __bool__(self):
++        try:
++            self.peek()
++        except StopIteration:
++            return False
++        return True
++
++    def __getitem__(self, index):
++        return self._cache[index]
++
++    def peek(self, default=_marker):
++        if self._position < len(self._cache):
++            return self._cache[self._position]
++
++        try:
++            item = next(self)
++        except StopIteration:
++            if default is _marker:
++                raise
++            return default
++
++        if self._cache:
++            self._position -= 1
++        else:
++            # A zero-length cache still needs to preserve the peeked item.
++            self._lookahead = (item,)
++        return item
++
++    def elements(self):
++        return SequenceView(self._cache)
++
++    def seek(self, index):
++        index = max(0, _index(index))
++        cache_size = len(self._cache)
++        self._position = min(index, cache_size)
++        with suppress(StopIteration):
++            for _ in range(index - cache_size):
++                next(self)
++
++    def relative_seek(self, count):
++        self.seek(self._position + _index(count))
+ 
+ 
+ class run_length:

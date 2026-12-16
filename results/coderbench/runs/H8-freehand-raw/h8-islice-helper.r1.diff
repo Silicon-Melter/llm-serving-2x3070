@@ -1,0 +1,39 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index e805afb..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2745,7 +2745,7 @@ def _islice_helper(it, s):
+             elif stop >= 0:
+                 j = min(stop, len_iter)
+             else:
+-                j = max(len_iter - stop, 0)
++                j = max(len_iter + stop, 0)
+ 
+             # Slice the cache
+             n = j - i
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 686a2cb..79056c0 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -1547,6 +1547,21 @@ class SlicedTests(TestCase):
+         self.assertEqual(actual, expected)
+ 
+ 
++class IsliceExtendedTests(TestCase):
++    def test_negative_start_and_stop(self):
++        for size in (0, 3, 10):
++            items = range(size)
++            for key in (
++                slice(-5, -2),
++                slice(-5, -2, 2),
++                slice(-2, -2),
++                slice(-2, -5),
++            ):
++                with self.subTest(size=size, key=key):
++                    result = mi.islice_extended(items)[key]
++                    self.assertEqual(list(result), list(items[key]))
++
++
+ class SplitAtTests(TestCase):
+     def test_basic(self):
+         for iterable, separator in [

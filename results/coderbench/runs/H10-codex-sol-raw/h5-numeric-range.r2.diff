@@ -1,0 +1,233 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 958e8ac..cf4a06b 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -6,6 +6,8 @@ import types
+ from collections import Counter, defaultdict, deque
+ from collections.abc import Sequence
+ from contextlib import suppress
++from decimal import Decimal, InvalidOperation
++from decimal import Overflow as DecimalOverflow
+ from functools import cached_property, partial, wraps
+ from heapq import heapify, heapreplace
+ from itertools import (
+@@ -2316,8 +2318,217 @@ class numeric_range(Sequence):
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, *args):
++        if not args:
++            raise TypeError('numeric_range expected at least 1 argument, got 0')
++        if len(args) > 3:
++            raise TypeError(
++                f'numeric_range expected at most 3 arguments, got {len(args)}'
++            )
++        if len(args) == 1:
++            (stop,) = args
++            start = type(stop)(0)
++            step = type(stop)(1)
++        elif len(args) == 2:
++            start, stop = args
++            step = type(stop - start)(1)
++        else:
++            start, stop, step = args
++
++        for value in (start, stop, step):
++            if isinstance(value, float) and not math.isfinite(value):
++                raise ValueError('numeric_range() requires finite arguments')
++            if isinstance(value, Decimal) and not value.is_finite():
++                raise ValueError('numeric_range() requires finite arguments')
++
++        zero = step - step
++        if step == zero:
++            raise ValueError('numeric_range() arg 3 must not be zero')
++
++        self._start = self._origin = start
++        self._stop = stop
++        self._step = self._stride = step
++        self._ascending = step > zero
++        self._length = self._get_length()
++        self._indices = range(self._length)
++
++    @property
++    def start(self):
++        return self._start
++
++    @property
++    def stop(self):
++        return self._stop
++
++    @property
++    def step(self):
++        return self._step
++
++    def _get_length(self):
++        start, stop, step = self.start, self.stop, self.step
++        before = lt if self._ascending else gt
++        if not before(start, stop):
++            return 0
++
++        if any(
++            isinstance(value, (float, Decimal)) for value in (start, stop, step)
++        ):
++            # Rounded arithmetic can place a value on the exclusive stop.
++            def within_bounds(i):
++                try:
++                    return before(self._value_at(i), stop)
++                except (OverflowError, DecimalOverflow):
++                    return False
++
++            low, high = 0, 1
++            if not within_bounds(low):
++                return 0
++            while within_bounds(high):
++                low = high
++                high *= 2
++            while low + 1 < high:
++                mid = (low + high) // 2
++                if within_bounds(mid):
++                    low = mid
++                else:
++                    high = mid
++            return high
++
++        distance = stop - start if self._ascending else start - stop
++        quotient, remainder = divmod(distance, abs(step))
++        return int(quotient) + bool(remainder)
++
++    def _value_at(self, i):
++        return self._origin + i * self._stride
++
++    def __len__(self):
++        return self._length
++
++    def __bool__(self):
++        return bool(self._length)
++
++    def __iter__(self):
++        return map(self._value_at, self._indices)
++
++    def __reversed__(self):
++        return map(self._value_at, reversed(self._indices))
++
++    def __getitem__(self, key):
++        if not isinstance(key, slice):
++            try:
++                index = self._indices[key]
++            except TypeError:
++                raise TypeError(
++                    'numeric range indices must be integers or slices, '
++                    f'not {type(key).__name__}'
++                ) from None
++            return self._value_at(index)
++
++        indices = self._indices[key]
++        result = object.__new__(type(self))
++        result._origin = self._origin
++        result._stride = self._stride
++        result._indices = indices
++        same_direction = (indices.step > 0) == (self._indices.step > 0)
++        result._ascending = self._ascending == same_direction
++        distance = indices.stop - indices.start
++        if indices.step < 0:
++            distance = -distance
++        stride = abs(indices.step)
++        result._length = max(0, (distance + stride - 1) // stride)
++
++        # A slice can include a datetime at the edge of its representable
++        # interval even when its exclusive bound falls outside that interval.
++        result._start, result._stop = self.start, self.stop
++        with suppress(OverflowError, DecimalOverflow):
++            result._start = self._value_at(indices.start)
++        with suppress(OverflowError, DecimalOverflow):
++            result._stop = self._value_at(indices.stop)
++        result._step = self.step if same_direction else -self.step
++        with suppress(OverflowError, DecimalOverflow):
++            result._step = indices.step * self._stride
++        return result
++
++    def _find(self, value, *, right=False):
++        before = lt if self._ascending else gt
++        low, high = 0, self._length
++        while low < high:
++            mid = (low + high) // 2
++            item = self[mid]
++            if before(item, value) or (right and item == value):
++                low = mid + 1
++            else:
++                high = mid
++        return low
++
++    def __contains__(self, value):
++        return bool(self.count(value))
++
++    def count(self, value, /):
++        try:
++            first = self._find(value)
++            if first < self._length and self[first] == value:
++                return self._find(value, right=True) - first
++        except (TypeError, InvalidOperation):
++            return sum(item is value or item == value for item in self)
++        return 0
++
++    def index(self, value, /):
++        try:
++            first = self._find(value)
++            if first < self._length and self[first] == value:
++                return first
++        except (TypeError, InvalidOperation):
++            for first, item in enumerate(self):
++                if item is value or item == value:
++                    return first
++        raise ValueError(f'{value!r} is not in numeric_range')
++
++    def __eq__(self, other):
++        if not isinstance(other, numeric_range):
++            return NotImplemented
++        if self._length != other._length:
++            return False
++        if not self:
++            return True
++        if self[0] != other[0]:
++            return False
++        if self._length == 1:
++            return True
++
++        # Exact arithmetic progressions are determined by their first
++        # element and step. Rounding can make later elements differ even
++        # when two ranges report the same start and step.
++        rounded = any(
++            isinstance(value, (float, Decimal))
++            for value in (
++                self._origin, self._stride, other._origin, other._stride
++            )
++        )
++        same_zone = getattr(self._origin, 'tzinfo', None) is getattr(
++            other._origin, 'tzinfo', None
++        )
++        if not rounded and same_zone:
++            return self.step == other.step
++        if (
++            same_zone
++            and type(self._origin) is type(other._origin)
++            and type(self._stride) is type(other._stride)
++            and self._origin == other._origin
++            and self._stride == other._stride
++            and self._indices == other._indices
++        ):
++            return True
++        return self[-1] == other[-1] and all(a == b for a, b in zip(self, other))
++
++    def __hash__(self):
++        first = self[0] if self else None
++        second = self[1] if self._length > 1 else None
++        return hash((self._length, first, second))
++
++    def __repr__(self):
++        step = '' if self.step == 1 else f', {self.step!r}'
++        return f'{type(self).__name__}({self.start!r}, {self.stop!r}{step})'
+ 
+ 
+ def count_cycle(iterable, n=None):

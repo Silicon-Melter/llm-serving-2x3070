@@ -1,0 +1,77 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 9c56ab3..3edbc85 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -3484,7 +3484,7 @@ def replace(iterable, pred, substitutes, count=None, window_size=1):
+     # Add padding such that the number of windows matches the length of the
+     # iterable
+     it = chain(iterable, repeat(_marker, window_size - 1))
+-    windows = windowed(it, window_size)
++    windows = windowed(it, window_size, fillvalue=_marker)
+ 
+     n = 0
+     for w in windows:
+diff --git a/more_itertools/recipes.py b/more_itertools/recipes.py
+index bd0d5bd..4ab1721 100644
+--- a/more_itertools/recipes.py
++++ b/more_itertools/recipes.py
+@@ -197,7 +197,7 @@ def consume(iterator, n=None):
+         deque(iterator, maxlen=0)
+     else:
+         # advance to the empty slice starting at position n
+-        next(islice(iterator, n, n + 1), None)
++        next(islice(iterator, n, n), None)
+ 
+ 
+ def nth(iterable, n, default=None):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 65188d0..9683201 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -4130,6 +4130,25 @@ class MapReduceTests(TestCase):
+         self.assertRaises(KeyError, lambda: d[None].append(1))
+ 
+ 
++class ReplaceTests(TestCase):
++    def test_items_after_matches(self):
++        items = [0, 1, 2, 5, 0, 1, 2, 5]
++        result = mi.replace(
++            items, lambda *args: args == (0, 1, 2), [3, 4], window_size=3
++        )
++        self.assertEqual(list(result), [3, 4, 5, 3, 4, 5])
++
++    def test_adjacent_matches(self):
++        result = mi.replace(
++            'ababab', lambda *args: args == ('a', 'b'), 'x', count=2, window_size=2
++        )
++        self.assertEqual(''.join(result), 'xxab')
++
++    def test_empty(self):
++        result = mi.replace([], self.fail, [1], window_size=3)
++        self.assertEqual(list(result), [])
++
++
+ class RlocateTests(TestCase):
+     def test_default_pred(self):
+         iterable = [0, 1, 1, 0, 1, 0, 0]
+diff --git a/tests/test_recipes.py b/tests/test_recipes.py
+index 0989efa..ed47336 100644
+--- a/tests/test_recipes.py
++++ b/tests/test_recipes.py
+@@ -99,6 +99,16 @@ class TailTests(TestCase):
+ 
+ 
+ 
++class ConsumeTests(TestCase):
++    def test_count(self):
++        for n in (0, 1, 2, 3, 4, None):
++            with self.subTest(n=n):
++                it = iter(range(3))
++                mi.consume(it, n)
++                expected = [] if n is None else list(range(n, 3))
++                self.assertEqual(list(it), expected)
++
++
+ class NthTests(TestCase):
+     """Tests for ``nth()``"""
+ 

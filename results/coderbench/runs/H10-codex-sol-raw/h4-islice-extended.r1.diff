@@ -1,0 +1,114 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 91c8392..cc374c5 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -32,6 +32,7 @@ from random import random, randrange, shuffle, uniform
+ from operator import (
+     attrgetter,
+     getitem,
++    index,
+     is_not,
+     itemgetter,
+     lt,
+@@ -2699,12 +2700,98 @@ class islice_extended:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, *args):
++        self._iterator = iter(iterable)
++        if args:
++            self._iterator = _islice_helper(self._iterator, slice(*args))
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        return next(self._iterator)
++
++    def __getitem__(self, s):
++        if not isinstance(s, slice):
++            raise TypeError('islice_extended indices must be slices')
++        return islice_extended(self._iterator, s.start, s.stop, s.step)
+ 
+ 
+ def _islice_helper(it, s):
+-    raise NotImplementedError
++    step = 1 if s.step is None else index(s.step)
++    if step == 0:
++        raise ValueError('slice step cannot be zero')
++    default_start = 0 if step > 0 else -1
++    start = default_start if s.start is None else index(s.start)
++    stop = None if s.stop is None else index(s.stop)
++
++    if step > 0:
++        if start < 0:
++            cache = deque(enumerate(it, 1), maxlen=min(-start, maxsize))
++            length = cache[-1][0] if cache else 0
++            i, j, _ = slice(start, stop, step).indices(length)
++            for offset in range(j - i):
++                if offset % step == 0:
++                    yield cache.popleft()[1]
++                else:
++                    cache.popleft()
++        elif stop is not None and stop < 0:
++            if start <= maxsize:
++                consume(it, start)
++            else:
++                consume(zip(range(start), it))
++            delay = min(-stop, maxsize)
++            cache = deque(islice(it, delay), maxlen=delay)
++            for offset, item in enumerate(it):
++                if offset % step == 0:
++                    yield cache.popleft()
++                else:
++                    cache.popleft()
++                cache.append(item)
++        elif start <= maxsize and step <= maxsize and (
++            stop is None or stop <= maxsize
++        ):
++            yield from islice(it, start, stop, step)
++        else:
++            # islice accepts only indices up to sys.maxsize.
++            source = it
++            if stop is not None:
++                source = map(itemgetter(1), zip(range(max(start, stop)), it))
++            selected = (
++                i >= start
++                and (stop is None or i < stop)
++                and (i - start) % step == 0
++                for i in count()
++            )
++            yield from compress(source, selected)
++        return
++
++    if stop is not None and stop < 0:
++        cache = deque(enumerate(it, 1), maxlen=min(-stop - 1, maxsize))
++        length = cache[-1][0] if cache else 0
++        if start < 0:
++            i, j = start, stop
++        else:
++            i, j = min(start - length, -1), None
++        yield from map(itemgetter(1), list(cache)[i:j:step])
++        return
++
++    if stop is not None:
++        skip = stop + 1
++        if skip <= maxsize:
++            consume(it, skip)
++        else:
++            consume(zip(range(skip), it))
++    if start < 0:
++        cache = list(it)
++        i = start
++    else:
++        n = start + 1 if stop is None else start - stop
++        if n <= 0:
++            return
++        cache = list(islice(it, min(n, maxsize)))
++        i = None
++    yield from cache[i::step]
+ 
+ 
+ def always_reversible(iterable):

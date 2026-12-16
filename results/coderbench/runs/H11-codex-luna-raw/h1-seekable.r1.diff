@@ -1,0 +1,101 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index db09a28..b1b7a2b 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2986,6 +2986,7 @@ class SequenceView(Sequence):
+ 
+ 
+ class seekable:
++    _marker = object()
+     """Wrap an iterator to allow for seeking backward and forward. This
+     progressively caches the items in the source iterable so they can be
+     re-visited.
+@@ -3096,8 +3097,86 @@ class seekable:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, maxlen=None):
++        if maxlen is not None and maxlen < 0:
++            raise ValueError('maxlen must be non-negative')
++
++        self._source = iter(iterable)
++        self._cache = []
++        self._index = 0
++        self._start = 0
++        self._maxlen = maxlen
++        self._lookahead = self._marker
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        cache_end = self._start + len(self._cache)
++        if self._index < cache_end:
++            item = self._cache[self._index - self._start]
++        else:
++            if self._lookahead is not self._marker:
++                item = self._lookahead
++                self._lookahead = self._marker
++            else:
++                if self._source is None:
++                    raise StopIteration
++                try:
++                    item = next(self._source)
++                except StopIteration:
++                    self._source = None
++                    raise
++            if self._maxlen != 0:
++                self._cache.append(item)
++                if self._maxlen is not None and len(self._cache) > self._maxlen:
++                    del self._cache[0]
++                    self._start += 1
++            else:
++                self._start += 1
++        self._index += 1
++        return item
++
++    def seek(self, index):
++        index = max(self._start, index)
++        if index > self._index:
++            while self._index < index:
++                try:
++                    next(self)
++                except StopIteration:
++                    break
++        self._index = min(index, self._start + len(self._cache))
++        if self._maxlen == 0:
++            self._index = min(index, self._start)
++
++    def relative_seek(self, count):
++        self.seek(max(self._start, self._index + count))
++
++    def peek(self, default=None):
++        cache_end = self._start + len(self._cache)
++        if self._index < cache_end:
++            return self._cache[self._index - self._start]
++        if self._lookahead is not self._marker:
++            return self._lookahead
++        if self._source is None:
++            return default
++        try:
++            self._lookahead = next(self._source)
++        except StopIteration:
++            self._source = None
++            return default
++        return self._lookahead
++
++    def __bool__(self):
++        return self.peek(self._marker) is not self._marker
++
++    def __getitem__(self, index):
++        if isinstance(index, slice):
++            return self._cache[index]
++        return self._cache[index]
++
++    def elements(self):
++        return SequenceView(self._cache)
+ 
+ 
+ class run_length:

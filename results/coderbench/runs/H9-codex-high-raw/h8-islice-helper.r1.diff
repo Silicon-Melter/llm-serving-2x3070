@@ -1,0 +1,40 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index e805afb..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2745,7 +2745,7 @@ def _islice_helper(it, s):
+             elif stop >= 0:
+                 j = min(stop, len_iter)
+             else:
+-                j = max(len_iter - stop, 0)
++                j = max(len_iter + stop, 0)
+ 
+             # Slice the cache
+             n = j - i
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 686a2cb..e3ddb2b 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -3800,6 +3800,22 @@ class ExactlyNTests(TestCase):
+         self.assertFalse(mi.exactly_n([], 1))
+ 
+ 
++class IsliceExtendedTests(TestCase):
++    def test_negative_start_and_stop(self):
++        for s in (
++            slice(-5, -2),
++            slice(-5, -2, 2),
++            slice(-12, -2),
++            slice(-5, -12),
++            slice(-2, -5),
++            slice(-5, -5),
++        ):
++            for data in ([], list(range(10))):
++                with self.subTest(data=data, s=s):
++                    result = mi.islice_extended(iter(data))[s]
++                    self.assertEqual(list(result), data[s])
++
++
+ class AlwaysReversibleTests(TestCase):
+     """Tests for ``always_reversible()``"""
+ 

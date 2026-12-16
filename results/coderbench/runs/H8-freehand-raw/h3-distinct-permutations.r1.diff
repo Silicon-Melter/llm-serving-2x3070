@@ -1,0 +1,137 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..8d64fee 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -32,6 +32,7 @@ from random import random, randrange, shuffle, uniform
+ from operator import (
+     attrgetter,
+     getitem,
++    index,
+     is_not,
+     itemgetter,
+     lt,
+@@ -795,7 +796,68 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++    items = list(iterable)
++    r = len(items) if r is None else index(r)
++    if r == 0:
++        yield ()
++        return
++    if not 0 < r <= len(items):
++        return
++
++    def group_items():
++        try:
++            groups = [list(g) for _, g in groupby(sorted(items))]
++            # A partial order (e.g. sets) can leave equal items separated.
++            if all(a[0] < b[0] for a, b in zip(groups, groups[1:])):
++                return groups
++        except TypeError:
++            pass
++
++        # Fall back to equality alone, in order of first appearance.
++        groups = []
++        for item in items:
++            for group in groups:
++                if group[0] is item or group[0] == item:
++                    group.append(item)
++                    break
++            else:
++                groups.append([item])
++        return groups
++
++    groups = group_items()
++    if len(groups) == len(items):
++        yield from permutations(chain.from_iterable(groups), r)
++        return
++
++    # Pop equal but non-identical items in their original order.
++    for group in groups:
++        group.reverse()
++
++    # Try each nonempty group once per prefix. Keep the search stack
++    # explicitly so that long permutations don't hit the recursion limit.
++    prefix = []
++    stack = []
++    i = 0
++    while True:
++        if len(prefix) == r:
++            yield tuple(prefix)
++        elif i < len(groups):
++            group = groups[i]
++            prefix.append(group.pop())
++            if not group:
++                groups.pop(i)
++            stack.append((i, group))
++            i = 0
++            continue
++
++        # Undo the last choice and move on to the next distinct value.
++        if not stack:
++            return
++        i, group = stack.pop()
++        if not group:
++            groups.insert(i, group)
++        group.append(prefix.pop())
++        i += 1
+ 
+ 
+ def derangements(iterable, r=None):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 8adf2fb..c7c1e3d 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -505,6 +505,50 @@ class ConsumerTests(TestCase):
+         e.send('hi')  # without @consumer, would raise TypeError
+ 
+ 
++class DistinctPermutationsTests(TestCase):
++    def test_sorted(self):
++        for items in ('', 'a', 'cba', 'cbaca', 'aaaa'):
++            for r in range(len(items) + 2):
++                with self.subTest(items=items, r=r):
++                    expected = sorted(set(permutations(items, r)))
++                    actual = list(mi.distinct_permutations(iter(items), r))
++                    self.assertEqual(actual, expected)
++
++    def test_default_length(self):
++        self.assertEqual(list(mi.distinct_permutations([])), [()])
++        self.assertEqual(
++            list(mi.distinct_permutations([[2], [1], [1]])),
++            [([1], [1], [2]), ([1], [2], [1]), ([2], [1], [1])],
++        )
++
++    def test_unsortable_unhashable(self):
++        items = [{}, [1], {}]
++        self.assertEqual(
++            list(mi.distinct_permutations(items, 2)),
++            [({}, {}), ({}, [1]), ([1], {})],
++        )
++
++    def test_partial_order(self):
++        items = [{1}, {2}, {1}]
++        self.assertEqual(
++            list(mi.distinct_permutations(items, 2)),
++            [({1}, {1}), ({1}, {2}), ({2}, {1})],
++        )
++
++    def test_non_integer_length(self):
++        with self.assertRaises(TypeError):
++            list(mi.distinct_permutations('abc', 1.5))
++
++    def test_equal_but_not_identical(self):
++        actual = list(mi.distinct_permutations([1, True, '3']))
++        self.assertEqual(
++            [tuple(map(type, p)) for p in actual],
++            [(int, bool, str), (int, str, bool), (str, int, bool)],
++        )
++
++    def test_many_repeats(self):
++        items = (1,) * 1500
++        self.assertEqual(list(mi.distinct_permutations(items)), [items])
+ 
+ 
+ class DerangementsTests(TestCase):

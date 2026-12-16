@@ -1,0 +1,84 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index db09a28..cc9e64e 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -34,6 +34,7 @@ from operator import (
+     getitem,
+     is_not,
+     itemgetter,
++    index as operator_index,
+     lt,
+     neg,
+     sub,
+@@ -3096,8 +3097,69 @@ class seekable:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, maxlen=None):
++        self._cache = [] if maxlen is None else deque(maxlen=maxlen)
++        self._index = 0
++        self._cache_disabled = maxlen is not None and self._cache.maxlen == 0
++        self._source = (
++            peekable(iterable) if self._cache_disabled else iter(iterable)
++        )
++
++    __class_getitem__ = classmethod(types.GenericAlias)
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if self._index < len(self._cache):
++            item = self._cache[self._index]
++            self._index += 1
++        else:
++            item = next(self._source)
++            self._cache.append(item)
++            self._index = len(self._cache)
++        return item
++
++    def __bool__(self):
++        try:
++            self.peek()
++        except StopIteration:
++            return False
++        return True
++
++    def __getitem__(self, index):
++        return self._cache[index]
++
++    def peek(self, default=_marker):
++        """Return the next item without advancing the iterator."""
++        if self._cache_disabled:
++            return self._source.peek(default)
++
++        try:
++            item = next(self)
++        except StopIteration:
++            if default is _marker:
++                raise
++            return default
++        self._index -= 1
++        return item
++
++    def elements(self):
++        """Return a live view of the cached items."""
++        return SequenceView(self._cache)
++
++    def seek(self, index):
++        """Move to an index measured from the start of the cache."""
++        index = max(0, operator_index(index))
++        cache_size = len(self._cache)
++        self._index = min(index, cache_size)
++        with suppress(StopIteration):
++            for _ in range(index - cache_size):
++                next(self)
++
++    def relative_seek(self, count):
++        """Move by count items from the current position."""
++        self.seek(self._index + operator_index(count))
+ 
+ 
+ class run_length:

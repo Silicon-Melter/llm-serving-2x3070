@@ -1,0 +1,158 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 91c8392..f818a7c 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2673,6 +2673,10 @@ def strip(iterable, pred):
+     return rstrip(lstrip(iterable, pred), pred)
+ 
+ 
++import operator as _operator
++from collections import deque as _deque
++
++
+ class islice_extended:
+     """An extension of :func:`itertools.islice` that supports negative values
+     for *stop*, *start*, and *step*.
+@@ -2699,12 +2703,139 @@ class islice_extended:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, *indices):
++        self._iterable = iter(iterable)
++        self._iter = (
++            _islice_helper(self._iterable, slice(*indices))
++            if indices
++            else self._iterable
++        )
++
++    def __getitem__(self, s):
++        if not isinstance(s, slice):
++            raise TypeError('islice_extended indices must be slices')
++        return islice_extended(_islice_helper(self._iterable, s))
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        return next(self._iter)
+ 
+ 
+ def _islice_helper(it, s):
+-    raise NotImplementedError
++    """Yield the items selected by *s* from an iterator."""
++    def indices():
++        for value in (s.start, s.stop, s.step):
++            if value is None:
++                yield None
++                continue
++            try:
++                yield _operator.index(value)
++            except TypeError:
++                raise TypeError(
++                    'slice indices must be integers or None or have an __index__ method'
++                )
++
++    start, stop, step = indices()
++    step = 1 if step is None else step
++    if step == 0:
++        raise ValueError('slice step cannot be zero')
++    if step > 0:
++        if (start is None or start >= 0) and (stop is None or stop >= 0):
++            yield from islice(it, 0 if start is None else start, stop, step)
++            return
++        if start is not None and start < 0:
++            tail = _deque(maxlen=-start)
++            n = 0
++            for item in it:
++                tail.append(item)
++                n += 1
++            offset = n - len(tail)
++            left = max(0, n + start, 0 if stop is None or stop >= 0 else n + start)
++            right = n if stop is None else (n + stop if stop < 0 else stop)
++            left = min(len(tail), max(0, left - offset))
++            right = min(len(tail), max(0, right - offset))
++            if left >= right:
++                return
++            for _ in range(left):
++                tail.popleft()
++            index = left
++            while tail and index < right:
++                if (index - left) % step == 0:
++                    yield tail.popleft()
++                    index += 1
++                else:
++                    tail.popleft()
++                    index += 1
++            return
++        # Nonnegative start with a negative stop: delay each item by the tail
++        # length so that the final excluded items are never yielded.
++        yield from _forward_negative_stop(it, 0 if start is None else start, stop, step)
++        return
++    yield from _backward_slice(it, start, stop, step)
++
++
++def _forward_negative_stop(it, start, stop, step):
++    def generate():
++        for _ in islice(it, start):
++            pass
++        tail = _deque()
++        offset = 0
++        for item in it:
++            tail.append(item)
++            if len(tail) > -stop:
++                if offset % step == 0:
++                    yield tail.popleft()
++                else:
++                    tail.popleft()
++                offset += 1
++    return generate()
++
++
++def _backward_slice(it, start, stop, step):
++    def generate():
++        if stop is not None and stop >= 0:
++            for _ in islice(it, stop + 1):
++                pass
++            if start is not None and start >= 0:
++                count_needed = start - stop
++                if count_needed <= 0:
++                    return
++                data = _deque(islice(it, count_needed), maxlen=count_needed)
++                offset = 0
++                while data:
++                    item = data.pop()
++                    if offset % abs(step) == 0:
++                        yield item
++                    offset += 1
++            return
++        if start is not None and start >= 0 and stop is None:
++            data = _deque(islice(it, start + 1), maxlen=start + 1)
++            offset = 0
++            while data:
++                if offset % abs(step) == 0:
++                    yield data.pop()
++                else:
++                    data.pop()
++                offset += 1
++            return
++        if (start is None or start < 0) and stop is not None and stop < 0:
++            keep = max(-stop, -start if start is not None else 0)
++            tail = _deque(it, maxlen=keep)
++            n = len(tail)
++            # Positions in the retained tail correspond to the same
++            # end-relative positions as in the original iterable.
++            first = n - 1 if start is None else max(0, n + start)
++            last = n + stop
++            items = list(tail)
++            for i in range(first, last, step):
++                yield items[i]
++            return
++        data = _deque(it)
++        items = list(data)
++        yield from (items[i] for i in range(*slice(start, stop, step).indices(len(items))))
++    return generate()
+ 
+ 
+ def always_reversible(iterable):

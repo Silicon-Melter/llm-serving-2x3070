@@ -1,0 +1,32 @@
+{
+ "arm": "H10-codex-sol-raw",
+ "task": "h3-distinct-permutations",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 146.0,
+ "coder_wall_s": 136.4,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 64,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 136.4,
+    "exit": 0,
+    "report_tail": "Implemented `distinct_permutations` in [more_itertools/more.py](/work/more_itertools/more.py:753). It generates each distinct permutation once, supports unhashable and unsortable items, and yields sorted output when the items are sortable.\n\n`r=0` yields one empty tuple. Negative lengths and lengths greater than the input size yield no results.\n\nTest command `python -m pytest -q` finished with:\n\n```text\n758 passed, 21161 subtests passed in 18.54s\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

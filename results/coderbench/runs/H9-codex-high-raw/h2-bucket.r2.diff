@@ -1,0 +1,90 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index dec1041..a204120 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1178,8 +1178,32 @@ class bucket:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, key, validator=None):
++        self._it = iter(iterable)
++        self._key = key
++        self._validator = validator
++        self._cache = defaultdict(deque)
++
++    def _cache_items(self):
++        for item in self._it:
++            key = self._key(item)
++            if self._validator is None or self._validator(key):
++                self._cache[key].append(item)
++                yield key
++
++    def __iter__(self):
++        consume(self._cache_items())
++        return iter(self._cache)
++
++    def __contains__(self, value):
++        if self._validator is not None and not self._validator(value):
++            return False
++        # Stop as soon as a match is cached, leaving it for the child.
++        return bool(self._cache.get(value)) or value in self._cache_items()
++
++    def __getitem__(self, value):
++        while value in self:
++            yield self._cache[value].popleft()
+ 
+ 
+ def spy(iterable, n=1):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 49a4694..42790f4 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -1057,6 +1057,46 @@ class SubstringsIndexesTests(TestCase):
+ 
+ 
+ 
++class BucketTests(TestCase):
++    def test_interleaved_children(self):
++        groups = mi.bucket(['a1', 'b1', 'a2', 'b2', 'a3'], itemgetter(0))
++        a, b = groups['a'], groups['b']
++        self.assertEqual(next(a), 'a1')
++        self.assertEqual(next(b), 'b1')
++        self.assertEqual(next(b), 'b2')
++        self.assertEqual(next(groups['a']), 'a2')
++        self.assertEqual(list(a), ['a3'])
++        self.assertNotIn('a', groups)
++        self.assertEqual(list(groups), ['a', 'b'])
++
++    def test_membership(self):
++        source = iter([1, 0, 2])
++        groups = mi.bucket(source, bool)
++        self.assertIn(False, groups)
++        self.assertIn(False, groups)
++        self.assertEqual(next(groups[False]), 0)
++        self.assertEqual(next(groups[True]), 1)
++        self.assertEqual(next(source), 2)
++
++    def test_missing_key(self):
++        source = iter('abac')
++        groups = mi.bucket(source, str)
++        self.assertEqual(list(groups['d']), [])
++        self.assertEqual(list(source), [])
++        self.assertEqual(list(groups), ['a', 'b', 'c'])
++        self.assertEqual(list(groups['a']), ['a', 'a'])
++
++    def test_validator(self):
++        source = iter(range(6))
++        groups = mi.bucket(source, lambda x: x % 3, validator=bool)
++        self.assertNotIn(0, groups)
++        self.assertEqual(list(groups[0]), [])
++        self.assertEqual(next(source), 0)
++        self.assertEqual(list(groups), [1, 2])
++        self.assertEqual(list(groups[1]), [1, 4])
++        self.assertEqual(list(groups[2]), [2, 5])
++
++
+ class SpyTests(TestCase):
+     """Tests for ``spy()``"""
+ 

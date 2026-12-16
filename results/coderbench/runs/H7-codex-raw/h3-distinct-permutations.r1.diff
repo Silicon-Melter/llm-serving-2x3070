@@ -1,0 +1,69 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..8ffdb82 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -795,7 +795,63 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++    items = list(iterable)
++    if r is None:
++        r = len(items)
++    if r < 0 or r > len(items):
++        return
++    if r == 0:
++        yield ()
++        return
++
++    # Keep equal objects in input order so each occurrence can be used once.
++    try:
++        by_value = {}
++        for item in items:
++            by_value.setdefault(item, []).append(item)
++        groups = list(by_value.values())
++    except TypeError:
++        # Unhashable items require equality comparisons.
++        values = []
++        groups = []
++        for item in items:
++            try:
++                i = values.index(item)
++            except ValueError:
++                values.append(item)
++                groups.append([item])
++            else:
++                groups[i].append(item)
++
++    try:
++        groups = sorted(groups, key=lambda group: group[0])
++    except TypeError:
++        pass  # Use first occurrence order for incomparable items.
++
++    # Explore one branch per available value at each depth. Backtrack
++    # iteratively so long runs of equal items need no recursion.
++    used = [0] * len(groups)
++    choices = []
++    result = [None] * r
++    i = 0
++    while True:
++        if len(choices) == r:
++            yield tuple(result)
++        elif i < len(groups):
++            if used[i] == len(groups[i]):
++                i += 1
++            else:
++                result[len(choices)] = groups[i][used[i]]
++                used[i] += 1
++                choices.append(i)
++                i = 0
++            continue
++
++        if not choices:
++            return
++        i = choices.pop()
++        used[i] -= 1
++        i += 1
+ 
+ 
+ def derangements(iterable, r=None):

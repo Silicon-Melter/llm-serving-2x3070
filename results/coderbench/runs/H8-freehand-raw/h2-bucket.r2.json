@@ -1,0 +1,33 @@
+{
+ "arm": "H8-freehand-raw",
+ "task": "h2-bucket",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 137.9,
+ "coder_wall_s": 128.2,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 68,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 128.2,
+    "exit": 0,
+    "report_tail": " `bucket` with lazy iteration, shared caching, non-consuming membership checks, and validator support for missing or invalid keys.\n\n**Files changed**\n- `more_itertools/more.py` \u2014 implemented `bucket`.\n- `tests/test_more.py` \u2014 added four regression tests covering edge cases.\n\n**Test command:** `python -m pytest -q`\n\n**Last line of output:**\n```text\n759 passed, 21194 subtests passed in 17.98s\n```\n\nAll existing tests and new regression tests pass. The library module\u2019s doctests also pass. Broader doctest discovery found one unrelated, pre-existing `IterOnlyRange` failure, which was left unchanged."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

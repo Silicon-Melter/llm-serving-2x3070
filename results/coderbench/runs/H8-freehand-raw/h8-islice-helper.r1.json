@@ -1,0 +1,33 @@
+{
+ "arm": "H8-freehand-raw",
+ "task": "h8-islice-helper",
+ "kind": "bugfix",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 87.6,
+ "coder_wall_s": 77.8,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 17,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 77.8,
+    "exit": 0,
+    "report_tail": "islice_extended(range(10))[-5:-2])` correctly returns `[5, 6, 7]`.\n\n**Cause:** The negative stop index was subtracted from the iterable length instead of added, causing the code to pop more items than the deque contained.\n\n**Files changed:**\n- `more_itertools/more.py` \u2014 corrected negative stop normalization.\n- `tests/test_more.py` \u2014 added 12 regression cases covering negative bounds, empty iterables, out-of-range bounds, empty slices, and stepped slices.\n\n**Test command:** `python -m pytest -q`\n\n**Last line of output:**\n```text\n760 passed, 19251 subtests passed in 17.91s\n```\n\nAll tests passed."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

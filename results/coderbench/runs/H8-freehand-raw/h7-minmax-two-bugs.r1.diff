@@ -1,0 +1,78 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 6989e84..13385ca 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4916,7 +4916,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if hi < x:
+                     hi = x
+             else:
+-                if x < hi:
++                if x < lo:
+                     lo = x
+                 if hi < y:
+                     hi = y
+@@ -4924,14 +4924,24 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+     else:
+         lo_key = hi_key = key(lo)
+ 
+-        for x, y in zip_longest(it, it, fillvalue=lo):
+-            x_key, y_key = key(x), key(y)
++        for x in it:
++            x_key = key(x)
++            try:
++                y = next(it)
++            except StopIteration:
++                # Handle the unpaired item without calling key on padding.
++                if x_key < lo_key:
++                    lo = x
++                elif hi_key < x_key:
++                    hi = x
++                break
++            y_key = key(y)
+ 
+             if y_key < x_key:
+                 if y_key < lo_key:
+                     lo, lo_key = y, y_key
+                 if hi_key < x_key:
+-                    hi, hi_key = x, y_key
++                    hi, hi_key = x, x_key
+             else:
+                 if x_key < lo_key:
+                     lo, lo_key = x, x_key
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 7682832..8121888 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -6172,6 +6172,32 @@ class IequalsTests(TestCase):
+         self.assertFalse(mi.iequals([], [mock.ANY]))
+ 
+ 
++class MinmaxTests(TestCase):
++    def test_minimum_not_overwritten(self):
++        self.assertEqual(mi.minmax([5, 2, 3, 3, 4]), (2, 5))
++
++    def test_maximum_key(self):
++        self.assertEqual(mi.minmax(2, -9, 1, 3, 4, key=abs), (1, -9))
++
++    def test_key_once_per_item(self):
++        key = mock.Mock(side_effect=abs)
++        self.assertEqual(mi.minmax(iter([3, -2, 1, -4]), key=key), (1, -4))
++        self.assertEqual(
++            key.call_args_list, [mock.call(x) for x in (3, -2, 1, -4)]
++        )
++
++    def test_empty(self):
++        with self.assertRaises(ValueError):
++            mi.minmax([])
++        self.assertIsNone(mi.minmax([], key=abs, default=None))
++
++    def test_singleton(self):
++        self.assertEqual(mi.minmax([7]), (7, 7))
++
++    def test_first_minimum_on_ties(self):
++        self.assertEqual(mi.minmax([3, -1, 1], key=abs), (-1, 3))
++
++
+ class ConstrainedBatchesTests(TestCase):
+     def test_basic(self):
+         zen = [

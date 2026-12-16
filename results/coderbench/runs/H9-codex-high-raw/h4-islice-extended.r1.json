@@ -1,0 +1,62 @@
+{
+ "arm": "H9-codex-high-raw",
+ "task": "h4-islice-extended",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 503.1,
+ "coder_wall_s": 408.6,
+ "lead_wall_s": 73.4,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_islice_extended.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [
+  "tests/test_islice_extended.py"
+ ],
+ "diff_lines": 180,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 234.0,
+    "exit": 0,
+    "report_tail": "Implemented `islice_extended` and `_islice_helper` with negative slicing, bounded caching, and support for both calling forms.\n\n**Files changed**\n- `more_itertools/more.py`\n- `tests/test_islice_extended.py` \u2014 added regression and edge-case tests.\n\n**Test command:** `python -m pytest -q`\n\n**Last line of output:**\n```text\n767 passed, 19239 subtests passed in 18.22s\n```\n\nAll standard tests passed. Library doctests also passed. A separate expanded doctest run found an unrelated failure in `tests/test_more.py::IterOnlyRange`."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 174.6,
+    "exit": 0,
+    "report_tail": "e behavior.\n- `tests/test_islice_extended.py` \u2014 updated the two conflicting tests.\n- `tests/test_more.py` \u2014 added lifecycle regression tests because the referenced test class was missing from this checkout.\n\n**Test commands and final output**\n\n`python -m pytest tests/test_more.py -k IsliceExtended`\n```text\n====================== 1 passed, 614 deselected in 0.27s =======================\n```\n\n`python -m pytest tests`\n```text\n============================= 774 passed in 18.45s =============================\n```\n\nThe original acceptance suite was unavailable, so its exact subtests remain unverified."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 72420,
+   "cost_usd": 0.22421120000000005,
+   "in_tokens": 6,
+   "out_tokens": 7552,
+   "cache_read": 26456,
+   "cache_write": 8482,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 73.4
+  }
+ ]
+}

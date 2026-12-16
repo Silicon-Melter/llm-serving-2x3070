@@ -1,0 +1,66 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index dec1041..d9b38d3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1178,8 +1178,59 @@ class bucket:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, key, validator=None):
++        self._it = iter(iterable)
++        self._key = key
++        self._validator = validator if validator is not None else lambda x: True
++        self._cache = defaultdict(deque)
++
++    def __contains__(self, value):
++        if not self._validator(value):
++            return False
++        values = self[value]
++        try:
++            item = next(values)
++        except StopIteration:
++            return False
++        self._cache[value].appendleft(item)
++        return True
++
++    def __iter__(self):
++        if self._it is not None:
++            for item in self._it:
++                item_value = self._key(item)
++                if self._validator(item_value):
++                    self._cache[item_value].append(item)
++            self._it = None
++        return iter(self._cache)
++
++    def __getitem__(self, value):
++        if not self._validator(value):
++            return iter(())
++        return self._get_values(value)
++
++    def _get_values(self, value):
++        while True:
++            values = self._cache[value]
++            if values:
++                yield values.popleft()
++            elif self._it is None:
++                return
++            else:
++                try:
++                    item = next(self._it)
++                except StopIteration:
++                    self._it = None
++                    return
++
++                item_value = self._key(item)
++                if item_value == value:
++                    # Keep the key visible after its matching items have been
++                    # consumed from the source.
++                    self._cache[value]
++                    yield item
++                elif self._validator(item_value):
++                    self._cache[item_value].append(item)
+ 
+ 
+ def spy(iterable, n=1):

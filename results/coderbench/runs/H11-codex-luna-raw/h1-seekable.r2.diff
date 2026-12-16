@@ -1,0 +1,112 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index db09a28..d1441df 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1,6 +1,7 @@
+ __lazy_modules__ = frozenset({'queue', 'threading'})
+ 
+ import math
++import operator
+ import types
+ 
+ from collections import Counter, defaultdict, deque
+@@ -2985,6 +2986,9 @@ class SequenceView(Sequence):
+         return f'{self.__class__.__name__}({self._target!r})'
+ 
+ 
++_seekable_default = object()
++
++
+ class seekable:
+     """Wrap an iterator to allow for seeking backward and forward. This
+     progressively caches the items in the source iterable so they can be
+@@ -3096,8 +3100,87 @@ class seekable:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, maxlen=None):
++        if maxlen is not None and maxlen < 0:
++            raise ValueError('maxlen must be non-negative')
++        self._iterable = iter(iterable)
++        self._cache = deque()
++        self._index = 0
++        self.maxlen = maxlen
++        self._exhausted = False
++        self._sentinel = object()
++        self._peeked = self._sentinel
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if self._index < len(self._cache):
++            item = self._cache[self._index]
++            self._index += 1
++            return item
++        if self._exhausted:
++            raise StopIteration
++        if self._peeked is not self._sentinel:
++            item = self._peeked
++            self._peeked = self._sentinel
++        else:
++            try:
++                item = next(self._iterable)
++            except StopIteration:
++                self._exhausted = True
++                raise
++        self._cache.append(item)
++        if self.maxlen is not None and len(self._cache) > self.maxlen:
++            self._cache.popleft()
++        self._index = len(self._cache)
++        return item
++
++    def seek(self, index):
++        index = operator.index(index)
++        if index < 0:
++            raise ValueError('seek index must be non-negative')
++        # Advance through __next__ so cache trimming and peeked items follow
++        # the same path as ordinary iteration.
++        missing = max(0, index - len(self._cache))
++        while missing and not self._exhausted:
++            try:
++                self.__next__()
++            except StopIteration:
++                break
++            missing -= 1
++        self._index = min(index, len(self._cache))
++
++    def relative_seek(self, count):
++        count = operator.index(count)
++        self.seek(max(0, self._index + count))
++
++    def peek(self, default=_seekable_default):
++        if self._index < len(self._cache):
++            return self._cache[self._index]
++        if self._peeked is not self._sentinel:
++            return self._peeked
++        if self._exhausted:
++            if default is _seekable_default:
++                raise StopIteration
++            return default
++        try:
++            self._peeked = next(self._iterable)
++        except StopIteration:
++            self._exhausted = True
++            if default is _seekable_default:
++                raise
++            return default
++        return self._peeked
++
++    def __bool__(self):
++        return self.peek(self._sentinel) is not self._sentinel
++
++    def elements(self):
++        return SequenceView(self._cache)
++
++    def __getitem__(self, index):
++        return self._cache[index]
+ 
+ 
+ class run_length:

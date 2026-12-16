@@ -1,0 +1,33 @@
+{
+ "arm": "H9-codex-high-raw",
+ "task": "h2-bucket",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 94.7,
+ "coder_wall_s": 85.1,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 68,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 85.1,
+    "exit": 0,
+    "report_tail": "Implemented `bucket` with lazy iteration, caching, membership checks, and validator handling. All tests pass.\n\n**Files changed**\n- `more_itertools/more.py`\n- `tests/test_more.py` \u2014 added four regression tests.\n\n**Test command**\n`python -m pytest -q`\n\n**Last line of output**\n```text\n759 passed, 21194 subtests passed in 18.35s\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

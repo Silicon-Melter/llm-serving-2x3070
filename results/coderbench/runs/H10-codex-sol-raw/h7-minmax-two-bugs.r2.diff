@@ -1,0 +1,102 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 6989e84..630702b 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4905,18 +4905,24 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+             ) from exc
+         return default
+ 
+-    # Different branches depending on the presence of key. This saves a lot
+-    # of unimportant copies which would slow the "key=None" branch
+-    # significantly down.
++    # Compare items in pairs, using a sentinel for an unpaired final item.
++    unpaired = object()
++    pairs = zip_longest(it, it, fillvalue=unpaired)
+     if key is None:
+-        for x, y in zip_longest(it, it, fillvalue=lo):
+-            if y < x:
++        for x, y in pairs:
++            if y is unpaired:
++                if x < lo:
++                    lo = x
++                if hi < x:
++                    hi = x
++                break
++            elif y < x:
+                 if y < lo:
+                     lo = y
+                 if hi < x:
+                     hi = x
+             else:
+-                if x < hi:
++                if x < lo:
+                     lo = x
+                 if hi < y:
+                     hi = y
+@@ -4924,14 +4930,21 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+     else:
+         lo_key = hi_key = key(lo)
+ 
+-        for x, y in zip_longest(it, it, fillvalue=lo):
+-            x_key, y_key = key(x), key(y)
++        for x, y in pairs:
++            x_key = key(x)
++            if y is unpaired:
++                if x_key < lo_key:
++                    lo = x
++                if hi_key < x_key:
++                    hi = x
++                break
+ 
++            y_key = key(y)
+             if y_key < x_key:
+                 if y_key < lo_key:
+                     lo, lo_key = y, y_key
+                 if hi_key < x_key:
+-                    hi, hi_key = x, y_key
++                    hi, hi_key = x, x_key
+             else:
+                 if x_key < lo_key:
+                     lo, lo_key = x, x_key
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 7682832..f56b9d9 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -7348,6 +7348,37 @@ class TestSubfactorial(TestCase):
+             mi.subfactorial(-1)  # negative input
+ 
+ 
++class TestMinMax(TestCase):
++    def test_minimum_survives_later_pair(self):
++        self.assertEqual(mi.minmax([5, 2, 3, 3, 4]), (2, 5))
++
++    def test_keyed_maximum_survives_later_pair(self):
++        items = ['aaa', 'aaaaa', 'a', 'aaaa', 'aa']
++        self.assertEqual(mi.minmax(iter(items), key=len), ('a', 'aaaaa'))
++
++    def test_unpaired_item(self):
++        cases = [((3, 1, 5, 0), (0, 5)), ((3, 1, 5, 6), (1, 6))]
++        for items, expected in cases:
++            with self.subTest(items=items):
++                self.assertEqual(mi.minmax(*items), expected)
++
++                calls = []
++
++                def key(item):
++                    calls.append(item)
++                    return item
++
++                self.assertEqual(mi.minmax(*items, key=key), expected)
++                self.assertEqual(calls, list(items))
++
++    def test_empty_and_singleton(self):
++        with self.assertRaises(ValueError):
++            mi.minmax([])
++        default = object()
++        self.assertIs(mi.minmax([], key=len, default=default), default)
++        self.assertEqual(mi.minmax(['a'], key=len), ('a', 'a'))
++
++
+ class TestRandomOrderedRange(TestCase):
+     test_inputs = [
+         (-1,),

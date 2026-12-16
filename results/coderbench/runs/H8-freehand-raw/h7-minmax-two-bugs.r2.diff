@@ -1,0 +1,87 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 6989e84..6edd432 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -4916,7 +4916,7 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+                 if hi < x:
+                     hi = x
+             else:
+-                if x < hi:
++                if x < lo:
+                     lo = x
+                 if hi < y:
+                     hi = y
+@@ -4924,19 +4924,23 @@ def minmax(iterable_or_value, *others, key=None, default=_marker):
+     else:
+         lo_key = hi_key = key(lo)
+ 
+-        for x, y in zip_longest(it, it, fillvalue=lo):
+-            x_key, y_key = key(x), key(y)
+-
+-            if y_key < x_key:
+-                if y_key < lo_key:
+-                    lo, lo_key = y, y_key
+-                if hi_key < x_key:
+-                    hi, hi_key = x, y_key
++        for x in it:
++            x_key = key(x)
++            try:
++                y = next(it)
++            except StopIteration:
++                # An unpaired item is a candidate for both extrema.
++                y, y_key = x, x_key
+             else:
+-                if x_key < lo_key:
+-                    lo, lo_key = x, x_key
+-                if hi_key < y_key:
+-                    hi, hi_key = y, y_key
++                y_key = key(y)
++                if y_key < x_key:
++                    x, y = y, x
++                    x_key, y_key = y_key, x_key
++
++            if x_key < lo_key:
++                lo, lo_key = x, x_key
++            if hi_key < y_key:
++                hi, hi_key = y, y_key
+ 
+     return lo, hi
+ 
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 7682832..ca2f13c 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -6172,6 +6172,33 @@ class IequalsTests(TestCase):
+         self.assertFalse(mi.iequals([], [mock.ANY]))
+ 
+ 
++class MinmaxTests(TestCase):
++    def test_preserve_minimum(self):
++        self.assertEqual(mi.minmax([5, 2, 3, 3, 4]), (2, 5))
++
++    def test_preserve_keyed_maximum(self):
++        self.assertEqual(mi.minmax(2, -5, 1, 3, 4, key=abs), (1, -5))
++
++    def test_key_once_per_item(self):
++        seen = []
++
++        def key(x):
++            seen.append(x)
++            return abs(x)
++
++        items = [3, -1, 2, -4]
++        self.assertEqual(mi.minmax(iter(items), key=key), (-1, -4))
++        self.assertEqual(seen, items)
++
++    def test_empty(self):
++        with self.assertRaises(ValueError):
++            mi.minmax([])
++        self.assertIsNone(mi.minmax([], default=None))
++
++    def test_singleton(self):
++        self.assertEqual(mi.minmax([-3], key=abs), (-3, -3))
++
++
+ class ConstrainedBatchesTests(TestCase):
+     def test_basic(self):
+         zen = [

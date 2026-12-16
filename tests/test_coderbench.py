@@ -1,3 +1,6 @@
+import subprocess
+import shlex
+import os
 """Unit tests for the coder benchmark harness (coderbench/): task building, scoring, the run loop and the report."""
 import json, sys
 from pathlib import Path
@@ -235,3 +238,89 @@ def test_raw_spec_is_the_statement_and_never_calls_the_lead(src, tmp_path):
         raise AssertionError("the lead must not be called for a raw spec")
     text = run.write_spec(FEATURE, "raw", src, tmp_path / "out", tmp_path / "work", boom)
     assert "implement double" in text and (tmp_path / "out" / "specs" / "f.raw.md").read_text() == text
+
+
+# ---------- other harnesses as the coder (Codex, Freehand) ----------
+def test_an_arm_with_a_harness_codes_with_it_and_keeps_claude_as_the_lead(src, tmp_path, monkeypatch):
+    out, calls, lead = tmp_path / "out", [], []
+    _spec(out)
+    coder = _fake(calls, 2)
+    monkeypatch.setitem(run.HARNESS, "other", lambda prompt, cwd, model, *a, **k: coder(prompt, cwd, "coder", *a, **k))
+    r = run.run_one("arm", {"harness": "other", "model": "", "style": "standard"}, FEATURE, 1, src, out, tmp_path / "work", _fake(lead, 99))
+    assert (r["passed_first"], r["passed_final"], r["rounds"]) == (False, True, 1)
+    assert [m for m, _ in calls] == ["coder", "coder"] and [m for m, _ in lead] == [run.LEAD_MODEL]
+
+
+def test_a_coder_out_of_quota_stops_the_run_with_no_record_and_no_lead_call(src, tmp_path, monkeypatch):
+    out, lead = tmp_path / "out", []
+    _spec(out)
+    monkeypatch.setitem(run.HARNESS, "other", lambda *a, **k: {"ok": False, "result": "", "wall_s": 3.3, "exit": 1,
+                                                               "error": "ERROR: You\u2019ve hit your usage limit. Upgrade"})
+    with pytest.raises(SystemExit, match="usage limit"):
+        run.run_one("arm", {"harness": "other", "model": "", "style": "standard"}, FEATURE, 1, src, out, tmp_path / "work", _fake(lead, 99))
+    assert lead == [] and not (out / "runs" / "arm").exists()
+    monkeypatch.setitem(run.HARNESS, "other", lambda *a, **k: {"ok": False, "result": "", "wall_s": 3.3, "exit": 1, "error": "boom"})
+    r = run.run_one("arm", {"harness": "other", "model": "", "style": "standard"}, FEATURE, 1, src, out, tmp_path / "work", _fake(lead, 99))
+    assert r["passed_final"] is False and lead                               # any other failure is still the coder's
+
+
+def _docker(monkeypatch, result):
+    seen = []
+
+    def fake(cmd, **kw):
+        seen.append((cmd, kw))
+        if isinstance(result, Exception) and "run" in cmd[3]:
+            raise result
+        return subprocess.CompletedProcess(cmd, *(result if not isinstance(result, Exception) else (0, "", "")))
+    monkeypatch.setattr(run.subprocess, "run", fake)
+    return seen
+
+
+def test_freehand_runs_in_a_container_that_sees_only_the_task_and_its_own_sign_in(tmp_path, monkeypatch):
+    seen = _docker(monkeypatch, (0, "done: 3 tests pass\n", "activity"))
+    prompt = "fix `it`; don't touch $HOME\nsecond line"
+    r = run.freehand(prompt, str(tmp_path), "m1", None, None, log=tmp_path / "logs" / "a.log")
+    cmd, kw = seen[0]
+    assert cmd[:3] == ["sg", "docker", "-c"] and kw["cwd"] == str(tmp_path)
+    args = shlex.split(cmd[3])
+    assert args[:2] == ["docker", "run"] and args[args.index("--memory") + 1] == "8g"
+    vols = [args[i + 1] for i, a in enumerate(args) if a == "-v"]
+    assert vols == [f"{tmp_path}:/work", os.path.expanduser("~/.freehand-container") + ":/freehand-home"]
+    i = args.index(run.IMAGE)
+    assert args[i + 1:] == ["-p", prompt, "--model", "m1"]            # the prompt survives the shell untouched
+    run.freehand("p", str(tmp_path), "m1", None, None, settings="high")
+    assert shlex.split(seen[1][0][3])[-6:] == ["-p", "p", "--model", "m1", "--effort", "high"]
+    assert r["ok"] and r["result"] == "done: 3 tests pass" and r["exit"] == 0 and "error" not in r
+    assert "activity" in (tmp_path / "logs" / "a.log").read_text()
+
+
+def test_codex_gets_the_brief_on_stdin_and_only_its_own_files(tmp_path, monkeypatch):
+    seen = _docker(monkeypatch, (0, "ok\n", ""))
+    run.codex("BRIEF", str(tmp_path), "", None, None)
+    cmd, kw = seen[0]
+    args = shlex.split(cmd[3])
+    assert kw["input"] == "BRIEF" and args[-1] == "-" and "-m" not in args[args.index(run.IMAGE):]
+    run.codex("BRIEF", str(tmp_path), "m1", None, None, settings="high")
+    tail = shlex.split(seen[1][0][3]); tail = tail[tail.index(run.IMAGE):]
+    assert tail[-5:] == ["-m", "m1", "-c", "model_reasoning_effort=high", "-"]
+    vols = [args[i + 1] for i, a in enumerate(args) if a == "-v"]
+    home = os.path.expanduser("~")
+    assert vols == [f"{tmp_path}:/work", f"{home}/.codex:/codex-home", f"{home}/.local/bin/codex:/usr/local/bin/codex:ro",
+                    f"{home}/.local/bin/codex-code-mode-host:/usr/local/bin/codex-code-mode-host:ro"]
+    assert "--dangerously-bypass-approvals-and-sandbox" in args and args[args.index("--entrypoint") + 1] == "codex"
+
+
+def test_a_harness_that_fails_or_says_nothing_is_not_ok(tmp_path, monkeypatch):
+    _docker(monkeypatch, (1, "partial", "boom"))
+    r = run.freehand("p", str(tmp_path), "", None, None)
+    assert r["ok"] is False and r["error"] == "boom" and r["exit"] == 1
+    _docker(monkeypatch, (0, "  \n", ""))
+    assert run.freehand("p", str(tmp_path), "", None, None)["ok"] is False
+
+
+def test_a_harness_over_its_time_limit_has_its_container_killed(tmp_path, monkeypatch):
+    seen = _docker(monkeypatch, subprocess.TimeoutExpired("docker", 5, output=b"half", stderr=b"e"))
+    r = run.freehand("p", str(tmp_path), "", None, None, timeout=5)
+    assert r["ok"] is False and r["exit"] == 124 and "TIMEOUT after 5 s" in r["error"] and r["result"] == "half"
+    name = shlex.split(seen[0][0][3])[shlex.split(seen[0][0][3]).index("--name") + 1]
+    assert seen[1][0] == ["sg", "docker", "-c", f"docker kill {name}"]

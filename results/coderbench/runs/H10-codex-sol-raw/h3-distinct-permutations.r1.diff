@@ -1,0 +1,82 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..9595ac6 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -32,6 +32,7 @@ from random import random, randrange, shuffle, uniform
+ from operator import (
+     attrgetter,
+     getitem,
++    index,
+     is_not,
+     itemgetter,
+     lt,
+@@ -795,7 +796,68 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++    items = list(iterable)
++    size = len(items)
++    r = size if r is None else index(r)
++    if r < 0 or r > size:
++        return iter(())
++    if r == 0:
++        return iter(((),))
++
++    try:
++        by_value = {}
++        for item in items:
++            by_value.setdefault(item, []).append(item)
++        groups = list(by_value.values())
++    except TypeError:
++        representatives = []
++        groups = []
++        for item in items:
++            try:
++                group = representatives.index(item)
++            except ValueError:
++                representatives.append(item)
++                groups.append([item])
++            else:
++                groups[group].append(item)
++
++    with suppress(TypeError):
++        groups = sorted(groups, key=itemgetter(0))
++
++    def generate():
++        # Link the groups with items still available. The final index marks
++        # both the start and the end of the list.
++        end = len(groups)
++        next_group = list(range(1, end + 1)) + [0]
++        used = [0] * end
++        sizes = list(map(len, groups))
++        path = []
++        result = []
++        previous = end
++
++        while True:
++            group = next_group[previous]
++            if len(result) == r:
++                yield tuple(result)
++            elif group != end:
++                path.append((group, previous))
++                result.append(groups[group][used[group]])
++                used[group] += 1
++                if used[group] == sizes[group]:
++                    next_group[previous] = next_group[group]
++                previous = end
++                continue
++
++            if not path:
++                return
++            group, previous = path.pop()
++            if used[group] == sizes[group]:
++                next_group[previous] = group
++            used[group] -= 1
++            result.pop()
++            previous = group
++
++    return generate()
+ 
+ 
+ def derangements(iterable, r=None):

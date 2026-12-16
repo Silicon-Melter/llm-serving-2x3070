@@ -1,0 +1,33 @@
+diff --git a/more_itertools/recipes.py b/more_itertools/recipes.py
+index bd0d5bd..4ab1721 100644
+--- a/more_itertools/recipes.py
++++ b/more_itertools/recipes.py
+@@ -197,7 +197,7 @@ def consume(iterator, n=None):
+         deque(iterator, maxlen=0)
+     else:
+         # advance to the empty slice starting at position n
+-        next(islice(iterator, n, n + 1), None)
++        next(islice(iterator, n, n), None)
+ 
+ 
+ def nth(iterable, n, default=None):
+diff --git a/tests/test_recipes.py b/tests/test_recipes.py
+index 0989efa..600f90d 100644
+--- a/tests/test_recipes.py
++++ b/tests/test_recipes.py
+@@ -53,6 +53,15 @@ class TakeTests(TestCase):
+         self.assertEqual(t, [0, 1, 2, 3, 4])
+ 
+ 
++class ConsumeTests(TestCase):
++    def test_consume_exactly_n(self):
++        for n in (0, 2, 4, 5):
++            with self.subTest(n=n):
++                it = iter(range(4))
++                mi.consume(it, n)
++                self.assertEqual(list(it), list(range(n, 4)))
++
++
+ class TabulateTests(TestCase):
+     """Tests for ``tabulate()``"""
+ 

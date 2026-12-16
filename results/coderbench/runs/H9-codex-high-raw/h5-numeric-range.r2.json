@@ -1,0 +1,59 @@
+{
+ "arm": "H9-codex-high-raw",
+ "task": "h5-numeric-range",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 456.8,
+ "coder_wall_s": 428.9,
+ "lead_wall_s": 8.5,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 297,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 373.0,
+    "exit": 0,
+    "report_tail": "Implemented `numeric_range` with sequence behavior, numeric type preservation, datetime support, and edge-case handling.\n\n**Files changed**\n- `more_itertools/more.py`\n- `tests/test_more.py`\n\n**Test results**\n\n`python -m pytest -q`\n```text\n749 passed, 21194 subtests passed in 19.03s\n```\n\n`python -m pytest -q --doctest-modules more_itertools`\n```text\n159 passed, 5 skipped in 0.36s\n```\n\nAll regular tests and library doctests passed. A separate whole-tree doctest run exposed an unrelated exception-message mismatch in `IterOnlyRange`, which I left unchanged."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 55.9,
+    "exit": 0,
+    "report_tail": "Fixed invalid-key handling in `numeric_range.__getitem__` with the exact requested TypeError message. Valid integer indices and slices retain their existing behavior.\n\n**Files changed**\n- `more_itertools/more.py`\n- `tests/test_more.py`\n\n**Test results**\n\n`python -m pytest tests/test_more.py -k NumericRange`\n```text\n====================== 7 passed, 597 deselected in 0.14s =======================\n```\n\n`python -m pytest tests/`\n```text\n============================= 749 passed in 18.39s =============================\n```\n\nAll tests pass."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 7558,
+   "cost_usd": 0.0882448,
+   "in_tokens": 4,
+   "out_tokens": 739,
+   "cache_read": 14524,
+   "cache_write": 8818,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 8.5
+  }
+ ]
+}

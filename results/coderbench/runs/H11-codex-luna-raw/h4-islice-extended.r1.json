@@ -1,0 +1,83 @@
+{
+ "arm": "H11-codex-luna-raw",
+ "task": "h4-islice-extended",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 2,
+ "total_wall_s": 535.7,
+ "coder_wall_s": 227.9,
+ "lead_wall_s": 47.8,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 69,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 149.5,
+    "exit": 0,
+    "report_tail": "Implemented `islice_extended` and `_islice_helper` in [more.py](/work/more_itertools/more.py). Slicing uses bounded tail caching for negative bounds and supports slice notation.\n\nTest command: `python -m pytest -q`  \nLast line: `759 passed, 19239 subtests passed in 18.42s`"
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 40.7,
+    "exit": 0,
+    "report_tail": "Changed [more_itertools/more.py](/work/more_itertools/more.py): `islice_extended.__init__` now accepts `iterable` first, followed by slice arguments.\n\nExact test commands and final output lines:\n\n```text\npython -m pytest --doctest-modules more_itertools/more.py\n======================== 113 passed, 1 skipped in 0.33s ========================\n\npython -m pytest\n============================= 759 passed in 18.34s =============================\n```"
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 37.7,
+    "exit": 0,
+    "report_tail": "Changed [more_itertools/more.py](/work/more_itertools/more.py): the negative-step branch now keeps the full buffer alive and yields selected items by index.\n\n- Focused command: `python -m pytest tests/test_more.py -k IsliceExtended` \u2014 **0 selected** (the selector matched no tests).\n- Full command: `python -m pytest` \u2014 `759 passed in 18.69s`."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 4,
+   "api_ms": 28453,
+   "cost_usd": 0.1144228,
+   "in_tokens": 6,
+   "out_tokens": 2949,
+   "cache_read": 20214,
+   "cache_write": 6422,
+   "tool_calls": 3,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 29.4
+  },
+  {
+   "ok": true,
+   "turns": 3,
+   "api_ms": 17271,
+   "cost_usd": 0.07286219999999999,
+   "in_tokens": 6,
+   "out_tokens": 1667,
+   "cache_read": 23491,
+   "cache_write": 4350,
+   "tool_calls": 2,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 18.4
+  }
+ ]
+}

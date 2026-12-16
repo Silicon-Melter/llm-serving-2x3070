@@ -1,0 +1,32 @@
+{
+ "arm": "H7-codex-raw",
+ "task": "h2-bucket",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": true,
+ "passed_final": true,
+ "rounds": 0,
+ "total_wall_s": 59.4,
+ "coder_wall_s": 49.8,
+ "lead_wall_s": 0,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 37,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 49.8,
+    "exit": 0,
+    "report_tail": "Implemented `bucket` in `more_itertools/more.py`, including lazy iteration, caching, membership checks, key enumeration, and validator handling.\n\n**File changed:** `more_itertools/more.py`\n\n**Test command:** `python -m pytest -q`\n\n**Last line of output:**\n```text\n755 passed, 21194 subtests passed in 19.13s\n```"
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": []
+}

@@ -1,0 +1,67 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index db09a28..30d954c 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -3096,8 +3096,60 @@ class seekable:
+ 
+     """
+ 
+-    def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++    def __init__(self, iterable, maxlen=None):
++        self._cache = [] if maxlen is None else deque(maxlen=maxlen)
++        self._index = 0
++        self._maxlen = maxlen
++        # Without a cache, the source itself must support lookahead.
++        self._source = peekable(iterable) if maxlen == 0 else iter(iterable)
++
++    def __iter__(self):
++        return self
++
++    def __next__(self):
++        if self._index < len(self._cache):
++            item = self._cache[self._index]
++            self._index += 1
++            return item
++
++        item = next(self._source)
++        self._cache.append(item)
++        self._index = len(self._cache)
++        return item
++
++    def __bool__(self):
++        try:
++            self.peek()
++        except StopIteration:
++            return False
++        return True
++
++    def peek(self, default=_marker):
++        if self._maxlen == 0:
++            return self._source.peek(default)
++
++        try:
++            item = next(self)
++        except StopIteration:
++            if default is _marker:
++                raise
++            return default
++        self._index -= 1
++        return item
++
++    def elements(self):
++        return SequenceView(self._cache)
++
++    def __getitem__(self, index):
++        return self._cache[index]
++
++    def seek(self, index):
++        self._index = min(max(index, 0), len(self._cache))
++        if index > self._index:
++            consume(self, index - self._index)
++
++    def relative_seek(self, count):
++        self.seek(self._index + count)
+ 
+ 
+ class run_length:

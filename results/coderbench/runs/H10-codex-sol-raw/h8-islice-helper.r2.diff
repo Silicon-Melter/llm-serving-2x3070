@@ -1,0 +1,43 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index e805afb..9c56ab3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2745,7 +2745,7 @@ def _islice_helper(it, s):
+             elif stop >= 0:
+                 j = min(stop, len_iter)
+             else:
+-                j = max(len_iter - stop, 0)
++                j = max(len_iter + stop, 0)
+ 
+             # Slice the cache
+             n = j - i
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 686a2cb..5d3ba6d 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -1492,6 +1492,25 @@ class SideEffectTests(TestCase):
+         self.assertTrue(f.closed)
+ 
+ 
++class IsliceExtendedTests(TestCase):
++    def test_negative_start_and_stop(self):
++        slices = (
++            slice(-5, -2),
++            slice(-5, -2, 2),
++            slice(-12, -2),
++            slice(-12, -11),
++            slice(-5, -5),
++            slice(-2, -5),
++        )
++        for size in (0, 1, 3, 10):
++            items = list(range(size))
++            for key in slices:
++                with self.subTest(size=size, key=key):
++                    self.assertEqual(
++                        list(mi.islice_extended(iter(items))[key]), items[key]
++                    )
++
++
+ class SlicedTests(TestCase):
+     """Tests for ``sliced()``"""
+ 

@@ -1,0 +1,148 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 958e8ac..017e2b3 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1,6 +1,7 @@
+ __lazy_modules__ = frozenset({'queue', 'threading'})
+ 
+ import math
++import operator
+ import types
+ 
+ from collections import Counter, defaultdict, deque
+@@ -2317,7 +2318,134 @@ class numeric_range(Sequence):
+     """
+ 
+     def __init__(self, *args, **kwargs):
+-        raise NotImplementedError
++        if kwargs:
++            names = ('start', 'stop', 'step')
++            if any(name not in names for name in kwargs):
++                name = next(name for name in kwargs if name not in names)
++                raise TypeError("numeric_range() got an unexpected keyword argument {!r}".format(name))
++            values = dict(zip(names, args))
++            for name, value in kwargs.items():
++                if name in values:
++                    raise TypeError("numeric_range() got multiple values for argument {!r}".format(name))
++                values[name] = value
++            if len(args) > 3:
++                raise TypeError('numeric_range expected at most 3 arguments, got {}'.format(len(args)))
++            args = tuple(values[name] for name in names if name in values)
++        if not 1 <= len(args) <= 3:
++            raise TypeError('numeric_range expected 1 to 3 arguments, got {}'.format(len(args)))
++
++        if len(args) == 1:
++            start, stop = 0, args[0]
++            try:
++                start = stop - stop
++            except TypeError:
++                start = 0
++            step = stop - stop + 1
++        elif len(args) == 2:
++            start, stop = args
++            step = (stop - start) - (stop - start) + 1
++        else:
++            start, stop, step = args
++
++        if step == 0 or step == step - step:
++            raise ValueError('numeric_range() arg 3 must not be zero')
++
++        self.start = start
++        self.stop = stop
++        self.step = step
++        delta = stop - start
++        if (step > 0 and delta <= 0) or (step < 0 and delta >= 0):
++            self._length = 0
++        else:
++            quotient = delta / step
++            # The number of terms is ceil(delta / step), without requiring
++            # an integer conversion (which also works for timedelta values).
++            self._length = int(quotient)
++            if self._length < quotient:
++                self._length += 1
++
++    def __len__(self):
++        return self._length
++
++    def __iter__(self):
++        value = self.start
++        for _ in range(self._length):
++            yield value
++            value = value + self.step
++
++    def __reversed__(self):
++        for index in range(self._length - 1, -1, -1):
++            yield self[index]
++
++    def __getitem__(self, key):
++        if isinstance(key, slice):
++            indices = key.indices(self._length)
++            start, stop, stride = indices
++            length = len(range(start, stop, stride))
++            first = self.start + start * self.step
++            new_step = self.step * stride
++            return type(self)(first, first + length * new_step, new_step)
++        index = operator.index(key)
++        if index < 0:
++            index += self._length
++        if not 0 <= index < self._length:
++            raise IndexError('numeric_range object index out of range')
++        return self.start + index * self.step
++
++    def __contains__(self, value):
++        try:
++            index = self.index(value)
++        except ValueError:
++            return False
++        return 0 <= index < self._length
++
++    def count(self, value):
++        return int(value in self)
++
++    def index(self, value, start=0, stop=None):
++        if stop is None:
++            stop = self._length
++        start, stop, _ = slice(start, stop).indices(self._length)
++        if start >= stop:
++            raise ValueError('{} is not in numeric_range'.format(value))
++        try:
++            offset = (value - self.start) / self.step
++            index = int(offset)
++        except (TypeError, ValueError, OverflowError):
++            raise ValueError('{} is not in numeric_range'.format(value))
++        if offset != index or not start <= index < stop or self[index] != value:
++            raise ValueError('{} is not in numeric_range'.format(value))
++        return index
++
++    def __eq__(self, other):
++        if not isinstance(other, numeric_range):
++            return NotImplemented
++        if self._length != other._length:
++            return False
++        if not self._length:
++            return True
++        if self.start != other.start:
++            return False
++        return self._length == 1 or self.step == other.step
++
++    def __hash__(self):
++        if self._length == 0:
++            return hash(())
++        if self._length == 1:
++            return hash((self.start,))
++        return hash((self.start, self.step, self._length))
++
++    def __bool__(self):
++        return self._length != 0
++
++    def __repr__(self):
++        if self.step == 1:
++            if self.start == 0:
++                return 'numeric_range({!r})'.format(self.stop)
++            return 'numeric_range({!r}, {!r})'.format(self.start, self.stop)
++        return 'numeric_range({!r}, {!r}, {!r})'.format(
++            self.start, self.stop, self.step
++        )
+ 
+ 
+ def count_cycle(iterable, n=None):

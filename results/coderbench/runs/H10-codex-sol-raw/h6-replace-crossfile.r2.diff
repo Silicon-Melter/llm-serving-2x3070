@@ -1,0 +1,57 @@
+diff --git a/more_itertools/recipes.py b/more_itertools/recipes.py
+index bd0d5bd..4ab1721 100644
+--- a/more_itertools/recipes.py
++++ b/more_itertools/recipes.py
+@@ -197,7 +197,7 @@ def consume(iterator, n=None):
+         deque(iterator, maxlen=0)
+     else:
+         # advance to the empty slice starting at position n
+-        next(islice(iterator, n, n + 1), None)
++        next(islice(iterator, n, n), None)
+ 
+ 
+ def nth(iterable, n, default=None):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 65188d0..e2ffe99 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -47,6 +47,19 @@ def load_tests(loader, tests, ignore):
+     return tests
+ 
+ 
++class ReplaceTests(TestCase):
++    def test_items_after_matches(self):
++        iterable = iter([0, 1, 2, 5, 0, 1, 2, 5])
++        result = mi.replace(
++            iterable, lambda *args: args == (0, 1, 2), [3, 4], window_size=3
++        )
++        self.assertEqual(list(result), [3, 4, 5, 3, 4, 5])
++
++    def test_adjacent_single_item_matches(self):
++        result = mi.replace([0, 0, 1], lambda item: item == 0, [2])
++        self.assertEqual(list(result), [2, 2, 1])
++
++
+ class ChunkedTests(TestCase):
+     """Tests for ``chunked()``"""
+ 
+diff --git a/tests/test_recipes.py b/tests/test_recipes.py
+index 0989efa..ef1ccb0 100644
+--- a/tests/test_recipes.py
++++ b/tests/test_recipes.py
+@@ -27,6 +27,15 @@ def load_tests(loader, tests, ignore):
+     return tests
+ 
+ 
++class ConsumeTests(TestCase):
++    def test_limited_consumption(self):
++        for n, remaining in ((0, [0, 1, 2]), (2, [2]), (3, []), (4, [])):
++            with self.subTest(n=n):
++                iterator = iter(range(3))
++                mi.consume(iterator, n)
++                self.assertEqual(list(iterator), remaining)
++
++
+ class TakeTests(TestCase):
+     """Tests for ``take()``"""
+ 

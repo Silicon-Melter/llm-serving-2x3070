@@ -1,0 +1,58 @@
+{
+ "arm": "H10-codex-sol-raw",
+ "task": "h5-numeric-range",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 1,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 1,
+ "total_wall_s": 366.2,
+ "coder_wall_s": 330.5,
+ "lead_wall_s": 15.9,
+ "files_changed": [
+  "more_itertools/more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 202,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 272.2,
+    "exit": 0,
+    "report_tail": "n [more_itertools/more.py](/work/more_itertools/more.py:2266) with range-style sequence operations, typed defaults, and support for negative steps, `Decimal`, `Fraction`, and datetime ranges. Slices preserve the original values, including floating-point rounding. This was the only source file changed.\n\n- `python -m pytest -q` \u2192 `742 passed, 21183 subtests passed in 19.00s`\n- `python -m pytest -q --doctest-modules more_itertools` \u2192 `159 passed, 5 skipped in 0.38s`\n\nBroader doctest discovery encountered unrelated failures in `docs/conf.py` and the `IterOnlyRange` example in `tests/test_more.py`."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 58.3,
+    "exit": 0,
+    "report_tail": "s/more.py](/work/more_itertools/more.py) with the requested argument-count and invalid-index messages. Temporary checks verified the exact messages, `__index__` and `bool` support, and `IndexError` for out-of-range positions.\n\n| Test command | Last line of output |\n|---|---|\n| `python -m pytest tests/test_more.py -k NumericRange` | `597 deselected in 0.12s` |\n| `python -m pytest -q test_numeric_range_inspection_tmp.py` | `3 passed in 0.02s` |\n| `python -m pytest` | `742 passed in 18.23s` |\n\nThe focused selector found no local matches and exited with code 5. The temporary test file was removed."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 5,
+   "api_ms": 14968,
+   "cost_usd": 0.1516386,
+   "in_tokens": 6,
+   "out_tokens": 1587,
+   "cache_read": 28893,
+   "cache_write": 14262,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 15.9
+  }
+ ]
+}

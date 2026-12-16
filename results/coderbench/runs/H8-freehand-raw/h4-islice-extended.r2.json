@@ -1,0 +1,84 @@
+{
+ "arm": "H8-freehand-raw",
+ "task": "h4-islice-extended",
+ "kind": "feature",
+ "size": "hard",
+ "rep": 2,
+ "passed_first": false,
+ "passed_final": true,
+ "rounds": 2,
+ "total_wall_s": 641.0,
+ "coder_wall_s": 523.4,
+ "lead_wall_s": 84.4,
+ "files_changed": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "out_of_scope": [],
+ "diff_lines": 158,
+ "attempts": [
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 310.0,
+    "exit": 0,
+    "report_tail": ", and support for both calling styles.\n\n**Files changed**\n- `more_itertools/more.py` \u2014 implemented both components.\n- `tests/test_more.py` \u2014 added seven regression tests covering slicing, chaining, iterator consumption, and edge cases.\n\n**Test command:** `python -m pytest -q`\n\n**Last line of output:**\n```text\n766 passed, 19239 subtests passed in 18.46s\n```\n\nAll standard tests passed. An additional 31,500 slice comparisons matched Python\u2019s built-in slicing behavior. The module\u2019s doctests also passed; a broader doctest run exposed an unrelated failure in the existing `IterOnlyRange` test helper."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 134.8,
+    "exit": 0,
+    "report_tail": "handling and memory management.\n- `tests/test_more.py` \u2014 updated `test_mixed_bounds` and added weak-reference lifecycle and empty-slice regression tests.\n\n**Test results**\n\n`python -m pytest tests/test_more.py`\n```text\n============================= 623 passed in 6.88s ==============================\n```\n\n`python -m pytest`\n```text\n============================= 768 passed in 18.46s =============================\n```\n\nAll available tests pass. The original acceptance test `test_elements_lifecycle` was not present in this checkout, so I added regression coverage for the reported lifecycle failures."
+   },
+   "hidden": false,
+   "full": false,
+   "passed": false
+  },
+  {
+   "coder": {
+    "ok": true,
+    "wall_s": 78.6,
+    "exit": 0,
+    "report_tail": "- `tests/test_more.py` \u2014 corrected `test_buffer_lifetime` expectations and added cases for step 1 and non-zero starts.\n\n**Tests run**\n\n`python -m pytest tests/test_more.py`\n```text\n============================= 623 passed in 8.25s ==============================\n```\n\n`python -m pytest`\n```text\n============================= 768 passed in 17.10s =============================\n```\n\nAll available tests pass. The named `test_elements_lifecycle` acceptance test was not present in the working directory, but the updated regression tests reproduced the reported failures before the fix and pass afterward."
+   },
+   "hidden": true,
+   "full": true,
+   "passed": true
+  }
+ ],
+ "corrections": [
+  {
+   "ok": true,
+   "turns": 2,
+   "api_ms": 66105,
+   "cost_usd": 0.20521720000000002,
+   "in_tokens": 4,
+   "out_tokens": 6648,
+   "cache_read": 15086,
+   "cache_write": 8653,
+   "tool_calls": 1,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 67.2
+  },
+  {
+   "ok": true,
+   "turns": 1,
+   "api_ms": 16275,
+   "cost_usd": 0.096006,
+   "in_tokens": 2,
+   "out_tokens": 1504,
+   "cache_read": 3310,
+   "cache_write": 8157,
+   "tool_calls": 0,
+   "tool_errors": 0,
+   "outside_paths": [],
+   "wall_s": 17.2
+  }
+ ]
+}

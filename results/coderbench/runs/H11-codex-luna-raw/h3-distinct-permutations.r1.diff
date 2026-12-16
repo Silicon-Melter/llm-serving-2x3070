@@ -1,0 +1,50 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index f5b1bc1..a20e2b0 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -795,7 +795,44 @@ def distinct_permutations(iterable, r=None):
+             ('3', 2, 1)
+         ]
+     """
+-    raise NotImplementedError
++    items = tuple(iterable)
++    n = len(items)
++    if r is None:
++        r = n
++    if r < 0 or r > n:
++        return
++
++    # Sorting gives the documented ordering when the elements can be compared.
++    # If they cannot, keep their input order. In either case, group equal
++    # values before recursing so each branch represents one distinct choice.
++    try:
++        items = tuple(sorted(items))
++    except TypeError:
++        pass
++
++    groups = []
++    for item in items:
++        for group in groups:
++            if item == group[0]:
++                group[1] += 1
++                break
++        else:
++            groups.append([item, 1])
++
++    result = [None] * r
++
++    def generate(depth):
++        if depth == r:
++            yield tuple(result)
++            return
++        for group in groups:
++            if group[1]:
++                group[1] -= 1
++                result[depth] = group[0]
++                yield from generate(depth + 1)
++                group[1] += 1
++
++    yield from generate(0)
+ 
+ 
+ def derangements(iterable, r=None):
